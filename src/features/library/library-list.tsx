@@ -1,4 +1,4 @@
-import { ChevronRight, Search, SlidersHorizontal, Star } from 'lucide-react-native';
+import { Search, SlidersHorizontal, Star } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 
@@ -12,7 +12,9 @@ import { TextField } from '@/components/text-field';
 import { getLibrary, toggleFavorite } from '@/db/queries/library';
 import { useDbQuery } from '@/db/use-db-version';
 import { schemeLabels } from '@/lib/labels';
-import { radius, space, touch, useTheme } from '@/theme';
+import { PressableScale } from '@/components/pressable-scale';
+import { haptic } from '@/lib/haptics';
+import { opacity, radius, size, space, touch, useTheme } from '@/theme';
 
 import {
   activeFilterCount,
@@ -68,7 +70,12 @@ export function LibraryList({ onPress, bottomInset = 0 }: LibraryListProps) {
       <View style={styles.controls}>
         <View style={styles.searchRow}>
           <View style={styles.search}>
-            <Search size={20} strokeWidth={1.75} color={colors.textTertiary} style={styles.searchIcon} />
+            <Search
+              size={size.icon.md}
+              strokeWidth={size.iconStroke}
+              color={colors.textTertiary}
+              style={styles.searchIcon}
+            />
             <TextField
               value={query}
               onChangeText={search}
@@ -79,16 +86,16 @@ export function LibraryList({ onPress, bottomInset = 0 }: LibraryListProps) {
               style={styles.searchField}
             />
           </View>
-          <Pressable
+          <PressableScale
             accessibilityRole="button"
             accessibilityLabel={count > 0 ? `Filters, ${count} active` : 'Filters'}
             onPress={() => setFiltersOpen(true)}
-            style={({ pressed }) => [
-              styles.filterButton,
-              { borderColor: count > 0 ? colors.accent : colors.border },
-              pressed && styles.pressed,
-            ]}>
-            <SlidersHorizontal size={20} strokeWidth={1.75} color={count > 0 ? colors.accentText : colors.textSecondary} />
+            style={[styles.filterButton, { backgroundColor: count > 0 ? colors.accentSubtle : colors.card }]}>
+            <SlidersHorizontal
+              size={size.icon.md}
+              strokeWidth={size.iconStroke}
+              color={count > 0 ? colors.accentText : colors.textPrimary}
+            />
             {count > 0 ? (
               <View style={[styles.badge, { backgroundColor: colors.accent }]}>
                 <AppText variant="caption" color="onAccent">
@@ -96,7 +103,7 @@ export function LibraryList({ onPress, bottomInset = 0 }: LibraryListProps) {
                 </AppText>
               </View>
             ) : null}
-          </Pressable>
+          </PressableScale>
         </View>
         <SegmentedControl
           options={[
@@ -120,40 +127,49 @@ export function LibraryList({ onPress, bottomInset = 0 }: LibraryListProps) {
         stickySectionHeadersEnabled={false}
         contentContainerStyle={[styles.content, { paddingBottom: bottomInset + space[4] }]}
         renderSectionHeader={({ section }) => (
-          <AppText variant="label" color="textSecondary" style={styles.sectionHeader}>
+          <AppText variant="title3" accessibilityRole="header" style={styles.sectionHeader}>
             {section.title}
           </AppText>
         )}
-        renderItem={({ item }) => (
-          <ListItem
-            title={item.name}
-            subtitle={[schemeLabels[item.scheme], ...item.equipment.map((gear) => gear.name)].join(' · ')}
-            icon={categoryIcons[item.category]}
-            tone={categories[item.category]}
-            variant="row"
-            onPress={() => onPress(item)}
-            right={
-              <View style={styles.right}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={item.favorite ? `Remove ${item.name} from favorites` : `Add ${item.name} to favorites`}
-                  hitSlop={space[2]}
-                  onPress={() => toggleFavorite(item.id)}
-                  style={({ pressed }) => [styles.star, pressed && styles.pressed]}>
-                  <Star
-                    size={20}
-                    strokeWidth={1.75}
-                    color={item.favorite ? colors.accent : colors.textTertiary}
-                    fill={item.favorite ? colors.accent : 'transparent'}
-                  />
-                </Pressable>
-                <ChevronRight size={20} strokeWidth={1.75} color={colors.textTertiary} />
-              </View>
-            }
-          />
+        // Each group reads as one card: the first and last rows carry its corners.
+        renderItem={({ item, index, section }) => (
+          <View
+            style={[
+              styles.row,
+              { backgroundColor: colors.card },
+              index === 0 && styles.firstRow,
+              index === section.data.length - 1 && styles.lastRow,
+            ]}>
+            <ListItem
+              title={item.name}
+              subtitle={[schemeLabels[item.scheme], ...item.equipment.map((gear) => gear.name)].join(' · ')}
+              icon={categoryIcons[item.category]}
+              tone={categories[item.category]}
+              variant="row"
+              onPress={() => onPress(item)}
+              style={styles.rowItem}
+            />
+            {/* Beside the row, not inside it: two separate buttons. */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={item.favorite ? `Remove ${item.name} from favorites` : `Add ${item.name} to favorites`}
+              onPress={() => {
+                haptic.selection();
+                toggleFavorite(item.id);
+              }}
+              style={({ pressed }) => [styles.star, pressed && styles.pressed]}>
+              <Star
+                size={size.icon.md}
+                strokeWidth={size.iconStroke}
+                color={item.favorite ? colors.accent : colors.textTertiary}
+                fill={item.favorite ? colors.accent : colors.card}
+              />
+            </Pressable>
+          </View>
         )}
         ListEmptyComponent={
           <EmptyState
+            illustration="chalk"
             title="No exercises match"
             action={
               count > 0 || query ? (
@@ -194,9 +210,7 @@ const styles = StyleSheet.create({
     height: touch.min,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.md,
-    borderCurve: 'continuous',
-    borderWidth: 1,
+    borderRadius: radius.full,
   },
   badge: {
     position: 'absolute',
@@ -210,8 +224,21 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
   },
   content: { flexGrow: 1 },
-  sectionHeader: { paddingTop: space[5], paddingBottom: space[2] },
-  right: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
-  star: { width: touch.min - space[2], height: touch.min, alignItems: 'center', justifyContent: 'center' },
-  pressed: { opacity: 0.6 },
+  sectionHeader: { paddingTop: space[6], paddingBottom: space[3], textAlign: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', paddingLeft: space[4], paddingRight: space[1] },
+  firstRow: {
+    paddingTop: space[2],
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+    borderCurve: 'continuous',
+  },
+  lastRow: {
+    paddingBottom: space[2],
+    borderBottomLeftRadius: radius.lg,
+    borderBottomRightRadius: radius.lg,
+    borderCurve: 'continuous',
+  },
+  rowItem: { flex: 1 },
+  star: { width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center' },
+  pressed: { opacity: opacity.pressed },
 });

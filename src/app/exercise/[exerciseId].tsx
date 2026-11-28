@@ -1,15 +1,22 @@
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Clapperboard, Star } from 'lucide-react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { Clapperboard, Plus, Star } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
+import { Card } from '@/components/card';
+import { categoryIcons } from '@/components/category-icon';
 import { Chip } from '@/components/chip';
 import { EmptyState } from '@/components/empty-state';
+import { Enter } from '@/components/enter';
+import { IconCircle } from '@/components/icon-circle';
 import { ListItem } from '@/components/list-item';
+import { Screen } from '@/components/screen';
+import { SectionTitle } from '@/components/section-title';
+import { Sparkline } from '@/components/sparkline';
 import {
   exerciseByIdQuery,
   exerciseEquipmentQuery,
@@ -28,9 +35,13 @@ import {
   schemeDescriptions,
   schemeLabels,
 } from '@/lib/labels';
-import { radius, space, useTheme } from '@/theme';
+import { haptic } from '@/lib/haptics';
+import { border, opacity, radius, size, space, touch, useTheme } from '@/theme';
 
 const HISTORY_LIMIT = 5;
+const HERO_ICON = 88;
+const TREND_WIDTH = 220;
+const TREND_HEIGHT = 44;
 
 export default function ExerciseDetailScreen() {
   const { exerciseId } = useLocalSearchParams<{ exerciseId: string }>();
@@ -53,66 +64,75 @@ export default function ExerciseDetailScreen() {
   // `updatedAt` is unset until the first query result arrives.
   if (!updatedAt) return null;
   if (!exercise) {
-    return <EmptyState title="Exercise not found" />;
+    return (
+      <Screen back>
+        <EmptyState illustration="hold" title="Exercise not found" />
+      </Screen>
+    );
   }
 
   const primaryMuscles = muscles.filter((muscle) => muscle.role === 'primary');
   const secondaryMuscles = muscles.filter((muscle) => muscle.role === 'secondary');
   // One step per sentence of the instructions.
   const steps = exercise.instructions.split(/(?<=\.)\s+/).filter(Boolean);
-  const categoryColor = categories[exercise.category].main;
+  const tone = categories[exercise.category];
+  // Oldest first, for the trend line above the history.
+  const loads = [...history].reverse().map((log) => log.maxLoadKg);
 
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
-      style={{ backgroundColor: colors.bg }}
-      contentContainerStyle={styles.content}>
-      <Stack.Screen
-        options={{
-          title: exercise.name,
-          headerRight: () => (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={favorite ? 'Remove from favorites' : 'Add to favorites'}
-              hitSlop={space[2]}
-              onPress={() => toggleFavorite(exercise.id)}
-              style={({ pressed }) => [styles.star, pressed && styles.pressed]}>
-              <Star
-                size={22}
-                strokeWidth={1.75}
-                color={favorite ? colors.accent : colors.textSecondary}
-                fill={favorite ? colors.accent : 'transparent'}
-              />
-            </Pressable>
-          ),
-        }}
-      />
-
-      {/* Media placeholder: videos and diagrams are not defined yet. */}
-      <View style={[styles.media, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <Clapperboard size={space[8]} strokeWidth={1.75} color={colors.textTertiary} />
-        <AppText variant="caption" color="textTertiary">
-          Video coming later
-        </AppText>
-      </View>
-
-      <View style={styles.heading}>
-        <AppText variant="title1" accessibilityRole="header">
+    <Screen
+      back
+      scroll
+      headerRight={
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={favorite ? 'Remove from favorites' : 'Add to favorites'}
+          onPress={() => {
+            haptic.selection();
+            toggleFavorite(exercise.id);
+          }}
+          style={({ pressed }) => [
+            styles.star,
+            { backgroundColor: colors.cardTranslucent },
+            pressed && styles.pressed,
+          ]}>
+          <Star
+            size={size.icon.lg}
+            strokeWidth={size.iconStroke}
+            color={favorite ? colors.accent : colors.textPrimary}
+            fill={favorite ? colors.accent : colors.cardTranslucent}
+          />
+        </Pressable>
+      }
+      style={styles.content}>
+      <Enter style={styles.heading}>
+        <IconCircle icon={categoryIcons[exercise.category]} tone={tone} filled size={HERO_ICON} />
+        <AppText variant="title1" accessibilityRole="header" style={styles.centered}>
           {exercise.name}
         </AppText>
         <View style={styles.metaRow}>
-          <View style={[styles.dot, { backgroundColor: categoryColor }]} />
-          <AppText variant="bodySm" color="textSecondary">
+          <AppText variant="bodySm" style={{ color: tone.text }}>
             {categoryLabels[exercise.category]} · {schemeLabels[exercise.dosageScheme]}
           </AppText>
           {exercise.isTestable ? <Badge variant="test" label="Test" /> : null}
         </View>
-        <AppText color="textSecondary">{exercise.description}</AppText>
+        <AppText color="textSecondary" style={styles.centered}>
+          {exercise.description}
+        </AppText>
+      </Enter>
+
+      {/* Media placeholder: videos and diagrams are not defined yet. */}
+      <View style={[styles.media, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <Clapperboard size={space[8]} strokeWidth={size.iconStroke} color={colors.textTertiary} />
+        <AppText variant="caption" color="textSecondary">
+          Video coming later
+        </AppText>
       </View>
 
       <Button
         title="Add to today"
         size="lg"
+        icon={Plus}
         onPress={() => router.push({ pathname: '/add-exercise', params: { exerciseId: exercise.id } })}
       />
 
@@ -159,26 +179,38 @@ export default function ExerciseDetailScreen() {
         {equipment.length > 0 ? (
           <ChipRow labels={equipment.map((item) => item.name)} />
         ) : (
-          <AppText color="textSecondary">No equipment needed</AppText>
+          <AppText color="textSecondary" style={styles.centered}>
+            No equipment needed
+          </AppText>
         )}
       </Section>
 
       <Section title="History">
         {history.length > 0 ? (
-          history.map((log) => (
-            <ListItem
-              key={log.id}
-              title={formatDate(log.performedOn)}
-              subtitle={`${log.setCount} ${log.setCount === 1 ? 'set' : 'sets'}`}
-              right={
-                log.maxLoadKg != null ? (
-                  <AppText variant="bodyStrong">{formatLoad(log.maxLoadKg, exercise.loadOnBodyweight)}</AppText>
-                ) : null
-              }
-            />
-          ))
+          <Card style={styles.rows}>
+            {loads.filter((load) => load != null).length > 1 ? (
+              <View style={styles.trend}>
+                <Sparkline values={loads} color={tone.main} width={TREND_WIDTH} height={TREND_HEIGHT} />
+              </View>
+            ) : null}
+            {history.map((log) => (
+              <ListItem
+                key={log.id}
+                variant="row"
+                title={formatDate(log.performedOn)}
+                subtitle={`${log.setCount} ${log.setCount === 1 ? 'set' : 'sets'}`}
+                right={
+                  log.maxLoadKg != null ? (
+                    <AppText variant="bodyStrong">{formatLoad(log.maxLoadKg, exercise.loadOnBodyweight)}</AppText>
+                  ) : null
+                }
+              />
+            ))}
+          </Card>
         ) : (
-          <AppText color="textSecondary">No logs yet</AppText>
+          <AppText color="textSecondary" style={styles.centered}>
+            No logs yet
+          </AppText>
         )}
         {history.length > 0 ? (
           <Button
@@ -192,9 +224,11 @@ export default function ExerciseDetailScreen() {
       {exercise.isTestable ? (
         <Section title="References">
           {references.length > 0 ? (
-            references.map((reference) => (
+            <Card style={styles.rows}>
+            {references.map((reference) => (
               <ListItem
                 key={reference.id}
+                variant="row"
                 title={formatAddedLoad(reference.valueKg)}
                 subtitle={[
                   reference.edgeMm != null ? `${reference.edgeMm} mm` : null,
@@ -209,22 +243,23 @@ export default function ExerciseDetailScreen() {
                   </AppText>
                 }
               />
-            ))
+            ))}
+            </Card>
           ) : (
-            <AppText color="textSecondary">No test yet</AppText>
+            <AppText color="textSecondary" style={styles.centered}>
+              No test yet
+            </AppText>
           )}
         </Section>
       ) : null}
-    </ScrollView>
+    </Screen>
   );
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View style={styles.section}>
-      <AppText variant="label" color="textSecondary" accessibilityRole="header">
-        {title}
-      </AppText>
+      <SectionTitle>{title}</SectionTitle>
       {children}
     </View>
   );
@@ -250,9 +285,18 @@ function ChipRow({ labels, emphasis }: { labels: string[]; emphasis?: boolean })
 }
 
 const styles = StyleSheet.create({
-  star: { padding: space[1] },
-  pressed: { opacity: 0.6 },
-  content: { padding: space[4], paddingBottom: space[12], gap: space[6] },
+  star: {
+    width: touch.min,
+    height: touch.min,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.full,
+  },
+  pressed: { opacity: opacity.pressed },
+  content: { gap: space[5], paddingTop: space[2] },
+  centered: { textAlign: 'center' },
+  rows: { gap: 0, paddingVertical: space[2] },
+  trend: { alignItems: 'center', paddingVertical: space[2] },
   media: {
     aspectRatio: 16 / 9,
     alignItems: 'center',
@@ -260,15 +304,14 @@ const styles = StyleSheet.create({
     gap: space[2],
     borderRadius: radius.lg,
     borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: border.hairline,
   },
-  heading: { gap: space[2] },
+  heading: { alignItems: 'center', gap: space[2] },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
-  dot: { width: space[2], height: space[2], borderRadius: radius.full },
   section: { gap: space[3] },
   step: { flexDirection: 'row', gap: space[3] },
   stepNumber: { width: space[4] },
   stepText: { flex: 1 },
   fact: { flexDirection: 'row', justifyContent: 'space-between', gap: space[4] },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space[2] },
 });

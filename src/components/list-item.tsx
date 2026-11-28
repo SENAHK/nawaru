@@ -1,6 +1,6 @@
 import { ChevronRight, type LucideIcon } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { IconCircle } from '@/components/icon-circle';
@@ -24,6 +24,7 @@ type ListItemProps = {
   highlighted?: boolean;
   accessibilityLabel?: string;
   onPress?: () => void;
+  style?: StyleProp<ViewStyle>;
 };
 
 export function ListItem({
@@ -37,6 +38,7 @@ export function ListItem({
   highlighted,
   accessibilityLabel,
   onPress,
+  style,
 }: ListItemProps) {
   const { colors } = useTheme();
   const look = [
@@ -48,6 +50,7 @@ export function ListItem({
         borderColor: highlighted && tone ? tone.soft : colors.border,
       },
     ],
+    style,
   ];
   const body = (
     <>
