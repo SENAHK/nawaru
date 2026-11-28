@@ -6,7 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { before, describe, it } from 'node:test';
 
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 
 import { db, schema } from '../../src/db/client';
 import { addFreeExercise, getAddExerciseDraft, loadLogSession, saveLog } from '../../src/db/queries/log';
@@ -413,5 +413,25 @@ describe('settings and backup', () => {
     const [hangs] = db.select().from(schema.exercise).where(slug('max-hang')).all();
     assert.equal(hangs.loadOnBodyweight, true);
     assert.equal(getLibrary().length, 39);
+  });
+
+  it('moves an old random exercise id to its catalog id, with every row pointing at it', () => {
+    const logsBefore = db.all<{ n: number }>(sql`select count(*) as n from exercise_log where exercise_id = 'ex:max-hang'`)[0].n;
+    assert.ok(logsBefore > 0);
+    db.transaction((tx) => {
+      tx.run(sql`PRAGMA defer_foreign_keys = ON`);
+      for (const table of ['exercise_log', 'prescription', 'reference', 'exercise_muscle', 'exercise_equipment', 'exercise_measure']) {
+        tx.run(sql`update ${sql.identifier(table)} set exercise_id = 'legacy-1' where exercise_id = 'ex:max-hang'`);
+      }
+      tx.run(sql`update exercise set id = 'legacy-1' where id = 'ex:max-hang'`);
+    });
+
+    syncCatalog(db);
+
+    assert.equal(db.all(sql`select 1 from exercise where id = 'legacy-1'`).length, 0);
+    const logsAfter = db.all<{ n: number }>(sql`select count(*) as n from exercise_log where exercise_id = 'ex:max-hang'`)[0].n;
+    assert.equal(logsAfter, logsBefore);
+    assert.equal(db.all(sql`select 1 from exercise_muscle where exercise_id = 'ex:max-hang'`).length, 3);
+    assert.deepEqual(db.all(sql`PRAGMA foreign_key_check`), []);
   });
 });

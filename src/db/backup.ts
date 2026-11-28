@@ -10,7 +10,7 @@ export const BACKUP_FORMAT = 1;
 const APP = 'nawaru';
 
 /** Local-only or internal tables that never go in a backup. */
-const SKIPPED = new Set(['active_timer', '__drizzle_migrations']);
+const SKIPPED = new Set(['active_timer', 'sync_outbox', 'sync_state', '__drizzle_migrations']);
 
 type Row = Record<string, unknown>;
 
@@ -96,6 +96,7 @@ export function importBackup(data: unknown): void {
     tx.run(sql`PRAGMA defer_foreign_keys = ON`);
     for (const name of tableNames(tx)) tx.run(sql`delete from ${sql.identifier(name)}`);
     tx.run(sql`delete from active_timer`);
+    tx.run(sql`delete from sync_outbox`);
     for (const [name, rows] of Object.entries(backup.tables)) {
       for (const row of rows) {
         const columns = Object.keys(row);

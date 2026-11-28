@@ -1,12 +1,12 @@
 # Modèle de données V1
 
-> Référence : document de specs v0.1. Ce fichier décrit le schéma relationnel de la V1 (SQLite local via `expo-sqlite` + Drizzle), pensé pour être synchronisé plus tard avec Supabase (Postgres) via PowerSync.
+> Référence : document de specs v0.1. Ce fichier décrit le schéma relationnel de la V1 (SQLite local via `expo-sqlite` + Drizzle), synchronisé avec Supabase (Postgres) : voir `sync.md`.
 
 ## 1. Conventions
 
 | Règle | Détail | Pourquoi |
 | --- | --- | --- |
-| Identifiants | `id` = UUID v7 (texte) généré sur l'appareil | Pas de collision lors de la future synchro |
+| Identifiants | `id` = UUID v7 (texte) généré sur l'appareil ; catalogue : identifiant tiré du slug (`ex:max-hang`, `mu:lats`, voir `sync.md`) | Pas de collision à la synchro ; appareils et serveur désignent le même exercice |
 | Horodatage | `created_at`, `updated_at` (UTC, ms epoch, entier) sur chaque table | Résolution de conflits, synchro incrémentale |
 | Suppression | `deleted_at` nullable (soft delete) | Propager les suppressions au serveur |
 | Propriété | `owner_id` sur toute donnée utilisateur | Futures règles RLS Postgres |

@@ -1,0 +1,146 @@
+import { useState } from 'react';
+import { ActivityIndicator, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { AppText } from '@/components/app-text';
+import { Button } from '@/components/button';
+import { TextField } from '@/components/text-field';
+import { ensureAccountData, useSyncStatus } from '@/sync/controller';
+import { supabase } from '@/sync/supabase';
+import { space, useTheme } from '@/theme';
+
+// Sign-in with a code sent by email (docs/sync.md §5). Once signed
+// in, the sync controller downloads the account's data or uploads this
+// device's; the navigator then moves on to onboarding or the app by itself.
+// Supabase codes are 6 to 10 digits long (project setting).
+const CODE_MIN = 6;
+const CODE_MAX = 10;
+
+export default function SignInScreen() {
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const status = useSyncStatus();
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [step, setStep] = useState<'email' | 'code'>('email');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const signedIn = status.auth === 'signed-in';
+
+  const sendCode = async () => {
+    if (!supabase) return;
+    setBusy(true);
+    setError(null);
+    const { error: failure } = await supabase.auth.signInWithOtp({ email: email.trim().toLowerCase() });
+    setBusy(false);
+    if (failure) setError(failure.message);
+    else setStep('code');
+  };
+
+  const verify = async () => {
+    if (!supabase) return;
+    setBusy(true);
+    setError(null);
+    const { error: failure } = await supabase.auth.verifyOtp({
+      email: email.trim().toLowerCase(),
+      token: code.trim(),
+      type: 'email',
+    });
+    setBusy(false);
+    if (failure) setError(failure.message);
+  };
+
+  return (
+    <KeyboardAvoidingView behavior="padding" style={[styles.root, { backgroundColor: colors.bg }]}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: insets.top + space[8], paddingBottom: insets.bottom + space[6] },
+        ]}>
+        <View style={styles.heading}>
+          <AppText variant="title1" accessibilityRole="header">
+            Nawaru
+          </AppText>
+          <AppText color="textSecondary">
+            {signedIn
+              ? 'Getting your training data ready…'
+              : step === 'email'
+                ? 'Sign in with your email. We send you a code, no password needed.'
+                : `Enter the code sent to ${email.trim()}.`}
+          </AppText>
+        </View>
+
+        {signedIn ? (
+          status.adoptError ? (
+            <>
+              <AppText color="danger">{status.adoptError}</AppText>
+              <Button title="Try again" size="lg" onPress={() => ensureAccountData()} />
+            </>
+          ) : (
+            <ActivityIndicator color={colors.accent} />
+          )
+        ) : step === 'email' ? (
+          <>
+            <TextField
+              value={email}
+              onChangeText={setEmail}
+              placeholder="you@example.com"
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="email"
+              keyboardType="email-address"
+              textContentType="emailAddress"
+              returnKeyType="send"
+              onSubmitEditing={sendCode}
+            />
+            <Button
+              title={busy ? 'Sending…' : 'Send code'}
+              size="lg"
+              disabled={busy || !email.includes('@')}
+              onPress={sendCode}
+            />
+          </>
+        ) : (
+          <>
+            <TextField
+              value={code}
+              onChangeText={(text) => setCode(text.replace(/\D/g, '').slice(0, CODE_MAX))}
+              placeholder="Code"
+              keyboardType="number-pad"
+              textContentType="oneTimeCode"
+              autoComplete="one-time-code"
+              returnKeyType="done"
+              onSubmitEditing={verify}
+            />
+            <Button
+              title={busy ? 'Checking…' : 'Sign in'}
+              size="lg"
+              disabled={busy || code.length < CODE_MIN}
+              onPress={verify}
+            />
+            <Button title="Send a new code" variant="ghost" disabled={busy} onPress={sendCode} />
+            <Button
+              title="Use another email"
+              variant="ghost"
+              onPress={() => {
+                setStep('email');
+                setCode('');
+                setError(null);
+              }}
+            />
+          </>
+        )}
+
+        {error ? <AppText color="danger">{error}</AppText> : null}
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  content: { paddingHorizontal: space[4], gap: space[6] },
+  heading: { gap: space[2] },
+});

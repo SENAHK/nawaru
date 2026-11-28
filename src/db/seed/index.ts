@@ -1,4 +1,4 @@
-import { count, eq } from 'drizzle-orm';
+import { count, eq, sql } from 'drizzle-orm';
 
 import type { Database } from '../client';
 import {
@@ -15,8 +15,7 @@ import {
   userProfile,
 } from '../schema';
 import { buildSeed, type SeedRows } from './build';
-import { equipment as catalogEquipment, exercises as catalogExercises, muscles as catalogMuscles } from './catalog';
-import { uuidv7 } from '../ids';
+import { catalogRows, catalogTables } from './catalog-rows';
 
 /** Seeded tables, in an insert order that respects foreign keys. */
 export const seedTables = {
@@ -51,75 +50,89 @@ export function seedDatabase(db: Database): void {
   });
 }
 
+/** Tables outside the catalog whose rows point at an exercise. */
+const exerciseReferences = [
+  'exercise_media',
+  'exercise_favorite',
+  'prescription',
+  'exercise_log',
+  'reference',
+] as const;
+
+type CatalogRow = { id?: string; slug?: string } & Record<string, unknown>;
+
+/** Values that matter when comparing a row with the catalog (no timestamps). */
+function sameRow(current: Record<string, unknown>, wanted: Record<string, unknown>): boolean {
+  return Object.keys(wanted).every((key) => current[key] === wanted[key]);
+}
+
 /**
- * Brings an existing database in line with the exercise library in code:
- * adds the muscles, equipment and exercises it lacks (matched by slug) and
- * updates the descriptive columns of the ones it has. Links of an existing
- * exercise are left as they are. Runs on every launch; a no-op when in sync.
+ * Brings the library of an existing database in line with the code
+ * (docs/sync.md §2), in one transaction:
+ * - muscles, equipment and exercises found by slug under an old random id get
+ *   their catalog id, and every row pointing at them follows;
+ * - missing rows are added and changed ones updated;
+ * - link rows (exercise ↔ muscle, equipment, measure) not in the code are
+ *   removed. Exercises are never removed: logs may point at them.
+ * Runs on every launch and after a backup import; a no-op when in sync.
  */
 export function syncCatalog(db: Database): void {
+  const wanted = catalogRows();
   db.transaction((tx) => {
-    const muscleIds = new Map(tx.select({ slug: muscle.slug, id: muscle.id }).from(muscle).all().map((r) => [r.slug, r.id]));
-    for (const item of catalogMuscles) {
-      if (muscleIds.has(item.slug)) continue;
-      const id = uuidv7();
-      tx.insert(muscle).values({ id, ...item }).run();
-      muscleIds.set(item.slug, id);
+    tx.run(sql`PRAGMA defer_foreign_keys = ON`);
+
+    // 1. Old random ids → catalog ids.
+    const remaps: { table: 'muscle' | 'equipment' | 'exercise'; rows: CatalogRow[] }[] = [
+      { table: 'muscle', rows: wanted.muscle },
+      { table: 'equipment', rows: wanted.equipment },
+      { table: 'exercise', rows: wanted.exercise },
+    ];
+    for (const { table, rows } of remaps) {
+      const bySlug = new Map(rows.map((row) => [row.slug, row.id!]));
+      const existing = tx.all<{ id: string; slug: string }>(sql`select id, slug from ${sql.identifier(table)}`);
+      for (const row of existing) {
+        const target = bySlug.get(row.slug);
+        if (!target || target === row.id) continue;
+        if (table === 'exercise') {
+          for (const ref of exerciseReferences) {
+            tx.run(sql`update ${sql.identifier(ref)} set exercise_id = ${target} where exercise_id = ${row.id}`);
+          }
+        }
+        // Link rows are rebuilt below; drop the ones pointing at the old id.
+        const linkColumn = table === 'muscle' ? 'muscle_id' : table === 'equipment' ? 'equipment_id' : 'exercise_id';
+        const linkTables =
+          table === 'exercise'
+            ? ['exercise_muscle', 'exercise_equipment', 'exercise_measure']
+            : [table === 'muscle' ? 'exercise_muscle' : 'exercise_equipment'];
+        for (const link of linkTables) {
+          tx.run(sql`delete from ${sql.identifier(link)} where ${sql.identifier(linkColumn)} = ${row.id}`);
+        }
+        tx.run(sql`update ${sql.identifier(table)} set id = ${target} where id = ${row.id}`);
+      }
     }
 
-    const equipmentIds = new Map(
-      tx.select({ slug: equipment.slug, id: equipment.id }).from(equipment).all().map((r) => [r.slug, r.id]),
-    );
-    for (const item of catalogEquipment) {
-      if (equipmentIds.has(item.slug)) continue;
-      const id = uuidv7();
-      tx.insert(equipment).values({ id, ...item }).run();
-      equipmentIds.set(item.slug, id);
-    }
-
-    const existing = new Map(tx.select().from(exercise).all().map((row) => [row.slug, row]));
-    for (const seed of catalogExercises) {
-      const values = {
-        name: seed.name,
-        description: seed.description,
-        instructions: seed.instructions,
-        category: seed.category,
-        dosageScheme: seed.scheme,
-        defaultEffortScale: seed.effort,
-        unilateralAllowed: seed.unilateral ?? false,
-        isTestable: seed.testable ?? false,
-        loadOnBodyweight: !seed.externalLoad,
-      };
-      const row = existing.get(seed.slug);
-      if (row) {
-        const changed = (Object.keys(values) as (keyof typeof values)[]).some((key) => row[key] !== values[key]);
-        if (changed) tx.update(exercise).set({ ...values, updatedAt: Date.now() }).where(eq(exercise.id, row.id)).run();
-        continue;
+    // 2. Add or update every catalog row; drop link rows the code no longer has.
+    for (const key of catalogTables) {
+      const table = seedTables[key];
+      const rows = wanted[key] as CatalogRow[];
+      const existing = new Map(
+        (tx.select().from(table).all() as CatalogRow[]).map((row) => [row.id!, row]),
+      );
+      for (const row of rows) {
+        const current = existing.get(row.id!);
+        if (!current) tx.insert(table).values(row as never).run();
+        else if (!sameRow(current, row)) {
+          tx.update(table)
+            .set({ ...row, updatedAt: Date.now() } as never)
+            .where(eq(table.id, row.id!))
+            .run();
+        }
       }
-
-      const id = uuidv7();
-      tx.insert(exercise).values({ id, slug: seed.slug, ...values }).run();
-      const link = (slug: string, ids: Map<string, string>, kind: string) => {
-        const found = ids.get(slug);
-        if (!found) throw new Error(`Catalog: unknown ${kind} "${slug}"`);
-        return found;
-      };
-      const muscles = [
-        ...seed.primary.map((slug) => ({ exerciseId: id, muscleId: link(slug, muscleIds, 'muscle'), role: 'primary' as const })),
-        ...(seed.secondary ?? []).map((slug) => ({
-          exerciseId: id,
-          muscleId: link(slug, muscleIds, 'muscle'),
-          role: 'secondary' as const,
-        })),
-      ];
-      if (muscles.length > 0) tx.insert(exerciseMuscle).values(muscles).run();
-      if (seed.equipment.length > 0) {
-        tx.insert(exerciseEquipment)
-          .values(seed.equipment.map((slug) => ({ exerciseId: id, equipmentId: link(slug, equipmentIds, 'equipment') })))
-          .run();
-      }
-      if (seed.measures.length > 0) {
-        tx.insert(exerciseMeasure).values(seed.measures.map((measure) => ({ exerciseId: id, measure }))).run();
+      if (key === 'exerciseMuscle' || key === 'exerciseEquipment' || key === 'exerciseMeasure') {
+        const keep = new Set(rows.map((row) => row.id));
+        for (const id of existing.keys()) {
+          if (!keep.has(id)) tx.delete(table).where(eq(table.id, id)).run();
+        }
       }
     }
   });

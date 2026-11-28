@@ -6,6 +6,7 @@ import {
   check,
   index,
   integer,
+  primaryKey,
   real,
   sqliteTable,
   text,
@@ -536,3 +537,31 @@ export const activeTimer = sqliteTable('active_timer', {
   stateJson: text('state_json').notNull(),
   updatedAt: integer('updated_at').notNull(),
 });
+
+/**
+ * Rows waiting to be sent to the server (docs/sync.md §3). Filled by SQLite
+ * triggers on every synced table, emptied once the server has them.
+ */
+export const syncOutbox = sqliteTable(
+  'sync_outbox',
+  {
+    tableName: text('table_name').notNull(),
+    rowId: text('row_id').notNull(),
+    queuedAt: integer('queued_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.tableName, t.rowId] })],
+);
+
+/** Single-row sync bookkeeping (id = 1). */
+export const syncState = sqliteTable('sync_state', {
+  id: integer('id').primaryKey(),
+  /** Supabase user whose data this device holds; null before the first sign-in. */
+  userId: text('user_id'),
+  /** Server cursor (transaction id) to pull from next time; 0 = everything. */
+  pullCursor: integer('pull_cursor').notNull().default(0),
+  /** 1 while pulled rows are being written: the outbox triggers stay quiet. */
+  applying: integer('applying').notNull().default(0),
+  lastSyncAt: integer('last_sync_at'),
+  lastError: text('last_error'),
+});
+
