@@ -1,107 +1,237 @@
+// Design tokens (docs/design-system.md). Components read the semantic tokens
+// through `useTheme()`; raw palette values stay in this file.
+
 export const palette = {
-  stone: {
-    0: '#FFFDF9', 50: '#F7F3EE', 100: '#ECE6DD', 200: '#D9D1C6', 300: '#BDB3A6',
-    400: '#9C9184', 500: '#7A6F63', 600: '#5A5148', 700: '#3D362F', 800: '#2C2722',
-    850: '#221E1A', 900: '#1A1714', 950: '#12100E',
+  violet: {
+    50: '#F4F0FA', 100: '#EFE7FF', 200: '#E3D8FC', 300: '#C3B0FF', 400: '#A88BFF',
+    500: '#7C4DFF', 600: '#6A3BE8', 700: '#5B2FD6', 800: '#3B2A6B', 900: '#221D30',
   },
-  heather: {
-    50: '#F4F0FA', 100: '#E6DDF5', 200: '#CDBDEB', 300: '#B39CE0', 400: '#9A7DD4',
-    500: '#8263C2', 600: '#6A4DA8', 700: '#533B85', 800: '#3D2C62', 900: '#2A1F44',
+  rose: { 100: '#FBE3EC', 300: '#F5B8D0', 500: '#E889B0' },
+  ink: {
+    0: '#FFFFFF', 50: '#FBF9FE', 100: '#F4F0FA', 150: '#ECE6F5', 200: '#E9E2F5',
+    300: '#B3ADC2', 400: '#8A849B', 500: '#6B657C', 600: '#2E2840', 700: '#221D30',
+    800: '#1A1625', 900: '#120F1A', 950: '#1E1A2B',
   },
-  moss: { 300: '#8BAA67', 500: '#6F8F4E', 700: '#4F6B3A', 900: '#2F4026' },
-  sky: { 300: '#7FA3C4', 700: '#3F6488', 900: '#2E4459' },
-  clay: { 300: '#E0745A', 600: '#B4432A', 900: '#5A3E2B' },
-  sand: { 300: '#D9C49A', 600: '#9C8455' },
+  night: { text: '#F4F1FA', secondary: '#A9A1BD', tertiary: '#7A7290' },
 } as const;
 
 const p = palette;
 
-export const darkColors = {
-  bg: p.stone[950],
-  surface: p.stone[900],
-  surfaceRaised: p.stone[850],
-  surfaceSunken: '#0C0B09',
-  border: p.stone[800],
-  borderStrong: p.stone[700],
-  textPrimary: p.stone[50],
-  textSecondary: p.stone[300],
-  textTertiary: p.stone[500],
-  accent: p.heather[400],
-  accentPressed: p.heather[500],
-  onAccent: p.stone[950],
-  accentText: p.heather[300],
-  accentSubtle: 'rgba(154, 125, 212, 0.16)',
-  success: p.moss[300],
-  danger: p.clay[300],
-  info: p.sky[300],
-  missed: p.stone[500],
+export const lightColors = {
+  bg: p.ink[50],
+  surface: p.ink[50],
+  card: p.ink[100],
+  cardTranslucent: 'rgba(255, 255, 255, 0.7)',
+  border: p.ink[150],
+  track: p.ink[200],
+  textPrimary: p.ink[950],
+  textSecondary: p.ink[500],
+  textTertiary: p.ink[400],
+  textInverse: p.ink[50],
+  accent: p.violet[500],
+  accentText: p.violet[600],
+  onAccent: p.ink[0],
+  accentSubtle: 'rgba(124, 77, 255, 0.12)',
+  success: '#1F7A52',
+  successSubtle: 'rgba(42, 151, 99, 0.14)',
+  danger: '#C23B31',
+  dangerSubtle: 'rgba(194, 59, 49, 0.10)',
+  info: '#2472B5',
+  infoSubtle: 'rgba(47, 136, 208, 0.12)',
+  missed: p.ink[400],
+  missedSubtle: p.ink[200],
+  scrim: 'rgba(30, 26, 43, 0.35)',
+  shadow: 'rgba(60, 40, 120, 0.12)',
 } as const;
 
-export type ColorTokens = { [K in keyof typeof darkColors]: string };
+export type ColorTokens = { [K in keyof typeof lightColors]: string };
 
-export const lightColors: ColorTokens = {
-  bg: p.stone[50],
-  surface: p.stone[0],
-  surfaceRaised: '#FFFFFF',
-  surfaceSunken: p.stone[100],
-  border: p.stone[200],
-  borderStrong: p.stone[300],
-  textPrimary: p.stone[900],
-  textSecondary: p.stone[600],
-  textTertiary: p.stone[500],
-  accent: p.heather[400],
-  accentPressed: p.heather[500],
-  onAccent: p.stone[950],
-  accentText: p.heather[700],
-  accentSubtle: 'rgba(154, 125, 212, 0.18)',
-  success: p.moss[700],
-  danger: p.clay[600],
-  info: p.sky[700],
-  missed: p.stone[500],
+export const darkColors: ColorTokens = {
+  bg: p.ink[900],
+  surface: p.ink[800],
+  card: p.ink[700],
+  cardTranslucent: 'rgba(34, 29, 48, 0.78)',
+  border: p.ink[600],
+  track: p.ink[600],
+  textPrimary: p.night.text,
+  textSecondary: p.night.secondary,
+  textTertiary: p.night.tertiary,
+  textInverse: p.ink[900],
+  accent: '#9A78FF',
+  accentText: '#B9A2FF',
+  onAccent: p.ink[900],
+  accentSubtle: 'rgba(154, 120, 255, 0.18)',
+  success: '#6FD3A0',
+  successSubtle: 'rgba(111, 211, 160, 0.14)',
+  danger: '#FF8F86',
+  dangerSubtle: 'rgba(255, 143, 134, 0.14)',
+  info: '#7CC0F5',
+  infoSubtle: 'rgba(124, 192, 245, 0.14)',
+  missed: p.night.tertiary,
+  missedSubtle: p.ink[600],
+  scrim: 'rgba(0, 0, 0, 0.55)',
+  shadow: 'rgba(0, 0, 0, 0.4)',
 };
 
-// Same in both themes
+/** Two-stop gradients, start to end. */
+export type GradientTokens = {
+  /** Decorative accent: rings, highlighted bar, icon circles. No text on it. */
+  accent: readonly [string, string];
+  /** Accent that carries `onAccent` text: primary buttons, bar value. */
+  accentFill: readonly [string, string];
+  /** Banner card, violet to rose. Carries `bannerText`. */
+  banner: readonly [string, string];
+  bannerText: string;
+  /** Halo behind the top of a screen: violet and rose glows, with their opacity. */
+  haloViolet: string;
+  haloRose: string;
+  haloOpacity: number;
+};
+
+export const lightGradients: GradientTokens = {
+  accent: [p.violet[400], p.violet[500]],
+  accentFill: ['#7F52FF', '#6535E0'],
+  banner: ['#D9C9FF', '#FBD3E2'],
+  bannerText: p.ink[950],
+  haloViolet: '#B79CFF',
+  haloRose: '#F7B6CF',
+  haloOpacity: 0.55,
+};
+
+export const darkGradients: GradientTokens = {
+  accent: ['#B9A2FF', '#8B63FF'],
+  accentFill: [p.violet[300], p.violet[400]],
+  banner: ['#4A3596', '#8A3F6B'],
+  bannerText: p.night.text,
+  haloViolet: '#7C4DFF',
+  haloRose: '#E0559A',
+  haloOpacity: 0.42,
+};
+
+/**
+ * A pastel colour family: `main` for icons, sparklines and dots, `soft` for
+ * the round background behind an icon, `text` when it colours a sentence.
+ */
+export type Tone = { main: string; soft: string; text: string };
+
+export const categoryKeys = ['fingers', 'strength', 'climbing', 'mobility', 'conditioning', 'warmup'] as const;
+export type CategoryKey = (typeof categoryKeys)[number];
+
+export const lightCategories: Record<CategoryKey, Tone> = {
+  fingers: { main: '#8B5CF6', soft: '#E6DCFF', text: '#6A3BE8' },
+  strength: { main: '#D9523A', soft: '#FFE0D9', text: '#B03A26' },
+  climbing: { main: '#27915E', soft: '#D8F3E4', text: '#1F7A4F' },
+  mobility: { main: '#2B82C9', soft: '#D9ECFB', text: '#1F6CAD' },
+  conditioning: { main: '#B07406', soft: '#FCEBC8', text: '#8A5A00' },
+  warmup: { main: '#827C98', soft: '#E9E5F0', text: '#6B657C' },
+};
+
+export const darkCategories: Record<CategoryKey, Tone> = {
+  fingers: { main: '#B49CFF', soft: '#33285A', text: '#C3B0FF' },
+  strength: { main: '#FF9C8A', soft: '#4A2A28', text: '#FFAE9F' },
+  climbing: { main: '#6FD3A0', soft: '#1F3F33', text: '#86DDB0' },
+  mobility: { main: '#7CC0F5', soft: '#1F364D', text: '#93CCF7' },
+  conditioning: { main: '#F2C063', soft: '#453620', text: '#F5CB7E' },
+  warmup: { main: '#A9A1BD', soft: '#2E2840', text: '#BDB6CE' },
+};
+
+/**
+ * Values stored in `enrollment.color`. They identify a program colour and are
+ * never painted as they are: `programTone` turns one into the tone of the
+ * current theme. Kept unchanged so existing enrollments keep their colour slot.
+ */
+export const programColors = ['#9A7DD4', '#7FA3C4', '#8BAA67', '#E0745A', '#D9C49A', '#BDB3A6'] as const;
+
+const programOrder: readonly CategoryKey[] = ['fingers', 'mobility', 'climbing', 'strength', 'conditioning', 'warmup'];
+
+export function programTone(tones: Record<CategoryKey, Tone>, stored: string | null | undefined): Tone {
+  const index = programColors.findIndex((color) => color.toLowerCase() === stored?.toLowerCase());
+  return tones[programOrder[index < 0 ? 0 : index]];
+}
+
+// Full-screen timer backgrounds. Same in both themes: read from across the
+// room, so they stay deep and saturated whatever the app theme.
 export const timerPhases = {
-  prep: { bg: p.stone[800], fg: p.heather[300] },
-  on: { bg: p.heather[400], fg: p.stone[950] },
-  off: { bg: p.moss[700], fg: p.stone[50] },
-  rest: { bg: p.sky[900], fg: p.stone[50] },
-  switch: { bg: p.clay[900], fg: p.stone[50] },
-  done: { bg: p.moss[500], fg: p.stone[950] },
+  prep: { bg: '#2A2440', gradient: ['#3B2A6B', '#16121F'], fg: '#D9CCFF', track: 'rgba(217, 204, 255, 0.18)' },
+  on: { bg: '#6A3BE8', gradient: ['#7C4DFF', '#5B2FD6'], fg: '#FFFFFF', track: 'rgba(255, 255, 255, 0.22)' },
+  off: { bg: '#1C7373', gradient: ['#1C7C7C', '#14595F'], fg: '#FFFFFF', track: 'rgba(255, 255, 255, 0.22)' },
+  rest: { bg: '#2B539E', gradient: ['#2E5AA8', '#1F3F80'], fg: '#FFFFFF', track: 'rgba(255, 255, 255, 0.22)' },
+  switch: { bg: '#A83C72', gradient: ['#B8457E', '#8F2F60'], fg: '#FFFFFF', track: 'rgba(255, 255, 255, 0.22)' },
+  done: { bg: '#1B7552', gradient: ['#1E8058', '#14614A'], fg: '#FFFFFF', track: 'rgba(255, 255, 255, 0.22)' },
 } as const;
 
-export const categoryColors = {
-  fingers: p.heather[400],
-  strength: p.clay[300],
-  climbing: p.moss[300],
-  mobility: p.sky[300],
-  conditioning: p.sand[300],
-  warmup: p.stone[400],
-} as const;
-
-export const programColors = [
-  p.heather[400], p.sky[300], p.moss[300], p.clay[300], p.sand[300], p.stone[300],
-] as const;
+export const timerPausedOverlay = 'rgba(18, 15, 26, 0.5)';
 
 export const space = { 0: 0, 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40, 12: 48, 16: 64 } as const;
 
-export const radius = { sm: 6, md: 10, lg: 16, xl: 24, full: 999 } as const;
+/** `lg` for cards, `xl` for large containers and sheets, `full` for pills. */
+export const radius = { sm: 10, md: 16, lg: 24, xl: 32, full: 999 } as const;
 
-export const motion = { fast: 120, base: 200, slow: 320 } as const;
+export const border = { hairline: 1, selected: 2 } as const;
+
+export const opacity = { disabled: 0.4, pressed: 0.7, muted: 0.6 } as const;
+
+export const motion = {
+  fast: 120,
+  base: 240,
+  slow: 360,
+  /** Delay between two items of a staggered entrance. */
+  stagger: 60,
+  /** Distance travelled by an entering card. */
+  enterOffset: 12,
+  pressScale: 0.97,
+  spring: { damping: 18, stiffness: 180, mass: 1 },
+} as const;
 
 export const touch = { min: 48, workout: 56, timer: 64 } as const;
 
-export const typography = {
-  timer: { fontFamily: 'MavenPro_700Bold', fontSize: 160, lineHeight: 160 },
-  timerCompact: { fontFamily: 'MavenPro_700Bold', fontSize: 96, lineHeight: 96 },
-  displayL: { fontFamily: 'MavenPro_700Bold', fontSize: 56, lineHeight: 60 },
-  displayM: { fontFamily: 'MavenPro_700Bold', fontSize: 40, lineHeight: 44 },
-  title1: { fontFamily: 'MavenPro_600SemiBold', fontSize: 28, lineHeight: 32 },
-  title2: { fontFamily: 'MavenPro_600SemiBold', fontSize: 20, lineHeight: 26 },
-  title3: { fontFamily: 'MavenPro_600SemiBold', fontSize: 17, lineHeight: 22 },
-  body: { fontFamily: 'MavenPro_400Regular', fontSize: 16, lineHeight: 22 },
-  bodyStrong: { fontFamily: 'MavenPro_600SemiBold', fontSize: 16, lineHeight: 22 },
-  bodySm: { fontFamily: 'MavenPro_400Regular', fontSize: 14, lineHeight: 20 },
-  label: { fontFamily: 'MavenPro_600SemiBold', fontSize: 13, lineHeight: 16, letterSpacing: 0.6, textTransform: 'uppercase' },
-  caption: { fontFamily: 'MavenPro_500Medium', fontSize: 12, lineHeight: 16 },
+/** Sizes of recurring shapes. */
+export const size = {
+  icon: { sm: 16, md: 20, lg: 24 },
+  iconStroke: 1.75,
+  dot: 8,
+  avatar: 40,
+  iconCircle: 44,
+  ring: 36,
+  ringStroke: 3,
+  ringStrokeToday: 5,
+  handle: { width: 36, height: 4 },
 } as const;
+
+const family = {
+  regular: 'MavenPro_400Regular',
+  medium: 'MavenPro_500Medium',
+  semibold: 'MavenPro_600SemiBold',
+  bold: 'MavenPro_700Bold',
+} as const;
+
+export const typography = {
+  timer: { fontFamily: family.bold, fontSize: 160, lineHeight: 160 },
+  timerCompact: { fontFamily: family.bold, fontSize: 96, lineHeight: 96 },
+  displayL: { fontFamily: family.semibold, fontSize: 56, lineHeight: 60 },
+  displayM: { fontFamily: family.semibold, fontSize: 40, lineHeight: 44 },
+  /** Key figure; its unit follows in `metricUnit`. */
+  metric: { fontFamily: family.semibold, fontSize: 32, lineHeight: 38 },
+  metricUnit: { fontFamily: family.medium, fontSize: 16, lineHeight: 22 },
+  /** Centred sentence at the top of a screen. */
+  hero: { fontFamily: family.semibold, fontSize: 28, lineHeight: 34 },
+  title1: { fontFamily: family.semibold, fontSize: 30, lineHeight: 36 },
+  title2: { fontFamily: family.semibold, fontSize: 21, lineHeight: 28 },
+  title3: { fontFamily: family.semibold, fontSize: 17, lineHeight: 22 },
+  body: { fontFamily: family.regular, fontSize: 16, lineHeight: 22 },
+  bodyStrong: { fontFamily: family.semibold, fontSize: 16, lineHeight: 22 },
+  bodySm: { fontFamily: family.regular, fontSize: 14, lineHeight: 20 },
+  label: { fontFamily: family.medium, fontSize: 13, lineHeight: 18 },
+  caption: { fontFamily: family.medium, fontSize: 12, lineHeight: 16 },
+} as const;
+
+/**
+ * Maven Pro has no tabular figures: changing numbers are laid out one
+ * character per fixed-width cell (see `Digits`). Widths in em.
+ */
+export const digitCell = { digit: 0.67, narrow: 0.42, space: 0.3 } as const;
+
+/** CSS gradient for the `experimental_backgroundImage` style. */
+export function linearGradient(stops: readonly string[], angle = 135): string {
+  return `linear-gradient(${angle}deg, ${stops.join(', ')})`;
+}

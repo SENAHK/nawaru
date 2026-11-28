@@ -5,13 +5,14 @@ import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
+import { categoryIcons } from '@/components/category-icon';
 import { ListItem } from '@/components/list-item';
 import { SegmentedControl } from '@/components/segmented-control';
 import { TextField } from '@/components/text-field';
 import { getLibrary, toggleFavorite } from '@/db/queries/library';
 import { useDbQuery } from '@/db/use-db-version';
 import { schemeLabels } from '@/lib/labels';
-import { categoryColors, radius, space, touch, useTheme } from '@/theme';
+import { radius, space, touch, useTheme } from '@/theme';
 
 import {
   activeFilterCount,
@@ -35,7 +36,7 @@ type LibraryListProps = {
 // S11 list: search, filters, grouping, favourites. Shared by the Library tab
 // and the exercise picker.
 export function LibraryList({ onPress, bottomInset = 0 }: LibraryListProps) {
-  const { colors } = useTheme();
+  const { colors, categories } = useTheme();
   const exercises = useDbQuery(getLibrary, 'library');
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState<LibraryFilters>(noFilters);
@@ -127,7 +128,9 @@ export function LibraryList({ onPress, bottomInset = 0 }: LibraryListProps) {
           <ListItem
             title={item.name}
             subtitle={[schemeLabels[item.scheme], ...item.equipment.map((gear) => gear.name)].join(' · ')}
-            dotColor={categoryColors[item.category]}
+            icon={categoryIcons[item.category]}
+            tone={categories[item.category]}
+            variant="row"
             onPress={() => onPress(item)}
             right={
               <View style={styles.right}>

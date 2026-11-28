@@ -57,7 +57,7 @@ export function SetRow({
           styles.number,
           row.done
             ? { backgroundColor: failed ? colors.danger : colors.success }
-            : { borderWidth: 1, borderColor: colors.borderStrong },
+            : { borderWidth: 1, borderColor: colors.track },
         ]}>
         <AppText variant="bodyStrong" color={row.done ? 'onAccent' : 'textSecondary'}>
           {sideLabel ?? climbNumber}
@@ -77,7 +77,7 @@ export function SetRow({
           onPress={onPickGrade}
           style={({ pressed }) => [
             styles.grade,
-            { backgroundColor: colors.surfaceSunken },
+            { backgroundColor: colors.card },
             pressed && styles.pressed,
           ]}>
           <AppText variant="bodyStrong" color={row.grade ? 'textPrimary' : 'textTertiary'}>

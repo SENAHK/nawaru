@@ -42,7 +42,7 @@ export function ConsistencyChart({ weeks }: { weeks: WeekConsistency[] }) {
                 styles.track,
                 {
                   height: (week.planned / top) * HEIGHT,
-                  borderColor: index === selected ? colors.borderStrong : colors.border,
+                  borderColor: index === selected ? colors.track : colors.border,
                 },
               ]}>
               <View
@@ -74,7 +74,7 @@ export function ConsistencyChart({ weeks }: { weeks: WeekConsistency[] }) {
           </AppText>
         </View>
         <View style={styles.legendItem}>
-          <View style={[styles.swatch, styles.swatchTrack, { borderColor: colors.borderStrong }]} />
+          <View style={[styles.swatch, styles.swatchTrack, { borderColor: colors.track }]} />
           <AppText variant="caption" color="textSecondary">
             Planned
           </AppText>

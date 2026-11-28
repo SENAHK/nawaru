@@ -5,7 +5,7 @@ import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
-import { radius, space, useTheme } from '@/theme';
+import { radius, size, space, useTheme } from '@/theme';
 
 type Toast = { id: number; text: string; variant: 'info' | 'success' };
 
@@ -61,13 +61,16 @@ export function ToastHost() {
         entering={FadeInDown}
         exiting={FadeOutDown}
         accessibilityLiveRegion="polite"
-        style={[styles.toast, { backgroundColor: colors.surfaceRaised, borderColor: colors.border }]}>
+        style={[
+          styles.toast,
+          { backgroundColor: colors.textPrimary, boxShadow: `0 8px 24px ${colors.shadow}` },
+        ]}>
         <Icon
-          size={20}
-          strokeWidth={1.75}
-          color={toast.variant === 'success' ? colors.success : colors.info}
+          size={size.icon.md}
+          strokeWidth={size.iconStroke}
+          color={colors.textInverse}
         />
-        <AppText variant="bodyStrong" style={styles.text}>
+        <AppText variant="bodyStrong" color="textInverse" style={styles.text}>
           {toast.text}
         </AppText>
       </Animated.View>
@@ -82,11 +85,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space[2],
     paddingVertical: space[3],
-    paddingHorizontal: space[4],
-    borderRadius: radius.lg,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-    boxShadow: '0 8px 24px rgba(0, 0, 0, 0.3)',
+    paddingHorizontal: space[5],
+    borderRadius: radius.full,
   },
   text: { flexShrink: 1 },
 });

@@ -102,7 +102,7 @@ export function LineChart({ points, references, format, axisFormat }: LineChartP
                 x2={x(active.date)}
                 y1={PAD.top}
                 y2={HEIGHT - PAD.bottom}
-                stroke={colors.borderStrong}
+                stroke={colors.track}
                 strokeWidth={1}
               />
             ) : null}
@@ -164,7 +164,7 @@ export function LineChart({ points, references, format, axisFormat }: LineChartP
             pointerEvents="none"
             style={[
               styles.tooltip,
-              { backgroundColor: colors.surfaceRaised, borderColor: colors.border },
+              { backgroundColor: colors.surface, borderColor: colors.border },
               x(active.date) > width / 2 ? { right: width - x(active.date) + space[2] } : { left: x(active.date) + space[2] },
             ]}>
             <AppText variant="caption" color="textSecondary">

@@ -28,13 +28,13 @@ import {
   schemeDescriptions,
   schemeLabels,
 } from '@/lib/labels';
-import { categoryColors, radius, space, useTheme } from '@/theme';
+import { radius, space, useTheme } from '@/theme';
 
 const HISTORY_LIMIT = 5;
 
 export default function ExerciseDetailScreen() {
   const { exerciseId } = useLocalSearchParams<{ exerciseId: string }>();
-  const { colors } = useTheme();
+  const { colors, categories } = useTheme();
 
   const { data: exercises, updatedAt } = useLiveQuery(exerciseByIdQuery(exerciseId), [
     exerciseId,
@@ -60,7 +60,7 @@ export default function ExerciseDetailScreen() {
   const secondaryMuscles = muscles.filter((muscle) => muscle.role === 'secondary');
   // One step per sentence of the instructions.
   const steps = exercise.instructions.split(/(?<=\.)\s+/).filter(Boolean);
-  const categoryColor = categoryColors[exercise.category];
+  const categoryColor = categories[exercise.category].main;
 
   return (
     <ScrollView

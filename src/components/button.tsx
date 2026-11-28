@@ -1,7 +1,9 @@
-import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import type { LucideIcon } from 'lucide-react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { AppText } from '@/components/app-text';
-import { radius, space, touch, useTheme, type ColorTokens } from '@/theme';
+import { PressableScale } from '@/components/pressable-scale';
+import { linearGradient, opacity, radius, size, space, touch, useTheme, type ColorTokens } from '@/theme';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'destructive';
 
@@ -18,39 +20,47 @@ type ButtonProps = {
   title: string;
   variant?: Variant;
   size?: keyof typeof heights;
+  icon?: LucideIcon;
   disabled?: boolean;
   onPress?: () => void;
+  accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
 };
 
 export function Button({
   title,
   variant = 'primary',
-  size = 'md',
+  size: height = 'md',
+  icon: Icon,
   disabled,
   onPress,
+  accessibilityLabel,
   style,
 }: ButtonProps) {
-  const { colors } = useTheme();
+  const { colors, gradients } = useTheme();
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [
+      style={[
         styles.root,
-        { minHeight: heights[size], opacity: disabled ? 0.4 : 1 },
-        variant === 'primary' && {
-          backgroundColor: pressed ? colors.accentPressed : colors.accent,
-        },
-        variant === 'secondary' && { borderWidth: 1, borderColor: colors.borderStrong },
-        variant !== 'primary' && pressed && { opacity: 0.6 },
+        { minHeight: heights[height] },
+        disabled && { opacity: opacity.disabled },
+        variant === 'primary' && { backgroundImage: linearGradient(gradients.accentFill) },
+        variant === 'secondary' && { backgroundColor: colors.card },
+        variant === 'destructive' && { backgroundColor: colors.dangerSubtle },
         style,
       ]}>
-      <AppText variant="bodyStrong" color={textColors[variant]}>
-        {title}
-      </AppText>
-    </Pressable>
+      <View style={styles.content}>
+        {Icon ? <Icon size={size.icon.md} strokeWidth={size.iconStroke} color={colors[textColors[variant]]} /> : null}
+        <AppText variant="bodyStrong" color={textColors[variant]} numberOfLines={1}>
+          {title}
+        </AppText>
+      </View>
+    </PressableScale>
   );
 }
 
@@ -58,8 +68,8 @@ const styles = StyleSheet.create({
   root: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: space[4],
-    borderRadius: radius.md,
-    borderCurve: 'continuous',
+    paddingHorizontal: space[5],
+    borderRadius: radius.full,
   },
+  content: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
 });

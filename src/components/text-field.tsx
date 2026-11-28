@@ -1,17 +1,19 @@
 import { StyleSheet, TextInput, type TextInputProps } from 'react-native';
 
-import { radius, space, touch, typography, useTheme } from '@/theme';
+import { border, radius, space, touch, typography, useTheme } from '@/theme';
 
-export function TextField({ style, ...rest }: TextInputProps) {
+export function TextField({ style, multiline, ...rest }: TextInputProps) {
   const { colors } = useTheme();
   return (
     <TextInput
+      multiline={multiline}
       placeholderTextColor={colors.textTertiary}
       selectionColor={colors.accent}
       style={[
         typography.body,
         styles.root,
-        { backgroundColor: colors.surfaceSunken, color: colors.textPrimary, borderColor: colors.border },
+        multiline ? styles.multiline : styles.single,
+        { backgroundColor: colors.card, color: colors.textPrimary, borderColor: colors.border },
         style,
       ]}
       {...rest}
@@ -22,11 +24,11 @@ export function TextField({ style, ...rest }: TextInputProps) {
 const styles = StyleSheet.create({
   root: {
     minHeight: touch.min,
-    paddingHorizontal: space[3],
-    borderRadius: radius.md,
-    borderCurve: 'continuous',
-    borderWidth: 1,
+    paddingHorizontal: space[4],
+    borderWidth: border.hairline,
     // The line height of the text style clips the caret in a single-line input.
     lineHeight: undefined,
   },
+  single: { borderRadius: radius.full },
+  multiline: { borderRadius: radius.md, borderCurve: 'continuous', paddingVertical: space[3] },
 });

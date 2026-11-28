@@ -20,7 +20,8 @@ import { refreshDbQueries, useDbQuery } from '@/db/use-db-version';
 import { restoreSession } from '@/features/timer/store';
 import { startSync, useSyncStatus } from '@/sync/controller';
 import { readSyncState } from '@/sync/engine';
-import { AppThemeProvider, typography, useTheme } from '@/theme';
+import { setHapticsEnabled } from '@/lib/haptics';
+import { AppThemeProvider, DEFAULT_THEME, typography, useTheme } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -78,8 +79,10 @@ function RootNavigator() {
   const onboarded = useDbQuery(() => getAthlete() != null, 'athlete');
   // The theme preference lives in the profile; the provider sits above the
   // database gate, so it is synced from here.
-  const theme = useDbQuery(() => getAthlete()?.theme ?? 'dark', 'theme');
+  const theme = useDbQuery(() => getAthlete()?.theme ?? DEFAULT_THEME, 'theme');
   useEffect(() => setPreference(theme), [theme, setPreference]);
+  const haptics = useDbQuery(() => getAthlete()?.hapticsEnabled ?? true, 'haptics');
+  useEffect(() => setHapticsEnabled(haptics), [haptics]);
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   // The stored session is read at launch: keep the splash look until then.
   if (sync.auth === 'loading') return null;

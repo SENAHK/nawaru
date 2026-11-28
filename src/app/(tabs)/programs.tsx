@@ -185,7 +185,7 @@ function ActiveCard({ row, onMenu }: { row: EnrollmentRow; onMenu: () => void })
       <AppText variant="bodySm" color="textSecondary">
         {row.status === 'paused' && row.pausedAt ? `Paused since ${formatDate(row.pausedAt)} · ${status}` : status}
       </AppText>
-      <View style={[styles.track, { backgroundColor: colors.surfaceSunken }]}>
+      <View style={[styles.track, { backgroundColor: colors.card }]}>
         <View
           style={[
             styles.fill,

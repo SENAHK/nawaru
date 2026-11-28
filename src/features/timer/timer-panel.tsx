@@ -224,7 +224,7 @@ export function TimerPanel({ session, timer, focus, onToggleFocus, onClose }: Ti
         ) : null}
       </View>
 
-      <View style={[styles.upNext, { backgroundColor: colors.surfaceRaised }]}>
+      <View style={[styles.upNext, { backgroundColor: colors.surface }]}>
         <AppText variant="bodySm" color="textSecondary">
           {active ? upNext(timer, session.usesHangboard) : 'Check your sets, then save'}
         </AppText>
