@@ -28,10 +28,10 @@ const actionLabels = {
   done: 'View',
 } as const;
 
-/** A session on Today: where it comes from, its exercises, and one action. */
-export function SessionCard({ session }: { session: SessionSummary }) {
+/** A session on Today: where it comes from, its exercises, and one action. `highlighted` gives it the glow. */
+export function SessionCard({ session, highlighted }: { session: SessionSummary; highlighted?: boolean }) {
   return (
-    <Card onPress={() => openSession(session)}>
+    <Card glow={highlighted && session.status !== 'done'} onPress={() => openSession(session)}>
       <View style={styles.header}>
         <SessionOrigin session={session} />
         <StatusBadge status={session.status} date={session.scheduledDate} />

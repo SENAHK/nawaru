@@ -3,10 +3,10 @@
 
 export const palette = {
   violet: {
-    50: '#F4F0FA', 100: '#EFE7FF', 200: '#E3D8FC', 300: '#C3B0FF', 400: '#A88BFF',
-    500: '#7C4DFF', 600: '#6A3BE8', 700: '#5B2FD6', 800: '#3B2A6B', 900: '#221D30',
+    50: '#F4F0FA', 100: '#E7E1FA', 200: '#CFC2F7', 300: '#B5A3EE', 400: '#A996EA',
+    500: '#8672D1', 600: '#5F4BB0', 700: '#56449E', 800: '#3B2F6B', 900: '#221D30',
   },
-  rose: { 100: '#FBE3EC', 300: '#F5B8D0', 500: '#E889B0' },
+  rose: { 100: '#FBE3EC', 200: '#FADCE7', 300: '#F5B8D0' },
   ink: {
     0: '#FFFFFF', 50: '#FBF9FE', 100: '#F4F0FA', 150: '#ECE6F5', 200: '#E9E2F5',
     300: '#B3ADC2', 400: '#8A849B', 500: '#6B657C', 600: '#2E2840', 700: '#221D30',
@@ -30,8 +30,8 @@ export const lightColors = {
   textInverse: p.ink[50],
   accent: p.violet[500],
   accentText: p.violet[600],
-  onAccent: p.ink[0],
-  accentSubtle: 'rgba(124, 77, 255, 0.12)',
+  onAccent: p.ink[950],
+  accentSubtle: 'rgba(134, 114, 209, 0.14)',
   success: '#1F7A52',
   successSubtle: 'rgba(42, 151, 99, 0.14)',
   danger: '#C23B31',
@@ -57,10 +57,10 @@ export const darkColors: ColorTokens = {
   textSecondary: p.night.secondary,
   textTertiary: p.night.tertiary,
   textInverse: p.ink[900],
-  accent: '#9A78FF',
-  accentText: '#B9A2FF',
+  accent: p.violet[400],
+  accentText: '#BFB0F2',
   onAccent: p.ink[900],
-  accentSubtle: 'rgba(154, 120, 255, 0.18)',
+  accentSubtle: 'rgba(169, 150, 234, 0.18)',
   success: '#6FD3A0',
   successSubtle: 'rgba(111, 211, 160, 0.14)',
   danger: '#FF8F86',
@@ -73,66 +73,77 @@ export const darkColors: ColorTokens = {
   shadow: 'rgba(0, 0, 0, 0.4)',
 };
 
-/** Two-stop gradients, start to end. */
+/** Two-stop gradients, start to end. The screen background itself stays plain. */
 export type GradientTokens = {
-  /** Decorative accent: rings, highlighted bar, icon circles. No text on it. */
+  /** Decorative accent: rings, highlighted bar. No text on it. */
   accent: readonly [string, string];
-  /** Accent that carries `onAccent` text: primary buttons, bar value. */
+  /** Soft accent that carries `onAccent` text: primary buttons, bar value. */
   accentFill: readonly [string, string];
-  /** Banner card, violet to rose. Carries `bannerText`. */
-  banner: readonly [string, string];
-  bannerText: string;
-  /** Halo behind the top of a screen: violet and rose glows, with their opacity. */
-  haloViolet: string;
-  haloRose: string;
-  haloOpacity: number;
+  /** Glowing card, lavender to powder rose: banner, highlighted card. Carries `glowText`. */
+  glow: readonly [string, string];
+  glowText: string;
+  /** Opacity of the glow behind the centred carousel item. */
+  tintOpacity: number;
 };
 
 export const lightGradients: GradientTokens = {
-  accent: [p.violet[400], p.violet[500]],
-  accentFill: ['#7F52FF', '#6535E0'],
-  banner: ['#D9C9FF', '#FBD3E2'],
-  bannerText: p.ink[950],
-  haloViolet: '#B79CFF',
-  haloRose: '#F7B6CF',
-  haloOpacity: 0.55,
+  accent: [p.violet[300], p.violet[500]],
+  accentFill: [p.violet[200], p.violet[300]],
+  glow: ['#ECE7FB', '#FCE6EE'],
+  glowText: p.ink[950],
+  tintOpacity: 0.7,
 };
 
 export const darkGradients: GradientTokens = {
-  accent: ['#B9A2FF', '#8B63FF'],
-  accentFill: [p.violet[300], p.violet[400]],
-  banner: ['#4A3596', '#8A3F6B'],
-  bannerText: p.night.text,
-  haloViolet: '#7C4DFF',
-  haloRose: '#E0559A',
-  haloOpacity: 0.42,
+  accent: ['#C9BDF6', '#9482DB'],
+  accentFill: ['#C9BDF6', p.violet[400]],
+  glow: ['#352B5C', '#4A2A40'],
+  glowText: p.night.text,
+  tintOpacity: 0.3,
 };
 
 /**
  * A pastel colour family: `main` for icons, sparklines and dots, `soft` for
- * the round background behind an icon, `text` when it colours a sentence.
+ * the round background behind an icon, `text` when it colours a sentence,
+ * `fill` and `onFill` for the gradient circle of a highlighted element.
  */
-export type Tone = { main: string; soft: string; text: string };
+export type Tone = { main: string; soft: string; text: string; fill: readonly [string, string]; onFill: string };
 
 export const categoryKeys = ['fingers', 'strength', 'climbing', 'mobility', 'conditioning', 'warmup'] as const;
 export type CategoryKey = (typeof categoryKeys)[number];
 
+const lightTone = (main: string, soft: string, text: string, bright: string): Tone => ({
+  main,
+  soft,
+  text,
+  fill: [soft, bright],
+  onFill: text,
+});
+
 export const lightCategories: Record<CategoryKey, Tone> = {
-  fingers: { main: '#8B5CF6', soft: '#E6DCFF', text: '#6A3BE8' },
-  strength: { main: '#D9523A', soft: '#FFE0D9', text: '#B03A26' },
-  climbing: { main: '#27915E', soft: '#D8F3E4', text: '#1F7A4F' },
-  mobility: { main: '#2B82C9', soft: '#D9ECFB', text: '#1F6CAD' },
-  conditioning: { main: '#B07406', soft: '#FCEBC8', text: '#8A5A00' },
-  warmup: { main: '#827C98', soft: '#E9E5F0', text: '#6B657C' },
+  fingers: lightTone('#8672D1', '#E7E1FA', '#5F4BB0', '#C4B6F2'),
+  strength: lightTone('#D9523A', '#FFE0D9', '#B03A26', '#FFB8A8'),
+  climbing: lightTone('#27915E', '#D8F3E4', '#1F7A4F', '#A3E0C0'),
+  mobility: lightTone('#2B82C9', '#D9ECFB', '#1F6CAD', '#A9D3F5'),
+  conditioning: lightTone('#B07406', '#FCEBC8', '#8A5A00', '#F5D08A'),
+  warmup: lightTone('#827C98', '#E9E5F0', '#6B657C', '#CFC9DC'),
 };
 
+const darkTone = (main: string, soft: string, text: string): Tone => ({
+  main,
+  soft,
+  text,
+  fill: [text, main],
+  onFill: p.ink[900],
+});
+
 export const darkCategories: Record<CategoryKey, Tone> = {
-  fingers: { main: '#B49CFF', soft: '#33285A', text: '#C3B0FF' },
-  strength: { main: '#FF9C8A', soft: '#4A2A28', text: '#FFAE9F' },
-  climbing: { main: '#6FD3A0', soft: '#1F3F33', text: '#86DDB0' },
-  mobility: { main: '#7CC0F5', soft: '#1F364D', text: '#93CCF7' },
-  conditioning: { main: '#F2C063', soft: '#453620', text: '#F5CB7E' },
-  warmup: { main: '#A9A1BD', soft: '#2E2840', text: '#BDB6CE' },
+  fingers: darkTone('#B3A4EC', '#33285A', '#C9BDF6'),
+  strength: darkTone('#FF9C8A', '#4A2A28', '#FFAE9F'),
+  climbing: darkTone('#6FD3A0', '#1F3F33', '#86DDB0'),
+  mobility: darkTone('#7CC0F5', '#1F364D', '#93CCF7'),
+  conditioning: darkTone('#F2C063', '#453620', '#F5CB7E'),
+  warmup: darkTone('#A9A1BD', '#2E2840', '#BDB6CE'),
 };
 
 /**
@@ -152,8 +163,8 @@ export function programTone(tones: Record<CategoryKey, Tone>, stored: string | n
 // Full-screen timer backgrounds. Same in both themes: read from across the
 // room, so they stay deep and saturated whatever the app theme.
 export const timerPhases = {
-  prep: { bg: '#2A2440', gradient: ['#3B2A6B', '#16121F'], fg: '#D9CCFF', track: 'rgba(217, 204, 255, 0.18)' },
-  on: { bg: '#6A3BE8', gradient: ['#7C4DFF', '#5B2FD6'], fg: '#FFFFFF', track: 'rgba(255, 255, 255, 0.22)' },
+  prep: { bg: '#2A2440', gradient: ['#3B2F6B', '#16121F'], fg: '#DDD4FB', track: 'rgba(221, 212, 251, 0.18)' },
+  on: { bg: '#5F4BB0', gradient: ['#6B58B8', '#56449E'], fg: '#FFFFFF', track: 'rgba(255, 255, 255, 0.22)' },
   off: { bg: '#1C7373', gradient: ['#1C7C7C', '#14595F'], fg: '#FFFFFF', track: 'rgba(255, 255, 255, 0.22)' },
   rest: { bg: '#2B539E', gradient: ['#2E5AA8', '#1F3F80'], fg: '#FFFFFF', track: 'rgba(255, 255, 255, 0.22)' },
   switch: { bg: '#A83C72', gradient: ['#B8457E', '#8F2F60'], fg: '#FFFFFF', track: 'rgba(255, 255, 255, 0.22)' },

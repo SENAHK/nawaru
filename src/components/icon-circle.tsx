@@ -7,7 +7,7 @@ type IconCircleProps = {
   icon: LucideIcon;
   /** Pastel family; the accent when omitted. */
   tone?: Tone;
-  /** Gradient fill with a light icon, for the highlighted element. */
+  /** Soft gradient fill, for the highlighted element. */
   filled?: boolean;
   size?: number;
 };
@@ -22,10 +22,10 @@ export function IconCircle({ icon: Icon, tone, filled, size = sizes.iconCircle }
         styles.root,
         { width: size, height: size },
         filled
-          ? { backgroundImage: linearGradient(tone ? [tone.main, tone.text] : gradients.accentFill) }
+          ? { backgroundImage: linearGradient(tone?.fill ?? gradients.accentFill) }
           : { backgroundColor: tone?.soft ?? colors.accentSubtle },
       ]}>
-      <Icon size={Math.round(size * 0.46)} strokeWidth={sizes.iconStroke} color={filled ? colors.bg : main} />
+      <Icon size={Math.round(size * 0.46)} strokeWidth={sizes.iconStroke} color={filled ? (tone?.onFill ?? colors.onAccent) : main} />
     </View>
   );
 }

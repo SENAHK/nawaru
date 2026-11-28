@@ -18,10 +18,10 @@ type BannerProps = {
 
 const ILLUSTRATION_SIZE = 96;
 
-/** Gradient card, violet to rose, with a line drawing on the right. */
+/** Glowing card, lavender to powder rose, with a line drawing on the right. */
 export function Banner({ title, subtitle, illustration, children, accessibilityLabel, onPress }: BannerProps) {
   const { gradients } = useTheme();
-  const text = { color: gradients.bannerText };
+  const text = { color: gradients.glowText };
   const body = (
     <>
       <View style={styles.row}>
@@ -36,13 +36,13 @@ export function Banner({ title, subtitle, illustration, children, accessibilityL
           ) : null}
         </View>
         {illustration ? (
-          <Illustration name={illustration} size={ILLUSTRATION_SIZE} color={gradients.bannerText} />
+          <Illustration name={illustration} size={ILLUSTRATION_SIZE} color={gradients.glowText} />
         ) : null}
       </View>
       {children}
     </>
   );
-  const look = [styles.root, { backgroundImage: linearGradient(gradients.banner, 100) }];
+  const look = [styles.root, { backgroundImage: linearGradient(gradients.glow, 100) }];
   if (!onPress) return <View style={look}>{body}</View>;
   return (
     <PressableScale accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onPress} style={look}>

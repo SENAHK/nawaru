@@ -60,7 +60,11 @@ for (const [name, theme] of Object.entries(themes)) {
 
     it('reads text on the accent and on an active chip', () => {
       for (const stop of gradients.accentFill) atLeast(colors.onAccent, stop, TEXT, 'onAccent on accentFill');
-      for (const stop of gradients.banner) atLeast(gradients.bannerText, stop, TEXT, 'bannerText');
+      for (const stop of gradients.glow) {
+        atLeast(gradients.glowText, stop, TEXT, 'glowText');
+        atLeast(colors.textSecondary, stop, TEXT, 'textSecondary on glow');
+        atLeast(colors.accentText, stop, TEXT, 'accentText on glow');
+      }
       atLeast(colors.textInverse, colors.textPrimary, TEXT, 'active chip');
     });
 
@@ -72,6 +76,7 @@ for (const [name, theme] of Object.entries(themes)) {
           atLeast(tone.text, bg, TEXT, `${key}.text`);
         }
         atLeast(tone.main, tone.soft, GRAPHIC, `${key}.main on soft`);
+        for (const stop of tone.fill) atLeast(tone.onFill, stop, GRAPHIC, `${key}.onFill`);
       }
     });
   });

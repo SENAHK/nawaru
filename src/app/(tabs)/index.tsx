@@ -19,7 +19,7 @@ import { Card } from '@/components/card';
 import { Carousel } from '@/components/carousel';
 import { categoryIcons } from '@/components/category-icon';
 import { Enter } from '@/components/enter';
-import { TintGlow } from '@/components/halo';
+import { TintGlow } from '@/components/tint-glow';
 import { IconButton } from '@/components/icon-button';
 import { Illustration } from '@/components/illustrations';
 import { InsightLine } from '@/components/insight-line';
@@ -92,7 +92,7 @@ export default function TodayScreen() {
       {featured && item && tone ? (
         <Enter index={2} style={styles.featured}>
           <View>
-            <TintGlow color={tone.main} />
+            <TintGlow color={tone.fill[1]} />
             <Carousel
               key={featured.scheduledSessionId ?? featured.workoutId}
               items={featured.items.map((exercise) => ({
@@ -155,7 +155,7 @@ export default function TodayScreen() {
         {sessionsToday.length > 0 ? <SectionTitle>Today</SectionTitle> : null}
         {sessionsToday.map((session, index) => (
           <Enter key={session.scheduledSessionId ?? session.workoutId} index={3 + index}>
-            <SessionCard session={session} />
+            <SessionCard session={session} highlighted={session === featured} />
           </Enter>
         ))}
 
