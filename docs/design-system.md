@@ -129,28 +129,28 @@ Pour distinguer les programmes suivis en parallèle (champ `enrollment.color`), 
 
 | Rôle | Police | Remarques |
 | --- | --- | --- |
-| Interface | **Barlow** (Regular 400, Medium 500, SemiBold 600) | Lisible, un peu "signalétique de refuge" |
-| Titres et chiffres d'affichage | **Barlow Condensed** (SemiBold 600, Bold 700) | Grands chiffres compacts |
-| Chiffres | `fontVariant: ['tabular-nums']` partout où un chiffre change (timer, steppers, tableaux) | À vérifier au prototype : si la police ne fournit pas de chiffres tabulaires, largeur fixe par chiffre |
+| Interface | **Maven Pro** (Regular 400, Medium 500, SemiBold 600) | Arrondie, lisible en petit |
+| Titres et chiffres d'affichage | **Maven Pro** (SemiBold 600, Bold 700) | Une seule famille pour toute l'app |
+| Chiffres | Maven Pro n'a pas de chiffres tabulaires (pas de fonction OpenType `tnum`) | Le timer place chaque caractère dans une cellule de largeur fixe (0.67 em par chiffre, 0.42 em pour `:`) et réduit la taille pour tenir dans la largeur de l'écran (`CountdownDigits` dans `src/features/timer/timer-panel.tsx`). Ailleurs, `fontVariant: ['tabular-nums']` reste sans effet et sans risque. |
 
-Chargement via `@expo-google-fonts/barlow` et `@expo-google-fonts/barlow-condensed`.
+Chargement via `@expo-google-fonts/maven-pro` (`useFonts` dans `src/app/_layout.tsx`, graisses 400, 500, 600 et 700).
 
 ### Échelle
 
 | Token | Police | Taille / interligne | Graisse | Usage |
 | --- | --- | --- | --- | --- |
-| `timer` | Barlow Condensed | 160 / 160 | 700 | Chiffres du timer en mode focus |
-| `timerCompact` | Barlow Condensed | 96 / 96 | 700 | Chiffres du timer en vue partagée (au-dessus du log) |
-| `displayL` | Barlow Condensed | 56 / 60 | 700 | Phase du timer ("HANG", "REST"), côté ("LEFT") |
-| `displayM` | Barlow Condensed | 40 / 44 | 600 | Valeur principale d'un set en cours |
-| `title1` | Barlow Condensed | 28 / 32 | 600 | Titre d'écran |
-| `title2` | Barlow | 20 / 26 | 600 | Titre de section, nom d'exercice |
-| `title3` | Barlow | 17 / 22 | 600 | Titre de carte |
-| `body` | Barlow | 16 / 22 | 400 | Texte courant |
-| `bodyStrong` | Barlow | 16 / 22 | 600 | Valeurs dans une ligne |
-| `bodySm` | Barlow | 14 / 20 | 400 | Métadonnées |
-| `label` | Barlow | 13 / 16 | 600, majuscules, interlettrage +0.6 | Libellés de champs, en-têtes de colonnes |
-| `caption` | Barlow | 12 / 16 | 500 | Notes, horodatage |
+| `timer` | Maven Pro | 160 / 160 | 700 | Chiffres du timer en mode focus (taille maximale, réduite pour tenir dans la largeur) |
+| `timerCompact` | Maven Pro | 96 / 96 | 700 | Chiffres du timer en vue partagée (au-dessus du log), réduite si besoin |
+| `displayL` | Maven Pro | 56 / 60 | 700 | Phase du timer ("HANG", "REST"), côté ("LEFT") |
+| `displayM` | Maven Pro | 40 / 44 | 700 | Valeur principale d'un set en cours |
+| `title1` | Maven Pro | 28 / 32 | 600 | Titre d'écran |
+| `title2` | Maven Pro | 20 / 26 | 600 | Titre de section, nom d'exercice |
+| `title3` | Maven Pro | 17 / 22 | 600 | Titre de carte |
+| `body` | Maven Pro | 16 / 22 | 400 | Texte courant |
+| `bodyStrong` | Maven Pro | 16 / 22 | 600 | Valeurs dans une ligne |
+| `bodySm` | Maven Pro | 14 / 20 | 400 | Métadonnées |
+| `label` | Maven Pro | 13 / 16 | 600, majuscules, interlettrage +0.6 | Libellés de champs, en-têtes de colonnes |
+| `caption` | Maven Pro | 12 / 16 | 500 | Notes, horodatage |
 
 Support du texte dynamique iOS, plafonné à 1.3× pour ne pas casser les écrans de séance (le timer n'est pas redimensionné).
 
@@ -371,17 +371,17 @@ export const motion = { fast: 120, base: 200, slow: 320 } as const;
 export const touch = { min: 48, workout: 56, timer: 64 } as const;
 
 export const typography = {
-  timer: { fontFamily: 'BarlowCondensed_700Bold', fontSize: 160, lineHeight: 160 },
-  timerCompact: { fontFamily: 'BarlowCondensed_700Bold', fontSize: 96, lineHeight: 96 },
-  displayL: { fontFamily: 'BarlowCondensed_700Bold', fontSize: 56, lineHeight: 60 },
-  displayM: { fontFamily: 'BarlowCondensed_600SemiBold', fontSize: 40, lineHeight: 44 },
-  title1: { fontFamily: 'BarlowCondensed_600SemiBold', fontSize: 28, lineHeight: 32 },
-  title2: { fontFamily: 'Barlow_600SemiBold', fontSize: 20, lineHeight: 26 },
-  title3: { fontFamily: 'Barlow_600SemiBold', fontSize: 17, lineHeight: 22 },
-  body: { fontFamily: 'Barlow_400Regular', fontSize: 16, lineHeight: 22 },
-  bodyStrong: { fontFamily: 'Barlow_600SemiBold', fontSize: 16, lineHeight: 22 },
-  bodySm: { fontFamily: 'Barlow_400Regular', fontSize: 14, lineHeight: 20 },
-  label: { fontFamily: 'Barlow_600SemiBold', fontSize: 13, lineHeight: 16, letterSpacing: 0.6, textTransform: 'uppercase' },
-  caption: { fontFamily: 'Barlow_500Medium', fontSize: 12, lineHeight: 16 },
+  timer: { fontFamily: 'MavenPro_700Bold', fontSize: 160, lineHeight: 160 },
+  timerCompact: { fontFamily: 'MavenPro_700Bold', fontSize: 96, lineHeight: 96 },
+  displayL: { fontFamily: 'MavenPro_700Bold', fontSize: 56, lineHeight: 60 },
+  displayM: { fontFamily: 'MavenPro_700Bold', fontSize: 40, lineHeight: 44 },
+  title1: { fontFamily: 'MavenPro_600SemiBold', fontSize: 28, lineHeight: 32 },
+  title2: { fontFamily: 'MavenPro_600SemiBold', fontSize: 20, lineHeight: 26 },
+  title3: { fontFamily: 'MavenPro_600SemiBold', fontSize: 17, lineHeight: 22 },
+  body: { fontFamily: 'MavenPro_400Regular', fontSize: 16, lineHeight: 22 },
+  bodyStrong: { fontFamily: 'MavenPro_600SemiBold', fontSize: 16, lineHeight: 22 },
+  bodySm: { fontFamily: 'MavenPro_400Regular', fontSize: 14, lineHeight: 20 },
+  label: { fontFamily: 'MavenPro_600SemiBold', fontSize: 13, lineHeight: 16, letterSpacing: 0.6, textTransform: 'uppercase' },
+  caption: { fontFamily: 'MavenPro_500Medium', fontSize: 12, lineHeight: 16 },
 } as const;
 ```

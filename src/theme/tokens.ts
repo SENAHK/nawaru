@@ -92,16 +92,16 @@ export const motion = { fast: 120, base: 200, slow: 320 } as const;
 export const touch = { min: 48, workout: 56, timer: 64 } as const;
 
 export const typography = {
-  timer: { fontFamily: 'BarlowCondensed_700Bold', fontSize: 160, lineHeight: 160 },
-  timerCompact: { fontFamily: 'BarlowCondensed_700Bold', fontSize: 96, lineHeight: 96 },
-  displayL: { fontFamily: 'BarlowCondensed_700Bold', fontSize: 56, lineHeight: 60 },
-  displayM: { fontFamily: 'BarlowCondensed_600SemiBold', fontSize: 40, lineHeight: 44 },
-  title1: { fontFamily: 'BarlowCondensed_600SemiBold', fontSize: 28, lineHeight: 32 },
-  title2: { fontFamily: 'Barlow_600SemiBold', fontSize: 20, lineHeight: 26 },
-  title3: { fontFamily: 'Barlow_600SemiBold', fontSize: 17, lineHeight: 22 },
-  body: { fontFamily: 'Barlow_400Regular', fontSize: 16, lineHeight: 22 },
-  bodyStrong: { fontFamily: 'Barlow_600SemiBold', fontSize: 16, lineHeight: 22 },
-  bodySm: { fontFamily: 'Barlow_400Regular', fontSize: 14, lineHeight: 20 },
-  label: { fontFamily: 'Barlow_600SemiBold', fontSize: 13, lineHeight: 16, letterSpacing: 0.6, textTransform: 'uppercase' },
-  caption: { fontFamily: 'Barlow_500Medium', fontSize: 12, lineHeight: 16 },
+  timer: { fontFamily: 'MavenPro_700Bold', fontSize: 160, lineHeight: 160 },
+  timerCompact: { fontFamily: 'MavenPro_700Bold', fontSize: 96, lineHeight: 96 },
+  displayL: { fontFamily: 'MavenPro_700Bold', fontSize: 56, lineHeight: 60 },
+  displayM: { fontFamily: 'MavenPro_700Bold', fontSize: 40, lineHeight: 44 },
+  title1: { fontFamily: 'MavenPro_600SemiBold', fontSize: 28, lineHeight: 32 },
+  title2: { fontFamily: 'MavenPro_600SemiBold', fontSize: 20, lineHeight: 26 },
+  title3: { fontFamily: 'MavenPro_600SemiBold', fontSize: 17, lineHeight: 22 },
+  body: { fontFamily: 'MavenPro_400Regular', fontSize: 16, lineHeight: 22 },
+  bodyStrong: { fontFamily: 'MavenPro_600SemiBold', fontSize: 16, lineHeight: 22 },
+  bodySm: { fontFamily: 'MavenPro_400Regular', fontSize: 14, lineHeight: 20 },
+  label: { fontFamily: 'MavenPro_600SemiBold', fontSize: 13, lineHeight: 16, letterSpacing: 0.6, textTransform: 'uppercase' },
+  caption: { fontFamily: 'MavenPro_500Medium', fontSize: 12, lineHeight: 16 },
 } as const;

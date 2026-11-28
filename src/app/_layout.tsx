@@ -1,12 +1,9 @@
 import {
-  Barlow_400Regular,
-  Barlow_500Medium,
-  Barlow_600SemiBold,
-} from '@expo-google-fonts/barlow';
-import {
-  BarlowCondensed_600SemiBold,
-  BarlowCondensed_700Bold,
-} from '@expo-google-fonts/barlow-condensed';
+  MavenPro_400Regular,
+  MavenPro_500Medium,
+  MavenPro_600SemiBold,
+  MavenPro_700Bold,
+} from '@expo-google-fonts/maven-pro';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -29,11 +26,10 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    Barlow_400Regular,
-    Barlow_500Medium,
-    Barlow_600SemiBold,
-    BarlowCondensed_600SemiBold,
-    BarlowCondensed_700Bold,
+    MavenPro_400Regular,
+    MavenPro_500Medium,
+    MavenPro_600SemiBold,
+    MavenPro_700Bold,
   });
   if (!fontsLoaded && fontError == null) return null;
 
