@@ -16,10 +16,13 @@ import { useEffect } from 'react';
 import { EmptyState } from '@/components/empty-state';
 import { Screen } from '@/components/screen';
 import { ToastHost } from '@/components/toast';
+import { db } from '@/db/client';
 import { DatabaseGate } from '@/db/provider';
 import { getAthlete } from '@/db/queries/profile';
 import { refreshDbQueries, useDbQuery } from '@/db/use-db-version';
 import { restoreSession } from '@/features/timer/store';
+import { startSync, useSyncStatus } from '@/sync/controller';
+import { readSyncState } from '@/sync/engine';
 import { AppThemeProvider, typography, useTheme } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -63,18 +66,27 @@ function RootNavigator() {
   useHideSplash();
   // Brings back a timer that was running when the app was closed.
   useEffect(() => restoreSession(), []);
+  useEffect(() => startSync(), []);
   // Screens read the database synchronously: re-read after each navigation so
   // the screen coming into view reflects changes made elsewhere.
   const pathname = usePathname();
   useEffect(() => refreshDbQueries(), [pathname]);
   const { colors, scheme, setPreference } = useTheme();
-  // Until the athlete profile exists, onboarding is the only reachable screen.
+  // With a backend, sign-in comes first and lasts until this device holds the
+  // signed-in account's data (docs/sync.md §3). Then, until the athlete
+  // profile exists, onboarding is the only reachable screen.
+  const sync = useSyncStatus();
+  const deviceAccount = useDbQuery(() => readSyncState(db).userId, 'sync-account');
+  const needsAccount =
+    sync.auth !== 'local-only' && (sync.auth !== 'signed-in' || deviceAccount !== sync.userId);
   const onboarded = useDbQuery(() => getAthlete() != null, 'athlete');
   // The theme preference lives in the profile; the provider sits above the
   // database gate, so it is synced from here.
   const theme = useDbQuery(() => getAthlete()?.theme ?? 'dark', 'theme');
   useEffect(() => setPreference(theme), [theme, setPreference]);
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+  // The stored session is read at launch: keep the splash look until then.
+  if (sync.auth === 'loading') return null;
   const navigationTheme = {
     ...base,
     colors: {
@@ -98,10 +110,13 @@ function RootNavigator() {
           headerTitleStyle: { fontFamily: typography.title3.fontFamily, color: colors.textPrimary },
           contentStyle: { backgroundColor: colors.bg },
         }}>
-        <Stack.Protected guard={!onboarded}>
+        <Stack.Protected guard={needsAccount}>
+          <Stack.Screen name="sign-in" options={{ headerShown: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!needsAccount && !onboarded}>
           <Stack.Screen name="onboarding" options={{ headerShown: false }} />
         </Stack.Protected>
-        <Stack.Protected guard={onboarded}>
+        <Stack.Protected guard={!needsAccount && onboarded}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="session/[scheduledSessionId]" options={{ title: 'Session' }} />
           <Stack.Screen name="workout/[workoutId]" options={{ title: 'Free session' }} />

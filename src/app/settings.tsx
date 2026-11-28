@@ -16,6 +16,9 @@ import { useDbQuery } from '@/db/use-db-version';
 import { pickBackup, shareBackup } from '@/features/settings/backup-files';
 import { closeSession } from '@/features/timer/store';
 import { formatDate } from '@/lib/format';
+import { requestSync, signOut, useSyncStatus } from '@/sync/controller';
+import { readSyncState } from '@/sync/engine';
+import { db } from '@/db/client';
 import { space, touch, useTheme } from '@/theme';
 
 // S13 Settings (docs/screens.md).
@@ -207,10 +210,11 @@ export default function SettingsScreen() {
         </AppText>
       </Section>
 
+      <AccountSection />
+
       <Section title="Data">
         <AppText variant="bodySm" color="textSecondary">
-          Everything is stored on this phone only. Export a backup regularly and keep it somewhere safe
-          (Files, iCloud Drive, email).
+          A backup file is a copy of everything on this phone. Importing one replaces all data here.
         </AppText>
         <Button title="Export backup" variant="secondary" disabled={busy} onPress={exportData} />
         <Button title="Import backup" variant="secondary" onPress={importData} />
@@ -222,6 +226,69 @@ export default function SettingsScreen() {
         </Row>
       </Section>
     </ScrollView>
+  );
+}
+
+/** Account and sync status (docs/sync.md). Hidden when the app runs without a backend. */
+function AccountSection() {
+  const status = useSyncStatus();
+  const state = useDbQuery(() => readSyncState(db), 'settings-sync');
+  if (status.auth === 'local-only') {
+    return (
+      <Section title="Account">
+        <AppText variant="bodySm" color="textSecondary">
+          Not connected to a server: everything stays on this phone. Export a backup regularly.
+        </AppText>
+      </Section>
+    );
+  }
+
+  const lastSync = state.lastSyncAt
+    ? `${formatDate(new Date(state.lastSyncAt))} ${new Date(state.lastSyncAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
+    : 'Never';
+
+  const confirmSignOut = () =>
+    Alert.alert('Sign out?', 'Your data stays on the server and comes back when you sign in again.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Sign out',
+        style: 'destructive',
+        onPress: () => {
+          closeSession();
+          signOut().catch((error: unknown) =>
+            Alert.alert('Could not sign out', error instanceof Error ? error.message : String(error)),
+          );
+        },
+      },
+    ]);
+
+  return (
+    <Section title="Account">
+      <Row label="Signed in as">
+        <AppText color="textSecondary">{status.email ?? '–'}</AppText>
+      </Row>
+      <Row
+        label="Last sync"
+        hint={state.lastError ? `Last attempt failed: ${state.lastError}` : undefined}>
+        <AppText color="textSecondary">
+          {status.syncing ? 'Syncing…' : lastSync}
+          {state.pending > 0 ? ` · ${state.pending} change${state.pending === 1 ? '' : 's'} to send` : ''}
+        </AppText>
+      </Row>
+      <Button
+        title="Sync now"
+        variant="secondary"
+        disabled={status.syncing}
+        onPress={() =>
+          requestSync().then(() => {
+            const after = readSyncState(db);
+            if (after.lastError) Alert.alert('Sync failed', after.lastError);
+            else showToast('Synced');
+          })
+        }
+      />
+      <Button title="Sign out" variant="ghost" onPress={confirmSignOut} />
+    </Section>
   );
 }
 
