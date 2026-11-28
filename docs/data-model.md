@@ -69,6 +69,7 @@ Trois blocs : **catalogue** (exercices, lecture seule en V1), **plan** (programm
 | `default_effort_scale` | enum | `rpe`, `rir`, `feel` |
 | `unilateral_allowed` | bool | |
 | `is_testable` | bool | Peut produire une `reference` (ex : max hang 10s) |
+| `load_on_bodyweight` | bool | Défaut `true` : la charge s'ajoute au poids du corps, affichée signée (`+5 kg`, `BW`). `false` : charge soulevée seule (haltères, barre, finger lifts), affichée `70 kg` |
 
 ### Tables liées
 
@@ -266,10 +267,10 @@ Une prescription `percent_reference` utilise la référence la plus récente qui
 | Schéma | Colonnes utilisées | Exemple |
 | --- | --- | --- |
 | `reps` | `sets`, `reps`, `rest_between_sets_s` | 4 × 5, 3 min |
-| `isometric` | `sets`, `duration_s`, `rest_between_sets_s` | Max hang 10s × 6, 3 min |
-| `intervals` | `sets`, `reps`, `on_s`, `off_s`, `rest_between_sets_s` | Repeaters 7s:7s × 5 × 6, 3 min |
+| `isometric` | `sets`, `duration_s`, `rest_between_sets_s` | Max hang 6 × 10s, 3 min |
+| `intervals` | `sets`, `reps`, `on_s`, `off_s`, `rest_between_sets_s` | Repeaters 6 × 5 × 7s:7s, 3 min |
 | `circuit` | `rounds`, `items_per_round`, `rest_between_sets_s` | 4x4, 4 min |
-| `slots` | `sets`, `slot_duration_s` | Volume boulder 3 min × 20 |
+| `slots` | `sets`, `slot_duration_s` | Volume boulder 20 × 3 min |
 | `free_duration` | `total_duration_s` | Max effort climbing 60 min |
 
 Une validation côté code (schéma Zod par `dosage_scheme`) garantit que les colonnes requises sont remplies.
@@ -298,7 +299,7 @@ Une validation côté code (schéma Zod par `dosage_scheme`) garantit que les co
 | Schéma Drizzle | `src/db/schema.ts` (énumérations dans `src/db/enums.ts`) |
 | Migrations SQL générées | `drizzle/` ; régénérer avec `npm run db:generate` après toute modification du schéma |
 | Validation des dosages (Zod) | `src/db/dosage.ts` |
-| Seed | `src/db/seed/` : `catalog.ts` (muscles, équipement, exercices), `demo-program.ts` (coach factice et programme de démo) |
+| Seed | `src/db/seed/` : `catalog.ts` (muscles, équipement, exercices), `demo-program.ts` (coach factice et programme de démo). `syncCatalog` aligne la bibliothèque d'une base existante sur le code (au lancement et après un import de sauvegarde) |
 | Contrôle du seed | `npm run check:seed` applique les migrations et le seed à une base SQLite en mémoire, clés étrangères et contraintes `CHECK` actives |
 | Requêtes | `src/db/queries/` ; les écrans les lisent avec `useDbQuery` (instantané `useSyncExternalStore` mis en cache par version), relu à chaque changement de la base et à chaque navigation |
 | Tests | `npm test` : logique pure (timer, calendrier, charges) et un parcours complet en base (onboarding, séance de test, référence, charges en %, logs libres, inscriptions : décalage, pause, reprise, arrêt), sur une base SQLite en mémoire |

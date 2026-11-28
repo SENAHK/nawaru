@@ -190,7 +190,7 @@ Modal plein écran. Le timer et le log partagent **un seul écran** : le timer e
 
 Même écran et même route que S4, sans la zone timer : c'est l'état de S4 quand aucun timer ne tourne pour cet exercice. Ouvert depuis S3 (`Log`, ou réouverture d'un exercice déjà logué), depuis S6 pour un schéma sans timer, ou atteint à la fin du timer.
 
-**En-tête** : nom de l'exercice, résumé de la prescription (`Prescribed: 7s × 5 × 6 · +5 kg`) ou `Free exercise`.
+**En-tête** : nom de l'exercice, résumé de la prescription (`Prescribed: 6 × 5 × 7s:3s · +5 kg`) ou `Free exercise`.
 
 **Bloc paramètres** (affiché seulement pour les mesures déclarées par l'exercice) : prise (`GripPicker`), bord (`Stepper` mm), charge (`Stepper` en unité de l'utilisateur). La charge modifiée ici s'applique aux sets encore à faire ; si des sets sont déjà faits, un bouton `Apply to all sets` l'applique aussi à ceux-là. Le support (`support_label`) est conservé depuis la prescription mais pas encore modifiable.
 
@@ -406,10 +406,10 @@ Les séances masquées par une pause (S7) n'ont aucun statut tant que l'inscript
 | Schéma | Défaut |
 | --- | --- |
 | `reps` | 3 × 8, repos 2:00 |
-| `isometric` | 10s × 6, repos 3:00 |
-| `intervals` | 7s:3s × 5 × 6, repos 3:00 |
-| `circuit` | 4 blocs × 4 tours, repos 4:00 |
-| `slots` | 3:00 × 10 |
+| `isometric` | 6 × 10s, repos 3:00 |
+| `intervals` | 6 × 5 × 7s:3s, repos 3:00 |
+| `circuit` | 4 tours × 4 blocs, repos 4:00 |
+| `slots` | 10 × 3:00 |
 | `free_duration` | 60:00 |
 
 ### 3.4 Toasts standard

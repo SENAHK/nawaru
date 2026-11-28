@@ -58,7 +58,7 @@ Pour `intervals` en `alternate`, "effort" désigne tout le bloc de reps d'un cô
 
 ### 2.4 Exemple
 
-`Repeaters 7s:3s × 5 × 6, repos 3:00`, deux mains, préparation 10s :
+`Repeaters 6 × 5 × 7s:3s, repos 3:00`, deux mains, préparation 10s :
 
 ```
 prep 10 → [on 7 → off 3] × 4 → on 7 → rest 180      (set 1)

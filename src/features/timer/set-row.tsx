@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/app-text';
 import { Stepper } from '@/components/stepper';
 import type { DosageScheme } from '@/db/enums';
-import { formatAddedLoad, formatDuration } from '@/lib/format';
+import { formatDuration, loadStepper } from '@/lib/format';
 import { radius, space, touch, useTheme } from '@/theme';
 
 import type { LogRow } from './rows';
@@ -18,12 +18,23 @@ type SetRowProps = {
   current: boolean;
   /** Shown when the exercise records a load. */
   showLoad: boolean;
+  /** Load shown signed ("+5 kg") on bodyweight, plain ("70 kg") otherwise. */
+  loadOnBodyweight: boolean;
   /** Opens the grade picker; set when the exercise records grades. */
   onPickGrade?: () => void;
   onChange: (values: RowValues) => void;
 };
 
-export function SetRow({ row, scheme, targetReps, current, showLoad, onPickGrade, onChange }: SetRowProps) {
+export function SetRow({
+  row,
+  scheme,
+  targetReps,
+  current,
+  showLoad,
+  loadOnBodyweight,
+  onPickGrade,
+  onChange,
+}: SetRowProps) {
   const { colors } = useTheme();
   const muted = !row.edited && !row.done;
   const failed = row.result === 'fail';
@@ -80,6 +91,7 @@ export function SetRow({ row, scheme, targetReps, current, showLoad, onPickGrade
           label="reps"
           value={row.reps}
           muted={muted}
+          compact
           max={100}
           format={(reps) => (scheme === 'intervals' && targetReps ? `${reps}/${targetReps}` : String(reps))}
           onChange={(reps) => onChange({ reps })}
@@ -91,6 +103,7 @@ export function SetRow({ row, scheme, targetReps, current, showLoad, onPickGrade
           label="duration"
           value={row.durationS}
           muted={muted}
+          compact
           step={durationStep}
           max={scheme === 'free_duration' ? 6 * 3600 : 3600}
           format={formatDuration}
@@ -104,10 +117,8 @@ export function SetRow({ row, scheme, targetReps, current, showLoad, onPickGrade
           label="load"
           value={row.loadKg}
           muted={muted}
-          min={-100}
-          max={200}
-          format={formatAddedLoad}
-          inputHint="Added load in kg (negative = assisted)"
+          compact
+          {...loadStepper(loadOnBodyweight)}
           onChange={(loadKg) => onChange({ loadKg })}
         />
       ) : null}

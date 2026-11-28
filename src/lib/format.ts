@@ -22,6 +22,24 @@ export function formatAddedLoad(kg: number): string {
   return `${kg > 0 ? '+' : MINUS}${Math.abs(kg)} kg`;
 }
 
+/**
+ * Load as shown for an exercise: signed when it adds to bodyweight ("+5 kg",
+ * "BW"), plain when the load is lifted on its own ("70 kg").
+ */
+export function formatLoad(kg: number, onBodyweight: boolean): string {
+  return onBodyweight ? formatAddedLoad(kg) : `${kg} kg`;
+}
+
+/** Stepper settings for a load field of an exercise. */
+export function loadStepper(onBodyweight: boolean) {
+  return {
+    min: onBodyweight ? -100 : 0,
+    max: 300,
+    format: (kg: number) => formatLoad(kg, onBodyweight),
+    inputHint: onBodyweight ? 'Added load in kg (negative = assisted)' : 'Load in kg',
+  };
+}
+
 const fingerLabels: Record<FingerCount, string> = {
   four: '4F',
   three_front: '3F',

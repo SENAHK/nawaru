@@ -4,7 +4,7 @@ import type { LogRow } from '@/features/timer/rows';
 import type { TimerDosage } from '@/features/timer/types';
 import { today } from '@/lib/dates';
 import { fullDosageSummary } from '@/lib/dosage-summary';
-import { formatAddedLoad } from '@/lib/format';
+import { formatLoad } from '@/lib/format';
 
 import { db, schema } from '../client';
 import type { DosageScheme, EffortScale, FingerCount, GripType, Measure } from '../enums';
@@ -46,6 +46,7 @@ export type AddExerciseDraft = {
   measures: Measure[];
   dosage: DosageValues;
   targetLoadKg: number | null;
+  loadOnBodyweight: boolean;
   /** Where the values come from, shown under the form. */
   source: 'last' | 'default';
 };
@@ -83,6 +84,7 @@ export function getAddExerciseDraft(exerciseId: string): AddExerciseDraft | null
     name: target.name,
     scheme: target.dosageScheme,
     measures,
+    loadOnBodyweight: target.loadOnBodyweight,
   };
   if (!last) {
     return { ...base, dosage: defaultDosage[target.dosageScheme], targetLoadKg: null, source: 'default' };
@@ -172,12 +174,14 @@ export type LogSessionData = {
   /** Effort label: "HANG" on a hangboard, "GO" elsewhere. */
   usesHangboard: boolean;
   measures: Measure[];
-  /** "Prescribed: 7s:3s × 5 × 6 · +5 kg", or null for a free exercise. */
+  /** "Prescribed: 6 × 5 × 7s:3s · +5 kg", or null for a free exercise. */
   prescribed: string | null;
   isTest: boolean;
   gradeSystem: 'font' | 'v_scale';
   dosage: TimerDosage;
   targetLoadKg: number | null;
+  /** Load shown signed ("+5 kg") when it adds to bodyweight, plain ("70 kg") otherwise. */
+  loadOnBodyweight: boolean;
   details: LogDetails;
   savedSets: (typeof setLog.$inferSelect)[];
   settings: {
@@ -233,7 +237,7 @@ export function loadLogSession(exerciseLogId: string): LogSessionData | null {
     usesHangboard: gear.some((item) => item.slug === 'hangboard'),
     measures,
     prescribed: log.prescriptionId
-      ? `Prescribed: ${[fullDosageSummary(dosage, log), log.targetLoadKg != null ? formatAddedLoad(log.targetLoadKg) : null]
+      ? `Prescribed: ${[fullDosageSummary(dosage, log), log.targetLoadKg != null ? formatLoad(log.targetLoadKg, row.exercise.loadOnBodyweight) : null]
           .filter(Boolean)
           .join(' · ')}`
       : null,
@@ -241,6 +245,7 @@ export function loadLogSession(exerciseLogId: string): LogSessionData | null {
     gradeSystem: athlete.boulderGradeSystem,
     dosage,
     targetLoadKg: log.targetLoadKg,
+    loadOnBodyweight: row.exercise.loadOnBodyweight,
     details: {
       gripType: log.gripType,
       fingerCount: log.fingerCount,

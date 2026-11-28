@@ -17,7 +17,7 @@ import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
-import { formatAddedLoad, formatCountdown, formatDuration } from '@/lib/format';
+import { formatCountdown, formatDuration, formatLoad } from '@/lib/format';
 import { motion, radius, space, timerPhases, touch, typography, useTheme } from '@/theme';
 
 import { setCount } from './build-steps';
@@ -109,7 +109,7 @@ export function TimerPanel({ session, timer, focus, onToggleFocus, onClose }: Ti
   const context = [
     step && step.setIndex > 0 ? `Set ${step.setIndex}/${total}` : null,
     step?.repIndex != null && session.dosage.reps ? `Rep ${step.repIndex}/${session.dosage.reps}` : null,
-    session.targetLoadKg != null ? formatAddedLoad(session.targetLoadKg) : null,
+    session.targetLoadKg != null ? formatLoad(session.targetLoadKg, session.loadOnBodyweight) : null,
   ]
     .filter(Boolean)
     .join(' · ');

@@ -3,13 +3,16 @@ import { useEffect, useState, type ReactNode } from 'react';
 
 import migrations from '../../drizzle/migrations';
 import { db } from './client';
-import { seedDatabase } from './seed';
+import { seedDatabase, syncCatalog } from './seed';
 
 let setup: Promise<void> | null = null;
 
-/** Runs pending migrations, then seeds the database on first launch. Runs once. */
+/** Runs pending migrations, seeds the database on first launch, then syncs the exercise library. Runs once. */
 function setupDatabase(): Promise<void> {
-  setup ??= migrate(db, migrations).then(() => seedDatabase(db));
+  setup ??= migrate(db, migrations).then(() => {
+    seedDatabase(db);
+    syncCatalog(db);
+  });
   return setup;
 }
 

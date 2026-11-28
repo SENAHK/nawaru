@@ -56,8 +56,11 @@ describe('schedule', () => {
 });
 
 describe('resolveLoad', () => {
-  it('formats each load mode', () => {
-    assert.deepEqual(resolveLoad('absolute', 40, null, null), { kg: 40, label: '40 kg' });
+  it('formats each load mode, signed only for bodyweight exercises', () => {
+    assert.deepEqual(resolveLoad('absolute', 40, null, null), { kg: 40, label: '+40 kg' });
+    assert.deepEqual(resolveLoad('absolute', 70, null, null, false), { kg: 70, label: '70 kg' });
+    assert.deepEqual(resolveLoad('none', null, null, 10, false), { kg: 10, label: '10 kg · last' });
+    assert.deepEqual(resolveLoad('added', 0, null, null), { kg: 0, label: 'BW' });
     assert.deepEqual(resolveLoad('added', 5, null, null), { kg: 5, label: '+5 kg' });
     assert.deepEqual(resolveLoad('assisted', 10, null, null), { kg: -10, label: '−10 kg' });
   });

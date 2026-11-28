@@ -20,7 +20,7 @@ import {
 } from '@/db/queries/exercise';
 import { isFavorite, toggleFavorite } from '@/db/queries/library';
 import { useDbQuery } from '@/db/use-db-version';
-import { formatAddedLoad, formatDate, formatGrip } from '@/lib/format';
+import { formatAddedLoad, formatDate, formatGrip, formatLoad } from '@/lib/format';
 import {
   categoryLabels,
   effortScaleLabels,
@@ -172,7 +172,7 @@ export default function ExerciseDetailScreen() {
               subtitle={`${log.setCount} ${log.setCount === 1 ? 'set' : 'sets'}`}
               right={
                 log.maxLoadKg != null ? (
-                  <AppText variant="bodyStrong">{formatAddedLoad(log.maxLoadKg)}</AppText>
+                  <AppText variant="bodyStrong">{formatLoad(log.maxLoadKg, exercise.loadOnBodyweight)}</AppText>
                 ) : null
               }
             />

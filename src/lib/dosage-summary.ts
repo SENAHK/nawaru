@@ -3,25 +3,25 @@ import type { TimerDosage } from '@/features/timer/types';
 
 import { formatDuration, formatGrip } from './format';
 
-/** Compact dosage, smallest unit first: "7s:3s × 5 × 6" (docs/design-system.md §10). */
+/** Compact dosage, sets first: "3 × 15", "6 × 5 × 7s:3s" (docs/design-system.md §10). */
 export function dosageSummary(dosage: TimerDosage): string {
   switch (dosage.scheme) {
     case 'reps':
-      return `${dosage.reps} × ${dosage.sets}`;
+      return `${dosage.sets} × ${dosage.reps}`;
     case 'isometric':
-      return `${formatDuration(dosage.durationS ?? 0)} × ${dosage.sets}`;
+      return `${dosage.sets} × ${formatDuration(dosage.durationS ?? 0)}`;
     case 'intervals':
-      return `${dosage.onS}s:${dosage.offS}s × ${dosage.reps} × ${dosage.sets}`;
+      return `${dosage.sets} × ${dosage.reps} × ${dosage.onS}s:${dosage.offS}s`;
     case 'circuit':
-      return `${dosage.itemsPerRound} × ${dosage.rounds} rounds`;
+      return `${dosage.rounds} rounds × ${dosage.itemsPerRound}`;
     case 'slots':
-      return `${formatDuration(dosage.slotDurationS ?? 0)} × ${dosage.sets}`;
+      return `${dosage.sets} × ${formatDuration(dosage.slotDurationS ?? 0)}`;
     case 'free_duration':
       return formatDuration(dosage.totalDurationS ?? 0);
   }
 }
 
-/** Dosage with edge and grip: "10s × 5 · 20 mm · 4F HC". */
+/** Dosage with edge and grip: "5 × 10s · 20 mm · 4F HC". */
 export function fullDosageSummary(
   dosage: TimerDosage,
   details: { edgeMm: number | null; gripType: GripType | null; fingerCount: FingerCount | null; side: Side | null },

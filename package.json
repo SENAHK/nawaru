@@ -62,6 +62,7 @@
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "check:seed": "tsx scripts/check-seed.ts",
+    "import:simone": "tsx --import ./tests/setup.ts scripts/simone/import.ts",
     "test": "tsx --import ./tests/setup.ts --test tests/**/*.test.ts"
   },
   "private": true
