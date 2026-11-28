@@ -16,13 +16,14 @@ import { SessionLine, WeekView } from '@/features/calendar/week-view';
 import { openSession } from '@/features/session/session-card';
 import { addDays, endOfMonth, mondayOf, startOfMonth, today } from '@/lib/dates';
 import { formatDate, formatMonth, formatWeekRange } from '@/lib/format';
-import { space } from '@/theme';
+import { space, useTheme } from '@/theme';
 
 type Mode = 'week' | 'month';
 const FREE = 'free';
 
 // S2 Calendar (docs/screens.md).
 export default function CalendarScreen() {
+  const { programTone } = useTheme();
   const [mode, setMode] = useState<Mode>('week');
   const [anchor, setAnchor] = useState(today);
   // Filters are kept as what is hidden, so new programs show up by default.
@@ -53,17 +54,11 @@ export default function CalendarScreen() {
 
   return (
     <Screen
+      scroll
       title={mode === 'week' ? formatWeekRange(from, to) : formatMonth(month)}
-      headerRight={
-        <View style={styles.nav}>
-          <IconButton icon={ChevronLeft} label={`Previous ${mode}`} onPress={() => move(-1)} />
-          <IconButton icon={ChevronRight} label={`Next ${mode}`} onPress={() => move(1)} />
-        </View>
-      }>
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.content}>
+      headerLeft={<IconButton icon={ChevronLeft} label={`Previous ${mode}`} onPress={() => move(-1)} />}
+      headerRight={<IconButton icon={ChevronRight} label={`Next ${mode}`} onPress={() => move(1)} />}
+      style={styles.content}>
         <View style={styles.modeRow}>
           <View style={styles.mode}>
             <SegmentedControl
@@ -83,7 +78,7 @@ export default function CalendarScreen() {
             <ChoiceChip
               key={program.programId}
               label={program.name}
-              dotColor={program.color}
+              dotColor={programTone(program.color).main}
               selected={!hidden.has(program.programId)}
               onPress={() => toggle(program.programId)}
             />
@@ -96,7 +91,6 @@ export default function CalendarScreen() {
         ) : (
           <MonthView from={from} to={to} month={month} sessions={sessions} onPressDay={setDay} />
         )}
-      </ScrollView>
 
       <Sheet
         visible={day != null}
@@ -123,8 +117,7 @@ export default function CalendarScreen() {
 }
 
 const styles = StyleSheet.create({
-  nav: { flexDirection: 'row', alignItems: 'center' },
-  content: { gap: space[3], paddingTop: space[2], paddingBottom: space[16] },
+  content: { gap: space[4], paddingTop: space[3] },
   filters: { gap: space[2] },
   modeRow: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   mode: { flex: 1 },

@@ -8,7 +8,7 @@ export type AppTextProps = TextProps & {
 };
 
 // Dynamic Type is capped at 1.3× so workout screens keep their layout.
-const MAX_FONT_SIZE_MULTIPLIER = 1.3;
+export const MAX_FONT_SIZE_MULTIPLIER = 1.3;
 
 export function AppText({ variant = 'body', color = 'textPrimary', style, ...rest }: AppTextProps) {
   const { colors } = useTheme();

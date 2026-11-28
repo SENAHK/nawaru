@@ -5,7 +5,9 @@ import { AppText } from '@/components/app-text';
 import { Stepper } from '@/components/stepper';
 import type { DosageScheme } from '@/db/enums';
 import { formatDuration, loadStepper } from '@/lib/format';
-import { radius, space, touch, useTheme } from '@/theme';
+import { PressableScale } from '@/components/pressable-scale';
+import { haptic } from '@/lib/haptics';
+import { border, opacity, radius, size, space, touch, useTheme } from '@/theme';
 
 import type { LogRow } from './rows';
 import type { RowValues } from './store';
@@ -49,7 +51,7 @@ export function SetRow({
     <View
       style={[
         styles.root,
-        { backgroundColor: colors.surface, borderColor: current ? colors.accent : colors.border },
+        { backgroundColor: colors.card, borderColor: current ? colors.accent : colors.border },
         current && styles.current,
       ]}>
       <View
@@ -57,9 +59,9 @@ export function SetRow({
           styles.number,
           row.done
             ? { backgroundColor: failed ? colors.danger : colors.success }
-            : { borderWidth: 1, borderColor: colors.borderStrong },
+            : { backgroundColor: colors.track },
         ]}>
-        <AppText variant="bodyStrong" color={row.done ? 'onAccent' : 'textSecondary'}>
+        <AppText variant="bodyStrong" color={row.done ? 'textInverse' : 'textSecondary'}>
           {sideLabel ?? climbNumber}
         </AppText>
       </View>
@@ -77,7 +79,7 @@ export function SetRow({
           onPress={onPickGrade}
           style={({ pressed }) => [
             styles.grade,
-            { backgroundColor: colors.surfaceSunken },
+            { backgroundColor: colors.track },
             pressed && styles.pressed,
           ]}>
           <AppText variant="bodyStrong" color={row.grade ? 'textPrimary' : 'textTertiary'}>
@@ -124,18 +126,28 @@ export function SetRow({
       ) : null}
 
       {scheme !== 'free_duration' || climb ? (
-        <Pressable
+        <PressableScale
           accessibilityRole="switch"
           accessibilityState={{ checked: !failed }}
           accessibilityLabel={failed ? 'Failed' : 'Succeeded'}
-          onPress={() => onChange({ result: failed ? 'success' : 'fail' })}
-          style={({ pressed }) => [styles.result, pressed && styles.pressed]}>
+          onPress={() => {
+            haptic.selection();
+            onChange({ result: failed ? 'success' : 'fail' });
+          }}
+          style={[
+            styles.result,
+            { backgroundColor: failed ? colors.dangerSubtle : muted ? colors.track : colors.successSubtle },
+          ]}>
           {failed ? (
-            <X size={24} strokeWidth={1.75} color={colors.danger} />
+            <X size={size.icon.lg} strokeWidth={size.iconStroke} color={colors.danger} />
           ) : (
-            <Check size={24} strokeWidth={1.75} color={muted ? colors.textTertiary : colors.success} />
+            <Check
+              size={size.icon.lg}
+              strokeWidth={size.iconStroke}
+              color={muted ? colors.textTertiary : colors.success}
+            />
           )}
-        </Pressable>
+        </PressableScale>
       ) : null}
     </View>
   );
@@ -150,9 +162,9 @@ const styles = StyleSheet.create({
     padding: space[2],
     borderRadius: radius.lg,
     borderCurve: 'continuous',
-    borderWidth: 1,
+    borderWidth: border.hairline,
   },
-  current: { borderWidth: 2 },
+  current: { borderWidth: border.selected },
   number: {
     width: space[8],
     height: space[8],
@@ -167,9 +179,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[3],
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.md,
-    borderCurve: 'continuous',
+    borderRadius: radius.full,
   },
-  result: { width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center' },
-  pressed: { opacity: 0.5 },
+  result: {
+    width: touch.min,
+    height: touch.min,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.full,
+  },
+  pressed: { opacity: opacity.pressed },
 });

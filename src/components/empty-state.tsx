@@ -3,20 +3,29 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
-import { space, useTheme } from '@/theme';
+import { Illustration, type IllustrationName } from '@/components/illustrations';
+import { size, space, useTheme } from '@/theme';
 
 type EmptyStateProps = {
+  /** Line drawing above the message; the default when no icon is given. */
+  illustration?: IllustrationName;
   icon?: LucideIcon;
   title: string;
   text?: string;
   action?: ReactNode;
 };
 
-export function EmptyState({ icon: Icon, title, text, action }: EmptyStateProps) {
+const ILLUSTRATION_SIZE = 132;
+
+export function EmptyState({ illustration, icon: Icon, title, text, action }: EmptyStateProps) {
   const { colors } = useTheme();
   return (
     <View style={styles.root}>
-      {Icon ? <Icon size={space[10]} strokeWidth={1.75} color={colors.textTertiary} /> : null}
+      {Icon && !illustration ? (
+        <Icon size={space[10]} strokeWidth={size.iconStroke} color={colors.textTertiary} />
+      ) : (
+        <Illustration name={illustration ?? 'hold'} size={ILLUSTRATION_SIZE} />
+      )}
       <AppText variant="title2" style={styles.centered}>
         {title}
       </AppText>
@@ -25,7 +34,7 @@ export function EmptyState({ icon: Icon, title, text, action }: EmptyStateProps)
           {text}
         </AppText>
       ) : null}
-      {action}
+      {action ? <View style={styles.action}>{action}</View> : null}
     </View>
   );
 }
@@ -39,4 +48,5 @@ const styles = StyleSheet.create({
     padding: space[6],
   },
   centered: { textAlign: 'center' },
+  action: { marginTop: space[2] },
 });

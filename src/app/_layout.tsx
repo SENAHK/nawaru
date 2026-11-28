@@ -20,7 +20,8 @@ import { refreshDbQueries, useDbQuery } from '@/db/use-db-version';
 import { restoreSession } from '@/features/timer/store';
 import { startSync, useSyncStatus } from '@/sync/controller';
 import { readSyncState } from '@/sync/engine';
-import { AppThemeProvider, typography, useTheme } from '@/theme';
+import { setHapticsEnabled } from '@/lib/haptics';
+import { AppThemeProvider, DEFAULT_THEME, typography, useTheme } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -78,8 +79,10 @@ function RootNavigator() {
   const onboarded = useDbQuery(() => getAthlete() != null, 'athlete');
   // The theme preference lives in the profile; the provider sits above the
   // database gate, so it is synced from here.
-  const theme = useDbQuery(() => getAthlete()?.theme ?? 'dark', 'theme');
+  const theme = useDbQuery(() => getAthlete()?.theme ?? DEFAULT_THEME, 'theme');
   useEffect(() => setPreference(theme), [theme, setPreference]);
+  const haptics = useDbQuery(() => getAthlete()?.hapticsEnabled ?? true, 'haptics');
+  useEffect(() => setHapticsEnabled(haptics), [haptics]);
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   // The stored session is read at launch: keep the splash look until then.
   if (sync.auth === 'loading') return null;
@@ -114,19 +117,20 @@ function RootNavigator() {
         </Stack.Protected>
         <Stack.Protected guard={!needsAccount && onboarded}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="session/[scheduledSessionId]" options={{ title: 'Session' }} />
-          <Stack.Screen name="workout/[workoutId]" options={{ title: 'Free session' }} />
+          {/* Pushed screens draw their own header (round back button) over the halo. */}
+          <Stack.Screen name="session/[scheduledSessionId]" options={{ title: 'Session', headerShown: false }} />
+          <Stack.Screen name="workout/[workoutId]" options={{ title: 'Free session', headerShown: false }} />
           <Stack.Screen
             name="log/[exerciseLogId]"
             options={{ presentation: 'fullScreenModal', headerShown: false }}
           />
-          <Stack.Screen name="program/[programId]/index" options={{ title: 'Program' }} />
-          <Stack.Screen name="program/[programId]/edit" options={{ title: 'Edit program' }} />
-          <Stack.Screen name="program/[programId]/grid" options={{ title: 'Grid view' }} />
-          <Stack.Screen name="exercise/[exerciseId]" options={{ title: 'Exercise' }} />
+          <Stack.Screen name="program/[programId]/index" options={{ title: 'Program', headerShown: false }} />
+          <Stack.Screen name="program/[programId]/edit" options={{ title: 'Edit program', headerShown: false }} />
+          <Stack.Screen name="program/[programId]/grid" options={{ title: 'Grid view', headerShown: false }} />
+          <Stack.Screen name="exercise/[exerciseId]" options={{ title: 'Exercise', headerShown: false }} />
           {/* The sheet draws its own header: the native one overlaps the content in a page sheet. */}
           <Stack.Screen name="add-exercise" options={{ presentation: 'modal', headerShown: false }} />
-          <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+          <Stack.Screen name="settings" options={{ title: 'Settings', headerShown: false }} />
         </Stack.Protected>
       </Stack>
       <ToastHost />

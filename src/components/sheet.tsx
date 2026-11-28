@@ -3,7 +3,7 @@ import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
-import { space, useTheme } from '@/theme';
+import { radius, size, space, useTheme } from '@/theme';
 
 type SheetProps = {
   visible: boolean;
@@ -18,7 +18,7 @@ type SheetProps = {
   scroll?: boolean;
 };
 
-/** Native iOS page sheet, dismissed by swiping down or "Done" (design-system BottomSheet). */
+/** Native iOS page sheet with a discreet handle, dismissed by swiping down or "Done" (design-system BottomSheet). */
 export function Sheet({ visible, title, onClose, children, footer, onDismiss, scroll = true }: SheetProps) {
   const { colors } = useTheme();
   return (
@@ -28,8 +28,9 @@ export function Sheet({ visible, title, onClose, children, footer, onDismiss, sc
       presentationStyle="pageSheet"
       onRequestClose={onClose}
       onDismiss={onDismiss}>
-      <View style={[styles.root, { backgroundColor: colors.bg }]}>
-        <View style={[styles.header, { borderBottomColor: colors.border }]}>
+      <View style={[styles.root, { backgroundColor: colors.surface }]}>
+        <View style={[styles.handle, { backgroundColor: colors.track }]} />
+        <View style={styles.header}>
           <AppText variant="title3" accessibilityRole="header" style={styles.title}>
             {title}
           </AppText>
@@ -49,7 +50,19 @@ export function Sheet({ visible, title, onClose, children, footer, onDismiss, sc
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
+  root: {
+    flex: 1,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+    borderCurve: 'continuous',
+  },
+  handle: {
+    alignSelf: 'center',
+    width: size.handle.width,
+    height: size.handle.height,
+    marginTop: space[2],
+    borderRadius: radius.full,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -58,7 +71,6 @@ const styles = StyleSheet.create({
     paddingBottom: space[2],
     paddingLeft: space[4],
     paddingRight: space[2],
-    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   title: { flex: 1 },
   content: { padding: space[4], gap: space[4] },

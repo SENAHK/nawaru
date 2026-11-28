@@ -1,10 +1,10 @@
-import * as Haptics from 'expo-haptics';
 import { Minus, Plus } from 'lucide-react-native';
 import { useEffect, useRef } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
-import { radius, touch, useTheme } from '@/theme';
+import { haptic } from '@/lib/haptics';
+import { opacity, radius, size, touch, useTheme } from '@/theme';
 
 type StepperProps = {
   label: string;
@@ -26,6 +26,8 @@ type StepperProps = {
 
 const REPEAT_DELAY_MS = 350;
 const REPEAT_EVERY_MS = 80;
+// Narrow buttons keep the full 48 pt height.
+const COMPACT_WIDTH = 36;
 
 /** "2:30" → 150, "12.5" → 12.5, "−5" → -5. */
 function parseInput(text: string): number | null {
@@ -71,7 +73,7 @@ export function Stepper({
     const current = latest.current;
     const next = clamp(current == null ? initial : current + direction * step);
     latest.current = next;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    haptic.light();
     onChange(next);
   };
 
@@ -101,7 +103,7 @@ export function Stepper({
     );
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.surfaceSunken }]}>
+    <View style={[styles.root, { backgroundColor: colors.card }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Decrease ${label}`}
@@ -109,8 +111,13 @@ export function Stepper({
         onLongPress={() => startRepeat(-1)}
         delayLongPress={REPEAT_DELAY_MS}
         onPressOut={stopRepeat}
-        style={({ pressed }) => [styles.button, compact && styles.compact, pressed && styles.pressed]}>
-        <Minus size={20} strokeWidth={1.75} color={colors.textSecondary} />
+        style={({ pressed }) => [
+          styles.button,
+          { backgroundColor: colors.track },
+          compact && styles.compact,
+          pressed && styles.pressed,
+        ]}>
+        <Minus size={size.icon.md} strokeWidth={size.iconStroke} color={colors.textPrimary} />
       </Pressable>
       <Pressable
         accessibilityRole="adjustable"
@@ -137,8 +144,13 @@ export function Stepper({
         onLongPress={() => startRepeat(1)}
         delayLongPress={REPEAT_DELAY_MS}
         onPressOut={stopRepeat}
-        style={({ pressed }) => [styles.button, compact && styles.compact, pressed && styles.pressed]}>
-        <Plus size={20} strokeWidth={1.75} color={colors.textSecondary} />
+        style={({ pressed }) => [
+          styles.button,
+          { backgroundColor: colors.track },
+          compact && styles.compact,
+          pressed && styles.pressed,
+        ]}>
+        <Plus size={size.icon.md} strokeWidth={size.iconStroke} color={colors.textPrimary} />
       </Pressable>
     </View>
   );
@@ -149,12 +161,17 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: radius.md,
-    borderCurve: 'continuous',
+    borderRadius: radius.full,
   },
-  button: { width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center' },
-  compact: { width: 36 },
-  pressed: { opacity: 0.5 },
+  button: {
+    width: touch.min,
+    height: touch.min,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.full,
+  },
+  compact: { width: COMPACT_WIDTH },
+  pressed: { opacity: opacity.pressed },
   valueBox: { flex: 1, alignSelf: 'stretch', justifyContent: 'center' },
   // No fixed line height: when iOS shrinks the text to fit, a fixed one pushes
   // it below the centre of the box.

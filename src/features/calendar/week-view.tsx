@@ -1,17 +1,19 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
+import { Enter } from '@/components/enter';
+import { PressableScale } from '@/components/pressable-scale';
 import type { SessionSummary } from '@/db/queries/schedule';
 import { openSession } from '@/features/session/session-card';
 import { ProgramDot, StatusBadge } from '@/features/session/session-parts';
 import { addDays, today } from '@/lib/dates';
-import { radius, space, touch, useTheme } from '@/theme';
+import { border, linearGradient, radius, space, touch, useTheme } from '@/theme';
 
 const dayFormat = new Intl.DateTimeFormat('en-GB', { weekday: 'short' });
 
-/** Seven rows, Monday first; each lists that day's sessions (docs/screens.md S2). */
+/** Seven cards, Monday first; each lists that day's sessions (docs/screens.md S2). */
 export function WeekView({ monday, sessions }: { monday: string; sessions: SessionSummary[] }) {
-  const { colors } = useTheme();
+  const { colors, gradients } = useTheme();
   const now = today();
 
   return (
@@ -21,18 +23,20 @@ export function WeekView({ monday, sessions }: { monday: string; sessions: Sessi
         const day = sessions.filter((session) => session.scheduledDate === date);
         const isToday = date === now;
         return (
-          <View
+          <Enter
             key={date}
+            index={index}
             style={[
               styles.day,
-              { borderColor: colors.border },
-              isToday && { backgroundColor: colors.accentSubtle, borderColor: 'transparent' },
+              { backgroundColor: colors.card, borderColor: isToday ? colors.accent : colors.border },
             ]}>
-            <View style={styles.dayLabel}>
-              <AppText variant="label" color={isToday ? 'accentText' : 'textSecondary'}>
+            {/* Today: the date sits in a violet pill. */}
+            <View
+              style={[styles.dayLabel, isToday && { backgroundImage: linearGradient(gradients.accentFill) }]}>
+              <AppText variant="label" color={isToday ? 'onAccent' : 'textSecondary'}>
                 {dayFormat.format(new Date(`${date}T00:00:00`))}
               </AppText>
-              <AppText variant="title2" color={isToday ? 'accentText' : 'textPrimary'}>
+              <AppText variant="title2" color={isToday ? 'onAccent' : 'textPrimary'}>
                 {Number(date.slice(8))}
               </AppText>
             </View>
@@ -45,7 +49,7 @@ export function WeekView({ monday, sessions }: { monday: string; sessions: Sessi
                 day.map((session) => <SessionLine key={session.scheduledSessionId ?? session.workoutId} session={session} />)
               )}
             </View>
-          </View>
+          </Enter>
         );
       })}
     </View>
@@ -54,16 +58,18 @@ export function WeekView({ monday, sessions }: { monday: string; sessions: Sessi
 
 export function SessionLine({ session, onPress }: { session: SessionSummary; onPress?: () => void }) {
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       onPress={onPress ?? (() => openSession(session))}
-      style={({ pressed }) => [styles.line, pressed && styles.pressed]}>
+      style={styles.line}>
       <ProgramDot color={session.program?.color ?? null} />
       <AppText variant="bodyStrong" numberOfLines={1} style={styles.title}>
         {session.title}
       </AppText>
-      <StatusBadge status={session.status} date={session.scheduledDate} />
-    </Pressable>
+      <View>
+        <StatusBadge status={session.status} date={session.scheduledDate} />
+      </View>
+    </PressableScale>
   );
 }
 
@@ -71,16 +77,24 @@ const styles = StyleSheet.create({
   root: { gap: space[2] },
   day: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: space[3],
-    padding: space[3],
+    padding: space[2],
+    paddingRight: space[4],
     borderRadius: radius.lg,
     borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: border.hairline,
   },
-  dayLabel: { width: space[10], alignItems: 'center' },
+  dayLabel: {
+    width: touch.workout,
+    minHeight: touch.workout,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.md,
+    borderCurve: 'continuous',
+  },
   sessions: { flex: 1, justifyContent: 'center' },
   empty: { paddingVertical: space[2] },
   line: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: touch.min },
   title: { flex: 1 },
-  pressed: { opacity: 0.6 },
 });

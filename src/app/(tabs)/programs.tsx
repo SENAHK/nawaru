@@ -1,14 +1,18 @@
-import { ChevronDown, ChevronRight, Ellipsis } from 'lucide-react-native';
+import { Archive, ChevronDown, ChevronRight, Ellipsis, Layers } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActionSheetIOS, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActionSheetIOS, Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Badge } from '@/components/badge';
+import { Banner } from '@/components/banner';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { EmptyState } from '@/components/empty-state';
+import { Enter } from '@/components/enter';
+import { IconCircle } from '@/components/icon-circle';
 import { IconButton } from '@/components/icon-button';
 import { Screen } from '@/components/screen';
+import { SectionTitle } from '@/components/section-title';
 import { showToast } from '@/components/toast';
 import {
   getProgramsOverview,
@@ -19,10 +23,9 @@ import {
 import { useDbQuery } from '@/db/use-db-version';
 import { EnrollSheet } from '@/features/programs/enroll-sheet';
 import { ShiftSheet } from '@/features/programs/shift-sheet';
-import { ProgramDot } from '@/features/session/session-parts';
 import { today } from '@/lib/dates';
 import { formatDate } from '@/lib/format';
-import { radius, space, useTheme } from '@/theme';
+import { radius, size, space, touch, useTheme } from '@/theme';
 
 type EnrollTarget = { programId: string; name: string };
 type ShiftTarget = { enrollmentId: string; resume: boolean };
@@ -30,7 +33,7 @@ type ShiftTarget = { enrollmentId: string; resume: boolean };
 // S7 Programs (docs/screens.md). Creating and editing programs come with the
 // program editor.
 export default function ProgramsScreen() {
-  const { colors } = useTheme();
+  const { colors, categories } = useTheme();
   const data = useDbQuery(getProgramsOverview, 'programs');
   const [archivedOpen, setArchivedOpen] = useState(false);
   const [enrollTarget, setEnrollTarget] = useState<EnrollTarget | null>(null);
@@ -73,19 +76,17 @@ export default function ProgramsScreen() {
   const nothing = data.active.length === 0 && data.mine.length === 0 && data.archived.length === 0;
 
   return (
-    <Screen title="Programs">
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.content}>
+    <Screen scroll title="Programs" style={styles.content}>
         {nothing ? (
-          <EmptyState title="No programs yet" text="Programs from your coach show up here." />
+          <EmptyState illustration="chalk" title="No programs yet" text="Programs from your coach show up here." />
         ) : null}
 
         {data.active.length > 0 ? (
           <Section title="Active">
-            {data.active.map((row) => (
-              <ActiveCard key={row.enrollmentId} row={row} onMenu={() => openMenu(row)} />
+            {data.active.map((row, index) => (
+              <Enter key={row.enrollmentId} index={index}>
+                <ActiveCard row={row} onMenu={() => openMenu(row)} />
+              </Enter>
             ))}
           </Section>
         ) : null}
@@ -94,6 +95,7 @@ export default function ProgramsScreen() {
           <Section title="My programs">
             {data.mine.map((row) => (
               <Card key={row.programId} style={styles.line}>
+                <IconCircle icon={Layers} />
                 <View style={styles.lineText}>
                   <AppText variant="title3">{row.name}</AppText>
                   <AppText variant="bodySm" color="textSecondary">
@@ -113,19 +115,20 @@ export default function ProgramsScreen() {
               accessibilityState={{ expanded: archivedOpen }}
               onPress={() => setArchivedOpen((open) => !open)}
               style={styles.sectionHeader}>
-              <AppText variant="label" color="textSecondary">
+              <AppText variant="bodyStrong" color="textSecondary">
                 Archived · {data.archived.length}
               </AppText>
               {archivedOpen ? (
-                <ChevronDown size={20} strokeWidth={1.75} color={colors.textSecondary} />
+                <ChevronDown size={size.icon.md} strokeWidth={size.iconStroke} color={colors.textSecondary} />
               ) : (
-                <ChevronRight size={20} strokeWidth={1.75} color={colors.textSecondary} />
+                <ChevronRight size={size.icon.md} strokeWidth={size.iconStroke} color={colors.textSecondary} />
               )}
             </Pressable>
             {archivedOpen ? (
               <View style={styles.section}>
                 {data.archived.map((row) => (
                   <Card key={row.enrollmentId} style={styles.line}>
+                    <IconCircle icon={Archive} tone={categories.warmup} />
                     <View style={styles.lineText}>
                       <AppText variant="title3">{row.name}</AppText>
                       <AppText variant="bodySm" color="textSecondary">
@@ -139,7 +142,6 @@ export default function ProgramsScreen() {
             ) : null}
           </View>
         ) : null}
-      </ScrollView>
 
       <EnrollSheet program={enrollTarget} onClose={() => setEnrollTarget(null)} />
       <ShiftSheet target={shiftTarget} onClose={() => setShiftTarget(null)} />
@@ -150,16 +152,14 @@ export default function ProgramsScreen() {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <View style={styles.section}>
-      <AppText variant="label" color="textSecondary">
-        {title}
-      </AppText>
+      <SectionTitle>{title}</SectionTitle>
       {children}
     </View>
   );
 }
 
 function ActiveCard({ row, onMenu }: { row: EnrollmentRow; onMenu: () => void }) {
-  const { colors } = useTheme();
+  const { colors, gradients, programTone } = useTheme();
   const notStarted = row.currentWeek <= 1 && row.startDate > today();
   const week = Math.min(row.currentWeek, row.totalWeeks);
   const progress = row.finished ? 1 : notStarted ? 0 : week / row.totalWeeks;
@@ -169,45 +169,48 @@ function ActiveCard({ row, onMenu }: { row: EnrollmentRow; onMenu: () => void })
       ? `Starts ${formatDate(row.startDate)}`
       : `Week ${week} of ${row.totalWeeks}`;
 
+  const tone = programTone(row.color);
+  const detail =
+    row.status === 'paused' && row.pausedAt ? `Paused since ${formatDate(row.pausedAt)} · ${status}` : status;
+
+  // The active program is the glowing banner of the screen.
   return (
-    <Card>
-      <View style={styles.line}>
-        <ProgramDot color={row.color} />
+    <Banner title={row.name} subtitle={`by ${row.author}`} illustration="mountain">
+      <View style={styles.progress}>
         <View style={styles.lineText}>
-          <AppText variant="title3">{row.name}</AppText>
-          <AppText variant="bodySm" color="textSecondary">
-            by {row.author}
-          </AppText>
+          <View style={styles.status}>
+            <AppText variant="bodyStrong" style={{ color: gradients.glowText }}>
+              {detail}
+            </AppText>
+            {row.status === 'paused' ? <Badge variant="paused" label="Paused" /> : null}
+          </View>
+          <View
+            accessibilityRole="progressbar"
+            accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}
+            style={[styles.track, { backgroundColor: colors.cardTranslucent }]}>
+            <View style={[styles.fill, { width: `${Math.round(progress * 100)}%`, backgroundColor: tone.main }]} />
+          </View>
         </View>
-        {row.status === 'paused' ? <Badge variant="paused" label="Paused" /> : null}
         <IconButton icon={Ellipsis} label={`${row.name} actions`} onPress={onMenu} />
       </View>
-      <AppText variant="bodySm" color="textSecondary">
-        {row.status === 'paused' && row.pausedAt ? `Paused since ${formatDate(row.pausedAt)} · ${status}` : status}
-      </AppText>
-      <View style={[styles.track, { backgroundColor: colors.surfaceSunken }]}>
-        <View
-          style={[
-            styles.fill,
-            { width: `${Math.round(progress * 100)}%`, backgroundColor: row.color ?? colors.accent },
-          ]}
-        />
-      </View>
-    </Card>
+    </Banner>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { gap: space[6], paddingTop: space[2], paddingBottom: space[16] },
+  content: { gap: space[4], paddingTop: space[3] },
   section: { gap: space[3] },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: space[12],
+    justifyContent: 'center',
+    gap: space[1],
+    minHeight: touch.min,
   },
   line: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   lineText: { flex: 1, gap: space[1] },
-  track: { height: space[1], borderRadius: radius.full, overflow: 'hidden' },
+  progress: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  status: { flexDirection: 'row', alignItems: 'center', gap: space[2], flexWrap: 'wrap' },
+  track: { height: space[2], borderRadius: radius.full, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: radius.full },
 });

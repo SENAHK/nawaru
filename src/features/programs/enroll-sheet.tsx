@@ -10,7 +10,7 @@ import { enrollInProgram, nextProgramColor } from '@/db/queries/enrollment';
 import { enrollMondays } from '@/features/schedule/schedule';
 import { today } from '@/lib/dates';
 import { formatDate } from '@/lib/format';
-import { programColors, radius, space, touch, useTheme } from '@/theme';
+import { border, programColors, radius, space, touch, useTheme } from '@/theme';
 
 type EnrollSheetProps = {
   program: { programId: string; name: string } | null;
@@ -28,7 +28,7 @@ export function EnrollSheet({ program, onClose }: EnrollSheetProps) {
 }
 
 function EnrollForm({ programId, onDone }: { programId: string; onDone: () => void }) {
-  const { colors } = useTheme();
+  const { colors, programTone } = useTheme();
   const [{ mondays, defaultMonday }] = useState(() => enrollMondays(today()));
   const [start, setStart] = useState(defaultMonday);
   const [color, setColor] = useState(nextProgramColor);
@@ -69,8 +69,8 @@ function EnrollForm({ programId, onDone }: { programId: string; onDone: () => vo
               accessibilityState={{ selected: option === color }}
               accessibilityLabel={`Colour ${index + 1}`}
               onPress={() => setColor(option)}
-              style={[styles.swatchRing, { borderColor: option === color ? colors.textPrimary : 'transparent' }]}>
-              <View style={[styles.swatch, { backgroundColor: option }]} />
+              style={[styles.swatchRing, { borderColor: option === color ? colors.textPrimary : colors.surface }]}>
+              <View style={[styles.swatch, { backgroundColor: programTone(option).main }]} />
             </Pressable>
           ))}
         </View>
@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.full,
-    borderWidth: 2,
+    borderWidth: border.selected,
   },
   swatch: { width: space[8], height: space[8], borderRadius: radius.full },
 });

@@ -1,11 +1,13 @@
 import { Host, Slider, Switch } from '@expo/ui';
 import Constants from 'expo-constants';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
+import { Screen } from '@/components/screen';
+import { SectionTitle } from '@/components/section-title';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Stepper } from '@/components/stepper';
 import { TextField } from '@/components/text-field';
@@ -23,7 +25,6 @@ import { space, touch, useTheme } from '@/theme';
 
 // S13 Settings (docs/screens.md).
 export default function SettingsScreen() {
-  const { colors } = useTheme();
   const athlete = useDbQuery(getAthlete, 'settings-athlete');
   const [name, setName] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -83,12 +84,7 @@ export default function SettingsScreen() {
   };
 
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
-      automaticallyAdjustKeyboardInsets
-      keyboardShouldPersistTaps="handled"
-      style={{ backgroundColor: colors.bg }}
-      contentContainerStyle={styles.content}>
+    <Screen back scroll title="Settings" style={styles.content}>
       <Section title="Profile">
         <Row label="Name">
           <View style={styles.inline}>
@@ -159,8 +155,8 @@ export default function SettingsScreen() {
         <Row label="Theme">
           <SegmentedControl
             options={[
-              { value: 'dark', label: 'Dark' },
               { value: 'light', label: 'Light' },
+              { value: 'dark', label: 'Dark' },
               { value: 'system', label: 'System' },
             ]}
             value={athlete.theme}
@@ -225,7 +221,7 @@ export default function SettingsScreen() {
           <AppText color="textSecondary">{Constants.expoConfig?.version ?? '–'}</AppText>
         </Row>
       </Section>
-    </ScrollView>
+    </Screen>
   );
 }
 
@@ -295,9 +291,7 @@ function AccountSection() {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View style={styles.section}>
-      <AppText variant="label" color="textSecondary" accessibilityRole="header">
-        {title}
-      </AppText>
+      <SectionTitle>{title}</SectionTitle>
       <Card style={styles.card}>{children}</Card>
     </View>
   );
@@ -365,7 +359,7 @@ function ToggleRow({ label, value, onChange }: { label: string; value: boolean; 
 }
 
 const styles = StyleSheet.create({
-  content: { padding: space[4], gap: space[6], paddingBottom: space[16] },
+  content: { gap: space[2], paddingTop: space[2] },
   section: { gap: space[2] },
   card: { gap: space[4] },
   row: { gap: space[2] },

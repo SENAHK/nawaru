@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { ChevronRight, TrendingUp } from 'lucide-react-native';
+import { ChevronRight } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,10 +9,13 @@ import { Badge } from '@/components/badge';
 import { Card } from '@/components/card';
 import { ChoiceChip } from '@/components/choice-chip';
 import { EmptyState } from '@/components/empty-state';
+import { Enter } from '@/components/enter';
 import { ListItem } from '@/components/list-item';
 import { Screen } from '@/components/screen';
+import { SectionTitle } from '@/components/section-title';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Sheet } from '@/components/sheet';
+import { Sparkline } from '@/components/sparkline';
 import {
   getConsistencySessions,
   getExerciseHistory,
@@ -33,9 +36,13 @@ import {
 } from '@/features/progress/stats';
 import { today } from '@/lib/dates';
 import { formatAddedLoad, formatLoad, formatShortDate } from '@/lib/format';
-import { radius, space, touch, useTheme } from '@/theme';
+import { opacity, radius, size, space, touch, useTheme } from '@/theme';
 
 type Unit = 'kg' | 'bw';
+const TREND_WIDTH = 240;
+const TREND_HEIGHT = 44;
+// Entries beyond this one appear together.
+const MAX_STAGGER = 6;
 
 // S12 Progress (docs/screens.md): max hangs, exercise history, consistency.
 export default function ProgressScreen() {
@@ -43,15 +50,10 @@ export default function ProgressScreen() {
   const date = today();
 
   return (
-    <Screen title="Progress">
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.content}>
-        <MaxHangs date={date} />
-        <ExerciseHistory requestedId={params.exerciseId ?? null} />
-        <Consistency date={date} />
-      </ScrollView>
+    <Screen scroll title="Progress" style={styles.content}>
+      <MaxHangs date={date} />
+      <ExerciseHistory requestedId={params.exerciseId ?? null} />
+      <Consistency date={date} />
     </Screen>
   );
 }
@@ -59,9 +61,7 @@ export default function ProgressScreen() {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <View style={styles.section}>
-      <AppText variant="label" color="textSecondary" accessibilityRole="header">
-        {title}
-      </AppText>
+      <SectionTitle>{title}</SectionTitle>
       {children}
     </View>
   );
@@ -83,7 +83,7 @@ function MaxHangs({ date }: { date: string }) {
       <Section title="Max hangs">
         <Card>
           <EmptyState
-            icon={TrendingUp}
+            illustration="spark"
             title="No hangs logged yet"
             text="Log a max hang test to start tracking."
           />
@@ -114,7 +114,9 @@ function MaxHangs({ date }: { date: string }) {
           ))}
         </ScrollView>
       ) : (
-        <AppText color="textSecondary">{formatCombo(combo)}</AppText>
+        <AppText color="textSecondary" style={styles.centered}>
+          {formatCombo(combo)}
+        </AppText>
       )}
 
       {bodyweight != null ? (
@@ -138,11 +140,12 @@ function MaxHangs({ date }: { date: string }) {
       </Card>
 
       <View style={styles.stats}>
-        <Card style={styles.stat}>
-          <AppText variant="bodySm" color="textSecondary">
+        {/* The record is the glowing card of the screen. */}
+        <Card glow style={styles.stat}>
+          <AppText variant="label" color="textSecondary">
             Best
           </AppText>
-          <AppText variant="displayM">{best ? format(best.kg) : '–'}</AppText>
+          <Figure text={best ? format(best.kg) : '–'} />
           {best ? (
             <AppText variant="bodySm" color="textSecondary">
               {formatShortDate(best.date)}
@@ -150,24 +153,43 @@ function MaxHangs({ date }: { date: string }) {
           ) : null}
         </Card>
         <Card style={styles.stat}>
-          <AppText variant="bodySm" color="textSecondary">
+          <AppText variant="label" color="textSecondary">
             Last 8 weeks
           </AppText>
-          <AppText variant={change == null ? 'title2' : 'displayM'}>
-            {change == null
-              ? 'Not enough data'
-              : asBodyweight
-                ? `${change >= 0 ? '+' : '−'}${Math.abs(Math.round((change / bodyweight) * 100))}%`
-                : `${change >= 0 ? '+' : '−'}${Math.abs(change)} kg`}
-          </AppText>
+          {change == null ? (
+            <AppText variant="title3">Not enough data</AppText>
+          ) : (
+            <Figure
+              text={
+                asBodyweight
+                  ? `${change >= 0 ? '+' : '−'}${Math.abs(Math.round((change / bodyweight) * 100))}%`
+                  : `${change >= 0 ? '+' : '−'}${Math.abs(change)} kg`
+              }
+            />
+          )}
         </Card>
       </View>
     </Section>
   );
 }
 
+/** A key figure given as text: the number large, its unit ("kg", "%") small and grey. */
+function Figure({ text }: { text: string }) {
+  const [, value, unit] = /^(.*?)\s?(kg|%)?$/.exec(text) ?? [null, text, undefined];
+  return (
+    <View accessible accessibilityLabel={text} style={styles.figure}>
+      <AppText variant="metric">{value}</AppText>
+      {unit ? (
+        <AppText variant="metricUnit" color="textSecondary">
+          {unit}
+        </AppText>
+      ) : null}
+    </View>
+  );
+}
+
 function ExerciseHistory({ requestedId }: { requestedId: string | null }) {
-  const { colors } = useTheme();
+  const { colors, categories } = useTheme();
   const insets = useSafeAreaInsets();
   const [picked, setPicked] = useState<{ id: string; requestedId: string | null } | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -177,6 +199,8 @@ function ExerciseHistory({ requestedId }: { requestedId: string | null }) {
     picked && picked.requestedId === requestedId ? picked.id : (requestedId ?? picked?.id ?? last?.id ?? null);
   const name = useDbQuery(() => (exerciseId ? getExerciseName(exerciseId) : null), `name:${exerciseId}`);
   const entries = useDbQuery(() => (exerciseId ? getExerciseHistory(exerciseId) : []), `history:${exerciseId}`);
+  // Oldest first, for the trend line.
+  const trend = [...entries].reverse().map((entry) => entry.bestKg);
 
   return (
     <Section title="Exercise history">
@@ -186,21 +210,28 @@ function ExerciseHistory({ requestedId }: { requestedId: string | null }) {
         onPress={() => setPickerOpen(true)}
         style={({ pressed }) => [
           styles.picker,
-          { backgroundColor: colors.surface, borderColor: colors.border },
+          { backgroundColor: colors.card },
           pressed && styles.pressed,
         ]}>
         <AppText variant="bodyStrong" color={name ? 'textPrimary' : 'textTertiary'} style={styles.pickerText}>
           {name ?? 'Choose an exercise'}
         </AppText>
-        <ChevronRight size={20} strokeWidth={1.75} color={colors.textTertiary} />
+        <ChevronRight size={size.icon.md} strokeWidth={size.iconStroke} color={colors.textTertiary} />
       </Pressable>
 
       {exerciseId && entries.length === 0 ? (
-        <AppText color="textSecondary">Not logged yet.</AppText>
+        <AppText color="textSecondary" style={styles.centered}>
+          Not logged yet.
+        </AppText>
       ) : null}
-      {entries.map((entry) => (
+      {trend.filter((kg) => kg != null).length > 1 ? (
+        <View style={styles.trend}>
+          <Sparkline values={trend} color={colors.accent} width={TREND_WIDTH} height={TREND_HEIGHT} />
+        </View>
+      ) : null}
+      {entries.map((entry, index) => (
+        <Enter key={entry.id} index={Math.min(index, MAX_STAGGER)}>
         <ListItem
-          key={entry.id}
           title={formatShortDate(entry.date)}
           subtitle={[
             entry.summary,
@@ -214,8 +245,11 @@ function ExerciseHistory({ requestedId }: { requestedId: string | null }) {
               ) : null}
             </View>
           }
+          highlighted={entry.pr}
+          tone={entry.pr ? categories.fingers : undefined}
           onPress={() => router.push({ pathname: '/log/[exerciseLogId]', params: { exerciseLogId: entry.id } })}
         />
+        </Enter>
       ))}
 
       <Sheet visible={pickerOpen} title="Choose an exercise" onClose={() => setPickerOpen(false)} scroll={false}>
@@ -244,7 +278,10 @@ function Consistency({ date }: { date: string }) {
 }
 
 const styles = StyleSheet.create({
-  content: { gap: space[8], paddingTop: space[2], paddingBottom: space[16] },
+  content: { gap: space[6], paddingTop: space[2] },
+  centered: { textAlign: 'center' },
+  figure: { flexDirection: 'row', alignItems: 'baseline', gap: space[1] },
+  trend: { alignItems: 'center' },
   section: { gap: space[3] },
   chips: { gap: space[2] },
   stats: { flexDirection: 'row', gap: space[3] },
@@ -254,12 +291,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space[2],
     minHeight: touch.min,
-    paddingHorizontal: space[3],
-    borderRadius: radius.md,
-    borderCurve: 'continuous',
-    borderWidth: 1,
+    paddingHorizontal: space[4],
+    borderRadius: radius.full,
   },
   pickerText: { flex: 1 },
-  pressed: { opacity: 0.6 },
+  pressed: { opacity: opacity.pressed },
   entryRight: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
 });

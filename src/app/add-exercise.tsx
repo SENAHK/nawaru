@@ -18,7 +18,7 @@ import {
 import { LibraryList } from '@/features/library/library-list';
 import { formatDuration, loadStepper } from '@/lib/format';
 import { schemeLabels } from '@/lib/labels';
-import { space, useTheme } from '@/theme';
+import { radius, size, space, useTheme } from '@/theme';
 
 type Field = {
   key: keyof DosageValues;
@@ -79,7 +79,7 @@ export default function AddExerciseScreen() {
 
   if (!draft) {
     return (
-      <View style={[styles.root, { backgroundColor: colors.bg }]}>
+      <View style={[styles.root, { backgroundColor: colors.surface }]}>
         <SheetHeader title="Add exercise" action="Cancel" onAction={() => router.back()} />
         <View style={styles.picker}>
           <LibraryList
@@ -111,7 +111,7 @@ export default function AddExerciseScreen() {
   };
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.bg }]}>
+    <View style={[styles.root, { backgroundColor: colors.surface }]}>
       <SheetHeader
         title={draft.name}
         // Opened from an exercise detail, there is no list to go back to.
@@ -163,7 +163,7 @@ export default function AddExerciseScreen() {
 
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + space[3], borderTopColor: colors.border }]}>
+      <View style={[styles.footer, { paddingBottom: insets.bottom + space[3] }]}>
         <Button title="Add" variant="secondary" size="lg" onPress={() => add(false)} style={styles.footerButton} />
         <Button title="Add and start" size="lg" onPress={() => add(true)} style={styles.footerButton} />
       </View>
@@ -174,7 +174,8 @@ export default function AddExerciseScreen() {
 function SheetHeader({ title, action, onAction }: { title: string; action: string; onAction: () => void }) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.header, { borderBottomColor: colors.border }]}>
+    <View style={styles.header}>
+      <View style={[styles.handle, { backgroundColor: colors.track }]} />
       <Button title={action} variant="ghost" onPress={onAction} style={styles.headerSide} />
       <AppText variant="title3" accessibilityRole="header" numberOfLines={1} style={styles.headerTitle}>
         {title}
@@ -189,10 +190,19 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingTop: space[2],
+    paddingTop: space[5],
     paddingBottom: space[1],
     paddingHorizontal: space[2],
-    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  handle: {
+    position: 'absolute',
+    top: space[2],
+    alignSelf: 'center',
+    left: '50%',
+    marginLeft: -size.handle.width / 2,
+    width: size.handle.width,
+    height: size.handle.height,
+    borderRadius: radius.full,
   },
   headerSide: { width: space[16] + space[8], alignItems: 'flex-start' },
   headerTitle: { flex: 1, textAlign: 'center' },
@@ -207,6 +217,5 @@ const styles = StyleSheet.create({
     gap: space[3],
     paddingTop: space[3],
     paddingHorizontal: space[4],
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
 });

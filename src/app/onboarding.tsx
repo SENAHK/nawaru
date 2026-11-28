@@ -3,6 +3,8 @@ import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
+import { Halo } from '@/components/halo';
+import { Illustration } from '@/components/illustrations';
 import { Button } from '@/components/button';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Stepper } from '@/components/stepper';
@@ -12,6 +14,7 @@ import { space, useTheme } from '@/theme';
 
 type Units = Required<Pick<OnboardingValues, 'weightUnit' | 'boulderGradeSystem' | 'routeGradeSystem'>>;
 
+const ILLUSTRATION_SIZE = 140;
 const KG_PER_LB = 0.45359237;
 
 // S0 Onboarding (docs/screens.md). The navigator leaves this screen by itself
@@ -38,6 +41,7 @@ export default function OnboardingScreen() {
 
   return (
     <KeyboardAvoidingView behavior="padding" style={[styles.root, { backgroundColor: colors.bg }]}>
+      <Halo />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
@@ -45,10 +49,13 @@ export default function OnboardingScreen() {
           { paddingTop: insets.top + space[8], paddingBottom: insets.bottom + space[6] },
         ]}>
         <View style={styles.heading}>
-          <AppText variant="title1" accessibilityRole="header">
+          <Illustration name="hold" size={ILLUSTRATION_SIZE} />
+          <AppText variant="title1" accessibilityRole="header" style={styles.centered}>
             Welcome to Nawaru
           </AppText>
-          <AppText color="textSecondary">A few settings before your first session.</AppText>
+          <AppText color="textSecondary" style={styles.centered}>
+            A few settings before your first session.
+          </AppText>
         </View>
 
         <Field label="Name">
@@ -122,12 +129,10 @@ export default function OnboardingScreen() {
 function Field({ label, help, children }: { label: string; help?: string; children: ReactNode }) {
   return (
     <View style={styles.field}>
-      <AppText variant="label" color="textSecondary">
-        {label}
-      </AppText>
+      <AppText variant="bodyStrong">{label}</AppText>
       {children}
       {help ? (
-        <AppText variant="caption" color="textTertiary">
+        <AppText variant="caption" color="textSecondary">
           {help}
         </AppText>
       ) : null}
@@ -138,7 +143,8 @@ function Field({ label, help, children }: { label: string; help?: string; childr
 const styles = StyleSheet.create({
   root: { flex: 1 },
   content: { paddingHorizontal: space[4], gap: space[6] },
-  heading: { gap: space[2] },
+  heading: { alignItems: 'center', gap: space[2] },
+  centered: { textAlign: 'center' },
   field: { gap: space[2] },
   stepperRow: { flexDirection: 'row' },
 });

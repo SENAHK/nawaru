@@ -1,46 +1,143 @@
 import { router } from 'expo-router';
-import { ChevronDown, ChevronRight, Moon, Settings } from 'lucide-react-native';
+import {
+  Check,
+  ChevronDown,
+  ChevronRight,
+  FlaskConical,
+  Plus,
+  Repeat,
+  Settings,
+  Weight,
+} from 'lucide-react-native';
 import { useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
+import { Avatar } from '@/components/avatar';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
-import { EmptyState } from '@/components/empty-state';
+import { Carousel } from '@/components/carousel';
+import { categoryIcons } from '@/components/category-icon';
+import { Enter } from '@/components/enter';
+import { TintGlow } from '@/components/tint-glow';
 import { IconButton } from '@/components/icon-button';
+import { Illustration } from '@/components/illustrations';
+import { InsightLine } from '@/components/insight-line';
 import { ListItem } from '@/components/list-item';
+import { Metric } from '@/components/metric';
 import { Screen } from '@/components/screen';
-import { getTodayData } from '@/db/queries/schedule';
+import { SectionTitle } from '@/components/section-title';
+import { WeekRings } from '@/components/week-rings';
+import { getAthlete } from '@/db/queries/profile';
+import { getCalendarSessions, getTodayData } from '@/db/queries/schedule';
 import { useDbQuery } from '@/db/use-db-version';
 import { openSession, SessionCard } from '@/features/session/session-card';
 import { useSession } from '@/features/timer/store';
-import { today } from '@/lib/dates';
-import { formatAddedLoad, formatDate, formatGrip } from '@/lib/format';
-import { space, useTheme } from '@/theme';
+import { featuredSession, todayHero, weekRings } from '@/features/today/summary';
+import { addDays, mondayOf, today } from '@/lib/dates';
+import { formatDate, formatGrip } from '@/lib/format';
+import { size, space, touch, useTheme } from '@/theme';
 
 const HAS_SESSION_BAR = Platform.OS === 'ios' && parseInt(String(Platform.Version), 10) >= 26;
+const ILLUSTRATION_SIZE = 140;
 
 // S1 Today (docs/screens.md).
 export default function TodayScreen() {
-  const { colors } = useTheme();
+  const { colors, categories, programTone } = useTheme();
   const date = today();
+  const monday = mondayOf(date);
   const data = useDbQuery(() => getTodayData(date), date);
+  const weekSessions = useDbQuery(
+    () => getCalendarSessions(monday, addDays(monday, 6)),
+    `week-${monday}`,
+  );
+  const athleteName = useDbQuery(() => getAthlete()?.displayName ?? null, 'athlete-name');
   const activeSession = useSession();
   const [missedOpen, setMissedOpen] = useState(false);
+  const [centred, setCentred] = useState(0);
 
-  const nothingToday = data.sessions.length === 0 && data.freeSessions.length === 0;
+  const sessionsToday = [...data.sessions, ...data.freeSessions];
+  const nothingToday = sessionsToday.length === 0;
+  const hero = todayHero({ ...data, sessions: sessionsToday });
+  const featured = featuredSession(sessionsToday);
+  const item = featured?.items[Math.min(centred, featured.items.length - 1)] ?? null;
+  const tone = item ? categories[item.category] : null;
   const reference = data.lastReference;
 
   return (
     <Screen
       title={formatDate(date)}
+      scroll
+      headerLeft={<Avatar name={athleteName} />}
       headerRight={
         <IconButton icon={Settings} label="Settings" onPress={() => router.push('/settings')} />
-      }>
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.content}>
+      }
+      style={styles.screen}
+    >
+      <Enter style={styles.padded}>
+        <WeekRings days={weekRings(monday, date, weekSessions)} />
+      </Enter>
+
+      <Enter index={1} style={[styles.padded, styles.hero]}>
+        <AppText variant="hero" accessibilityRole="header" style={styles.centered}>
+          {hero.title}
+        </AppText>
+        {hero.subtitle ? (
+          <AppText color="textSecondary" style={styles.centered}>
+            {hero.subtitle}
+          </AppText>
+        ) : null}
+      </Enter>
+
+      {featured && item && tone ? (
+        <Enter index={2} style={styles.featured}>
+          <View>
+            <TintGlow color={tone.fill[1]} />
+            <Carousel
+              key={featured.scheduledSessionId ?? featured.workoutId}
+              items={featured.items.map((exercise) => ({
+                key: exercise.key,
+                icon: categoryIcons[exercise.category],
+                tone: categories[exercise.category],
+                title: exercise.name,
+                value: exercise.loadLabel || undefined,
+                accessibilityLabel: [exercise.name, exercise.summary, exercise.loadLabel]
+                  .filter(Boolean)
+                  .join(', '),
+              }))}
+              onIndexChange={setCentred}
+              onPressItem={() => openSession(featured)}
+            />
+          </View>
+          {/* Insights of the centred exercise fade in when it changes. */}
+          <Enter key={item.key} rise={false} style={[styles.padded, styles.insights]}>
+            {item.summary ? (
+              <InsightLine icon={Repeat} text={item.summary} color={tone.text} />
+            ) : null}
+            {item.state === 'done' ? (
+              <InsightLine icon={Check} text="Done" color={colors.success} />
+            ) : item.isTest ? (
+              <InsightLine icon={FlaskConical} text="Test" color={colors.info} />
+            ) : item.loadLabel ? (
+              <InsightLine icon={Weight} text={item.loadLabel} color={colors.accentText} />
+            ) : null}
+          </Enter>
+        </Enter>
+      ) : null}
+
+      {nothingToday ? (
+        <Enter index={2} style={[styles.padded, styles.empty]}>
+          <Illustration
+            name={data.hasActiveProgram ? 'mountain' : 'hold'}
+            size={ILLUSTRATION_SIZE}
+          />
+          {data.hasActiveProgram ? null : (
+            <Button title="Go to programs" onPress={() => router.navigate('/programs')} />
+          )}
+        </Enter>
+      ) : null}
+
+      <View style={[styles.padded, styles.sections]}>
         {/* The session bar sits above the tab bar from iOS 26; earlier versions resume from here. */}
         {!HAS_SESSION_BAR && activeSession?.timer ? (
           <Button
@@ -55,119 +152,127 @@ export default function TodayScreen() {
           />
         ) : null}
 
-        {data.sessions.map((session) => (
-          <SessionCard key={session.scheduledSessionId} session={session} />
+        {sessionsToday.length > 0 ? <SectionTitle>Today</SectionTitle> : null}
+        {sessionsToday.map((session, index) => (
+          <Enter key={session.scheduledSessionId ?? session.workoutId} index={3 + index}>
+            <SessionCard session={session} />
+          </Enter>
         ))}
-        {data.freeSessions.map((session) => (
-          <SessionCard key={session.workoutId} session={session} />
-        ))}
-
-        {nothingToday && !data.hasActiveProgram ? (
-          <View style={styles.empty}>
-            <EmptyState
-              title="Start a program"
-              text="Create your own or follow one from your coach."
-              action={<Button title="Go to programs" onPress={() => router.navigate('/programs')} />}
-            />
-          </View>
-        ) : null}
-        {nothingToday && data.hasActiveProgram ? (
-          <View style={styles.empty}>
-            <EmptyState
-              icon={Moon}
-              title="Rest day"
-              text={
-                data.next
-                  ? `Next: ${formatDate(data.next.scheduledDate)} · ${data.next.title}`
-                  : 'No session planned'
-              }
-            />
-          </View>
-        ) : null}
 
         <Button
           title="Add exercise"
           variant="secondary"
+          icon={Plus}
           onPress={() => router.push('/add-exercise')}
         />
 
-        {data.missed.length > 0 ? (
-          <View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ expanded: missedOpen }}
-              onPress={() => setMissedOpen((open) => !open)}
-              style={styles.sectionHeader}>
-              <AppText variant="label" color="textSecondary">
-                Missed · {data.missed.length}
-              </AppText>
-              {missedOpen ? (
-                <ChevronDown size={20} strokeWidth={1.75} color={colors.textSecondary} />
-              ) : (
-                <ChevronRight size={20} strokeWidth={1.75} color={colors.textSecondary} />
-              )}
-            </Pressable>
-            {missedOpen
-              ? data.missed.map((session) => (
-                  <ListItem
-                    key={session.scheduledSessionId}
-                    title={session.title}
-                    subtitle={`${formatDate(session.scheduledDate)} · ${session.program?.name ?? ''}`}
-                    dotColor={session.program?.color ?? undefined}
-                    right={<ChevronRight size={20} strokeWidth={1.75} color={colors.textTertiary} />}
-                    onPress={() => openSession(session)}
-                  />
-                ))
-              : null}
-          </View>
-        ) : null}
-
         {data.hasActiveProgram ? (
-          <View style={styles.section}>
-            <AppText variant="label" color="textSecondary">
-              This week
-            </AppText>
+          <Enter index={4} style={styles.section}>
+            <SectionTitle>This week</SectionTitle>
             <View style={styles.stats}>
               <Card style={styles.stat}>
-                <AppText variant="bodySm" color="textSecondary">
+                <AppText variant="label" color="textSecondary">
                   Sessions
                 </AppText>
-                <AppText variant="displayM">
-                  {data.week.done} / {data.week.planned}
-                </AppText>
+                <Metric
+                  value={data.week.done}
+                  unit={`/ ${data.week.planned}`}
+                  accessibilityLabel={`${data.week.done} of ${data.week.planned} sessions`}
+                />
               </Card>
               <Card style={styles.stat}>
-                <AppText variant="bodySm" color="textSecondary">
+                <AppText variant="label" color="textSecondary">
                   Last max hang
                 </AppText>
-                <AppText variant={reference ? 'displayM' : 'title2'}>
-                  {reference ? formatAddedLoad(reference.valueKg) : 'No test yet'}
-                </AppText>
+                {reference == null ? (
+                  <AppText variant="title2">No test yet</AppText>
+                ) : reference.valueKg === 0 ? (
+                  <AppText variant="metric">BW</AppText>
+                ) : (
+                  <Metric
+                    prefix={reference.valueKg > 0 ? '+' : '−'}
+                    value={Math.abs(reference.valueKg)}
+                    decimals={Number.isInteger(reference.valueKg) ? 0 : 1}
+                    unit="kg"
+                  />
+                )}
                 {reference ? (
                   <AppText variant="bodySm" color="textSecondary">
-                    {[reference.edgeMm != null ? `${reference.edgeMm} mm` : null, formatGrip(reference)]
+                    {[
+                      reference.edgeMm != null ? `${reference.edgeMm} mm` : null,
+                      formatGrip(reference),
+                    ]
                       .filter(Boolean)
                       .join(' · ')}
                   </AppText>
                 ) : null}
               </Card>
             </View>
+          </Enter>
+        ) : null}
+
+        {data.missed.length > 0 ? (
+          <View style={styles.section}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: missedOpen }}
+              onPress={() => setMissedOpen((open) => !open)}
+              style={styles.sectionHeader}
+            >
+              <AppText variant="bodyStrong" color="textSecondary">
+                Missed · {data.missed.length}
+              </AppText>
+              {missedOpen ? (
+                <ChevronDown
+                  size={size.icon.md}
+                  strokeWidth={size.iconStroke}
+                  color={colors.textSecondary}
+                />
+              ) : (
+                <ChevronRight
+                  size={size.icon.md}
+                  strokeWidth={size.iconStroke}
+                  color={colors.textSecondary}
+                />
+              )}
+            </Pressable>
+            {missedOpen
+              ? data.missed.map((session, index) => (
+                  <Enter key={session.scheduledSessionId} index={index}>
+                    <ListItem
+                      title={session.title}
+                      subtitle={session.program?.name ?? undefined}
+                      meta={formatDate(session.scheduledDate)}
+                      tone={session.program ? programTone(session.program.color) : undefined}
+                      onPress={() => openSession(session)}
+                    />
+                  </Enter>
+                ))
+              : null}
           </View>
         ) : null}
-      </ScrollView>
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { gap: space[3], paddingTop: space[2], paddingBottom: space[16] },
-  empty: { minHeight: 220 },
+  // The carousel runs edge to edge: padding is applied per block.
+  screen: { paddingHorizontal: 0, gap: space[6], paddingTop: space[3] },
+  padded: { paddingHorizontal: space[4] },
+  centered: { textAlign: 'center' },
+  hero: { gap: space[2], paddingTop: space[2] },
+  featured: { gap: space[4] },
+  insights: { gap: space[2] },
+  empty: { alignItems: 'center', gap: space[4] },
+  sections: { gap: space[3] },
   section: { gap: space[3] },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: space[12],
+    justifyContent: 'center',
+    gap: space[1],
+    minHeight: touch.min,
   },
   stats: { flexDirection: 'row', gap: space[3] },
   stat: { flex: 1, gap: space[1] },
