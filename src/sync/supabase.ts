@@ -12,11 +12,16 @@ import type { PullResult, SyncChange, SyncTransport } from './engine';
 
 const { url, publishableKey } = supabaseConfig;
 
+// The localStorage polyfill exists on the device only. Expo also evaluates
+// the routes in Node at build time (server manifest), where it is absent:
+// no client there, the app code never syncs in that context.
+const storage = (globalThis as { localStorage?: Storage }).localStorage;
+
 export const supabase: SupabaseClient | null =
-  url && publishableKey
+  url && publishableKey && storage
     ? createClient(url, publishableKey, {
         auth: {
-          storage: localStorage,
+          storage,
           autoRefreshToken: true,
           persistSession: true,
           detectSessionInUrl: false,
