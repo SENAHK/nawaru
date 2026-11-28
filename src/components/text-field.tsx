@@ -13,7 +13,7 @@ export function TextField({ style, multiline, ...rest }: TextInputProps) {
         typography.body,
         styles.root,
         multiline ? styles.multiline : styles.single,
-        { backgroundColor: colors.card, color: colors.textPrimary, borderColor: colors.border },
+        { backgroundColor: colors.surface, color: colors.textPrimary, borderColor: colors.border },
         style,
       ]}
       {...rest}

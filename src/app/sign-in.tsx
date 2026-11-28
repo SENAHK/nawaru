@@ -3,6 +3,8 @@ import { ActivityIndicator, KeyboardAvoidingView, ScrollView, StyleSheet, View }
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
+import { Halo } from '@/components/halo';
+import { Illustration } from '@/components/illustrations';
 import { Button } from '@/components/button';
 import { TextField } from '@/components/text-field';
 import { ensureAccountData, useSyncStatus } from '@/sync/controller';
@@ -15,6 +17,8 @@ import { space, useTheme } from '@/theme';
 // Supabase codes are 6 to 10 digits long (project setting).
 const CODE_MIN = 6;
 const CODE_MAX = 10;
+
+const ILLUSTRATION_SIZE = 140;
 
 export default function SignInScreen() {
   const { colors } = useTheme();
@@ -53,6 +57,7 @@ export default function SignInScreen() {
 
   return (
     <KeyboardAvoidingView behavior="padding" style={[styles.root, { backgroundColor: colors.bg }]}>
+      <Halo />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
@@ -60,10 +65,11 @@ export default function SignInScreen() {
           { paddingTop: insets.top + space[8], paddingBottom: insets.bottom + space[6] },
         ]}>
         <View style={styles.heading}>
-          <AppText variant="title1" accessibilityRole="header">
+          <Illustration name="mountain" size={ILLUSTRATION_SIZE} />
+          <AppText variant="title1" accessibilityRole="header" style={styles.centered}>
             Nawaru
           </AppText>
-          <AppText color="textSecondary">
+          <AppText color="textSecondary" style={styles.centered}>
             {signedIn
               ? 'Getting your training data ready…'
               : step === 'email'
@@ -142,5 +148,6 @@ export default function SignInScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   content: { paddingHorizontal: space[4], gap: space[6] },
-  heading: { gap: space[2] },
+  heading: { alignItems: 'center', gap: space[2] },
+  centered: { textAlign: 'center' },
 });

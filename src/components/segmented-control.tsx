@@ -14,7 +14,7 @@ type SegmentedControlProps<T extends string> = {
 export function SegmentedControl<T extends string>({ options, value, onChange }: SegmentedControlProps<T>) {
   const { colors } = useTheme();
   return (
-    <View accessibilityRole="radiogroup" style={[styles.root, { backgroundColor: colors.card }]}>
+    <View accessibilityRole="radiogroup" style={[styles.root, { backgroundColor: colors.track }]}>
       {options.map((option) => {
         const selected = option.value === value;
         return (
