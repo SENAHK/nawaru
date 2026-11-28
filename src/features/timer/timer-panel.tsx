@@ -133,7 +133,12 @@ export function TimerPanel({ session, timer, focus, onToggleFocus, onClose }: Ti
 
       <View style={styles.topBar}>
         <PanelButton icon={ChevronDown} label="Close" color={palette.fg} onPress={onClose} />
-        <AppText variant={focus ? 'displayL' : 'title2'} style={{ color: palette.fg }}>
+        <AppText
+          variant={focus ? 'displayL' : 'title2'}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.5}
+          style={[styles.phase, { color: palette.fg }]}>
           {paused ? 'PAUSED' : phaseLabel(step, session.usesHangboard)}
         </AppText>
         <PanelButton
@@ -157,11 +162,11 @@ export function TimerPanel({ session, timer, focus, onToggleFocus, onClose }: Ti
             </AppText>
           </View>
         ) : null}
-        <AppText
-          maxFontSizeMultiplier={1}
-          style={[countdownStyle, styles.digits, { color: palette.fg }]}>
-          {phase === 'done' ? '✓' : manual ? manualTarget.count : formatCountdown(remaining ?? 0)}
-        </AppText>
+        <CountdownDigits
+          value={phase === 'done' ? '✓' : manual ? String(manualTarget.count) : formatCountdown(remaining ?? 0)}
+          textStyle={countdownStyle}
+          color={palette.fg}
+        />
         {manual ? (
           <AppText variant={focus ? 'displayL' : 'title2'} style={{ color: palette.fg }}>
             {manualTarget.unit}
@@ -228,6 +233,49 @@ export function TimerPanel({ session, timer, focus, onToggleFocus, onClose }: Ti
   );
 }
 
+// Maven Pro has no tabular figures, so each character sits in a fixed-width
+// cell (widest digit and colon advances, in em) and the countdown does not
+// shift sideways as digits change.
+const DIGIT_EM = 0.67;
+const COLON_EM = 0.42;
+
+type CountdownTextStyle = typeof typography.timer | typeof typography.timerCompact;
+
+/** Countdown digits at the token size, scaled down to fit the panel width. */
+function CountdownDigits({ value, textStyle, color }: { value: string; textStyle: CountdownTextStyle; color: string }) {
+  const [maxWidth, setMaxWidth] = useState<number | null>(null);
+  const chars = [...value];
+  const em = chars.reduce((sum, char) => sum + (char === ':' ? COLON_EM : DIGIT_EM), 0);
+  const fontSize = maxWidth == null ? textStyle.fontSize : Math.min(textStyle.fontSize, Math.floor(maxWidth / em));
+  return (
+    <View
+      accessible
+      accessibilityLabel={value}
+      onLayout={(event) => setMaxWidth(event.nativeEvent.layout.width)}
+      style={[styles.digitsFrame, { opacity: maxWidth == null ? 0 : 1 }]}>
+      <View style={styles.digitsRow}>
+        {chars.map((char, index) => (
+          <AppText
+            key={index}
+            maxFontSizeMultiplier={1}
+            style={[
+              textStyle,
+              {
+                fontSize,
+                lineHeight: fontSize,
+                width: fontSize * (char === ':' ? COLON_EM : DIGIT_EM),
+                textAlign: 'center',
+                color,
+              },
+            ]}>
+            {char}
+          </AppText>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 function PanelButton({
   icon: Icon,
   label,
@@ -269,7 +317,9 @@ const styles = StyleSheet.create({
   countdown: { alignItems: 'center', paddingVertical: space[2], gap: space[1] },
   countdownFocus: { flex: 1, justifyContent: 'center', gap: space[4] },
   side: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
-  digits: { fontVariant: ['tabular-nums'] },
+  phase: { flexShrink: 1, textAlign: 'center' },
+  digitsFrame: { alignSelf: 'stretch', paddingHorizontal: space[4] },
+  digitsRow: { flexDirection: 'row', justifyContent: 'center' },
   controls: {
     flexDirection: 'row',
     alignItems: 'center',
