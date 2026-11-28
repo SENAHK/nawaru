@@ -7,8 +7,7 @@ import { motion, useTheme } from '@/theme';
 
 /**
  * A round glow in the colour of the element in front of it (the centred
- * carousel item). The only glow drawn straight on the plain screen
- * background. Fills its parent; a new colour cross-fades with the previous one.
+ * carousel item), on top of the screen halo. Fills its parent; a new colour cross-fades with the previous one.
  */
 export function TintGlow({ color }: { color: string }) {
   const { gradients } = useTheme();

@@ -55,7 +55,7 @@ function Ring({ fraction, missed, isToday, index, diameter }: RingProps) {
           cx={diameter / 2}
           cy={diameter / 2}
           r={r}
-          stroke={missed ? colors.missedSubtle : colors.track}
+          stroke={missed ? colors.missedSubtle : colors.trackStrong}
           strokeWidth={stroke}
           fill={missed ? colors.missedSubtle : 'none'}
         />
@@ -101,7 +101,8 @@ export function WeekRings({ days, diameter = size.ring }: { days: RingDay[]; dia
             index={index}
             diameter={diameter}
           />
-          <AppText variant="caption" color={day.isToday ? 'textPrimary' : 'textSecondary'}>
+          {/* Primary colour: the labels sit where the screen halo is strongest. */}
+          <AppText variant="caption">
             {day.label}
           </AppText>
         </View>

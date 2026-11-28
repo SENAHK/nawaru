@@ -155,7 +155,7 @@ export default function TodayScreen() {
         {sessionsToday.length > 0 ? <SectionTitle>Today</SectionTitle> : null}
         {sessionsToday.map((session, index) => (
           <Enter key={session.scheduledSessionId ?? session.workoutId} index={3 + index}>
-            <SessionCard session={session} highlighted={session === featured} />
+            <SessionCard session={session} />
           </Enter>
         ))}
 

@@ -24,6 +24,8 @@ export const lightColors = {
   cardTranslucent: 'rgba(255, 255, 255, 0.7)',
   border: p.ink[150],
   track: p.ink[200],
+  /** Empty rings drawn over the halo, where `track` would vanish. */
+  trackStrong: '#D6CDEC',
   textPrimary: p.ink[950],
   textSecondary: p.ink[500],
   textTertiary: p.ink[400],
@@ -53,6 +55,7 @@ export const darkColors: ColorTokens = {
   cardTranslucent: 'rgba(34, 29, 48, 0.78)',
   border: p.ink[600],
   track: p.ink[600],
+  trackStrong: '#3D355A',
   textPrimary: p.night.text,
   textSecondary: p.night.secondary,
   textTertiary: p.night.tertiary,
@@ -73,7 +76,7 @@ export const darkColors: ColorTokens = {
   shadow: 'rgba(0, 0, 0, 0.4)',
 };
 
-/** Two-stop gradients, start to end. The screen background itself stays plain. */
+/** Two-stop gradients, start to end, and the halo behind the top of a screen. */
 export type GradientTokens = {
   /** Decorative accent: rings, highlighted bar. No text on it. */
   accent: readonly [string, string];
@@ -84,6 +87,10 @@ export type GradientTokens = {
   glowText: string;
   /** Opacity of the glow behind the centred carousel item. */
   tintOpacity: number;
+  /** Halo of a screen: violet and rose glows, with their opacity. */
+  haloViolet: string;
+  haloRose: string;
+  haloOpacity: number;
 };
 
 export const lightGradients: GradientTokens = {
@@ -92,6 +99,9 @@ export const lightGradients: GradientTokens = {
   glow: ['#ECE7FB', '#FCE6EE'],
   glowText: p.ink[950],
   tintOpacity: 0.7,
+  haloViolet: p.violet[300],
+  haloRose: p.rose[300],
+  haloOpacity: 0.45,
 };
 
 export const darkGradients: GradientTokens = {
@@ -100,6 +110,9 @@ export const darkGradients: GradientTokens = {
   glow: ['#352B5C', '#4A2A40'],
   glowText: p.night.text,
   tintOpacity: 0.3,
+  haloViolet: '#6B58B8',
+  haloRose: '#B04A80',
+  haloOpacity: 0.42,
 };
 
 /**
@@ -120,12 +133,14 @@ const lightTone = (main: string, soft: string, text: string, bright: string): To
   onFill: text,
 });
 
+// Muted tones in the neighbourhood of the lavender and rose of the app, so a
+// category stands out by its hue without breaking the palette.
 export const lightCategories: Record<CategoryKey, Tone> = {
   fingers: lightTone('#8672D1', '#E7E1FA', '#5F4BB0', '#C4B6F2'),
-  strength: lightTone('#D9523A', '#FFE0D9', '#B03A26', '#FFB8A8'),
-  climbing: lightTone('#27915E', '#D8F3E4', '#1F7A4F', '#A3E0C0'),
-  mobility: lightTone('#2B82C9', '#D9ECFB', '#1F6CAD', '#A9D3F5'),
-  conditioning: lightTone('#B07406', '#FCEBC8', '#8A5A00', '#F5D08A'),
+  strength: lightTone('#BF6189', '#F9E1EB', '#9C3F69', '#F2B8CF'),
+  climbing: lightTone('#5C7FCF', '#E0E8FA', '#3F5FAE', '#B5C6F2'),
+  mobility: lightTone('#3F8C99', '#DCEFF1', '#2B6F7B', '#A9D9DF'),
+  conditioning: lightTone('#B8744F', '#F8E6DA', '#8F5232', '#F0C7AB'),
   warmup: lightTone('#827C98', '#E9E5F0', '#6B657C', '#CFC9DC'),
 };
 
@@ -139,10 +154,10 @@ const darkTone = (main: string, soft: string, text: string): Tone => ({
 
 export const darkCategories: Record<CategoryKey, Tone> = {
   fingers: darkTone('#B3A4EC', '#33285A', '#C9BDF6'),
-  strength: darkTone('#FF9C8A', '#4A2A28', '#FFAE9F'),
-  climbing: darkTone('#6FD3A0', '#1F3F33', '#86DDB0'),
-  mobility: darkTone('#7CC0F5', '#1F364D', '#93CCF7'),
-  conditioning: darkTone('#F2C063', '#453620', '#F5CB7E'),
+  strength: darkTone('#EBA0BF', '#48283A', '#F2B5CD'),
+  climbing: darkTone('#9DB4F0', '#26325A', '#B4C6F5'),
+  mobility: darkTone('#8CCAD3', '#1F3B40', '#A5D6DD'),
+  conditioning: darkTone('#EBB594', '#47301F', '#F1C6AB'),
   warmup: darkTone('#A9A1BD', '#2E2840', '#BDB6CE'),
 };
 

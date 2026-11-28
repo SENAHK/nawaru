@@ -68,6 +68,19 @@ for (const [name, theme] of Object.entries(themes)) {
       atLeast(colors.textInverse, colors.textPrimary, TEXT, 'active chip');
     });
 
+    it('reads primary text at the brightest point of the halo', () => {
+      const mix = (index: number) => {
+        const over = parseInt(gradients.haloViolet.slice(index, index + 2), 16);
+        const under = parseInt(colors.bg.slice(index, index + 2), 16);
+        return Math.round(over * gradients.haloOpacity + under * (1 - gradients.haloOpacity))
+          .toString(16)
+          .padStart(2, '0');
+      };
+      const peak = `#${mix(1)}${mix(3)}${mix(5)}`;
+      atLeast(colors.textPrimary, peak, TEXT, 'textPrimary on halo');
+      atLeast(colors.accentText, peak, TEXT, 'accentText on halo');
+    });
+
     it('keeps category tones visible', () => {
       for (const key of categoryKeys) {
         const tone = categories[key];

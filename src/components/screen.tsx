@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 're
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
+import { Halo } from '@/components/halo';
 import { IconButton } from '@/components/icon-button';
 import { space, touch, useTheme } from '@/theme';
 
@@ -15,7 +16,9 @@ type ScreenProps = {
   headerRight?: ReactNode;
   /** Shows a round back button on the left (pushed screens). */
   back?: boolean;
-  /** The header and the content scroll together. */
+  /** False on dense editing screens and the timer. */
+  halo?: boolean;
+  /** The header and the content scroll together over the halo. */
   scroll?: boolean;
   edges?: readonly Edge[];
   style?: StyleProp<ViewStyle>;
@@ -27,6 +30,7 @@ export function Screen({
   headerLeft,
   headerRight,
   back,
+  halo = true,
   scroll,
   edges = ['top'],
   style,
@@ -46,6 +50,7 @@ export function Screen({
   ) : null;
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
+      {halo ? <Halo /> : null}
       <SafeAreaView edges={edges} style={styles.root}>
         {scroll ? (
           <ScrollView
