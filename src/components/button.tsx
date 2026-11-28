@@ -50,7 +50,7 @@ export function Button({
         { minHeight: heights[height] },
         disabled && { opacity: opacity.disabled },
         variant === 'primary' && { backgroundImage: linearGradient(gradients.accentFill) },
-        variant === 'secondary' && { backgroundColor: colors.card },
+        variant === 'secondary' && { backgroundColor: colors.track },
         variant === 'destructive' && { backgroundColor: colors.dangerSubtle },
         style,
       ]}>

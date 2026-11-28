@@ -131,7 +131,7 @@ export default function ExerciseLogScreen() {
             automaticallyAdjustKeyboardInsets
             keyboardShouldPersistTaps="handled">
             <View style={styles.heading}>
-              <AppText variant="title2" accessibilityRole="header">
+              <AppText variant="title1" accessibilityRole="header">
                 {session.exerciseName}
               </AppText>
               <AppText variant="bodySm" color="textSecondary">
@@ -144,7 +144,7 @@ export default function ExerciseLogScreen() {
             {groupBySet(rows).map(([setIndex, setRows]) => (
               <View key={setIndex} style={styles.set}>
                 {dosage.scheme === 'circuit' ? (
-                  <AppText variant="label" color="textSecondary">
+                  <AppText variant="bodyStrong" color="textSecondary">
                     Round {setIndex}
                   </AppText>
                 ) : null}
@@ -211,7 +211,7 @@ export default function ExerciseLogScreen() {
             </View>
           </ScrollView>
 
-          <View style={[styles.footer, { paddingBottom: insets.bottom + space[3], borderTopColor: colors.border }]}>
+          <View style={[styles.footer, { paddingBottom: insets.bottom + space[3] }]}>
             {timer ? null : (
               <Button title="Start timer" variant="secondary" size="lg" onPress={startTimer} style={styles.footerButton} />
             )}
@@ -249,7 +249,7 @@ function groupBySet(rows: LogRow[]): [number, LogRow[]][] {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  plainHeader: { alignItems: 'flex-start', paddingHorizontal: space[2] },
+  plainHeader: { alignItems: 'flex-start', paddingHorizontal: space[4], paddingTop: space[1] },
   content: { padding: space[4], gap: space[3] },
   heading: { gap: space[1], paddingBottom: space[2] },
   set: { gap: space[2] },
@@ -262,7 +262,6 @@ const styles = StyleSheet.create({
     gap: space[3],
     paddingTop: space[3],
     paddingHorizontal: space[4],
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
   footerButton: { flex: 1 },
 });

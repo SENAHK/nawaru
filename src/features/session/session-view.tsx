@@ -1,6 +1,6 @@
 import { DatePicker, Host } from '@expo/ui/swift-ui';
-import { router, Stack } from 'expo-router';
-import { Check, CircleAlert, Trash2 } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { Check, CircleDashed, Plus, Trash2 } from 'lucide-react-native';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,7 +9,9 @@ import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { EmptyState } from '@/components/empty-state';
+import { Enter } from '@/components/enter';
 import { IconButton } from '@/components/icon-button';
+import { Screen } from '@/components/screen';
 import { showToast } from '@/components/toast';
 import {
   deleteWorkout,
@@ -24,7 +26,7 @@ import {
 import { closeSession, getSession } from '@/features/timer/store';
 import { parseCalendarDate, toCalendarDate, today } from '@/lib/dates';
 import { formatDate } from '@/lib/format';
-import { radius, space, useTheme } from '@/theme';
+import { border, radius, size, space, useTheme } from '@/theme';
 
 import { ExerciseLine, SessionOrigin, StatusBadge } from './session-parts';
 
@@ -40,7 +42,13 @@ export function SessionView({ session }: { session: SessionSummary | null }) {
   const { colors, scheme } = useTheme();
   const insets = useSafeAreaInsets();
 
-  if (!session) return <EmptyState title="Session not found" />;
+  if (!session) {
+    return (
+      <Screen back>
+        <EmptyState illustration="hold" title="Session not found" />
+      </Screen>
+    );
+  }
 
   const { status } = session;
   const future = session.scheduledDate > today();
@@ -130,28 +138,24 @@ export function SessionView({ session }: { session: SessionSummary | null }) {
   };
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.bg }]}>
-      <Stack.Screen
-        options={{
-          title: session.title,
-          headerRight: session.workoutId
-            ? () => <IconButton icon={Trash2} label="Delete log" onPress={remove} />
-            : undefined,
-        }}
-      />
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
+    <Screen
+      back
+      headerRight={session.workoutId ? <IconButton icon={Trash2} label="Delete log" onPress={remove} /> : undefined}
+      style={styles.screen}>
+      <ScrollView
+        showsVerticalScrollIndicator={false} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
         <View style={styles.heading}>
           <View style={styles.row}>
             <SessionOrigin session={session} />
             <StatusBadge status={status} date={session.scheduledDate} />
           </View>
-          <View style={styles.row}>
-            <AppText variant="title1" accessibilityRole="header">
+          <View style={[styles.row, styles.centeredRow]}>
+            <AppText variant="title1" accessibilityRole="header" style={styles.centered}>
               {session.title}
             </AppText>
             {session.isTest ? <Badge variant="test" label="Test" /> : null}
           </View>
-          <AppText variant="bodySm" color="textSecondary">
+          <AppText variant="bodySm" color="textSecondary" style={styles.centered}>
             {session.program
               ? `Planned ${formatDate(session.scheduledDate)} · by ${session.program.author}`
               : formatDate(session.scheduledDate)}
@@ -159,7 +163,7 @@ export function SessionView({ session }: { session: SessionSummary | null }) {
         </View>
 
         {session.workoutId && session.performedOn ? (
-          <View style={[styles.performed, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={[styles.performed, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <AppText color="textSecondary" style={styles.performedLabel}>
               Performed on
             </AppText>
@@ -176,8 +180,9 @@ export function SessionView({ session }: { session: SessionSummary | null }) {
           </View>
         ) : null}
 
-        {session.items.map((item) => (
-          <Card key={item.key}>
+        {session.items.map((item, index) => (
+          <Enter key={item.key} index={index}>
+          <Card>
             <ExerciseLine item={item} />
             {item.isTest ? <Badge variant="test" label="Test" /> : null}
             {item.note ? (
@@ -188,13 +193,13 @@ export function SessionView({ session }: { session: SessionSummary | null }) {
             <View style={styles.row}>
               <View style={styles.state}>
                 {item.state === 'done' ? (
-                  <Check size={20} strokeWidth={1.75} color={colors.success} />
+                  <Check size={size.icon.md} strokeWidth={size.iconStroke} color={colors.success} />
                 ) : item.state === 'partial' ? (
-                  <CircleAlert size={20} strokeWidth={1.75} color={colors.danger} />
+                  <CircleDashed size={size.icon.md} strokeWidth={size.iconStroke} color={colors.info} />
                 ) : null}
                 <AppText
-                  variant="bodySm"
-                  color={item.state === 'done' ? 'success' : item.state === 'partial' ? 'danger' : 'textTertiary'}>
+                  variant="bodyStrong"
+                  color={item.state === 'done' ? 'success' : item.state === 'partial' ? 'info' : 'textSecondary'}>
                   {item.state === 'done' ? 'Done' : item.state === 'partial' ? 'Partial' : 'To do'}
                 </AppText>
               </View>
@@ -208,17 +213,20 @@ export function SessionView({ session }: { session: SessionSummary | null }) {
               )}
             </View>
           </Card>
+          </Enter>
         ))}
 
         {session.items.length === 0 ? (
-          <AppText color="textSecondary">No exercises in this session.</AppText>
+          <AppText color="textSecondary" style={styles.centered}>
+            No exercises in this session.
+          </AppText>
         ) : null}
 
-        <Button title="Add exercise" variant="secondary" onPress={addExercise} />
+        <Button title="Add exercise" variant="secondary" icon={Plus} onPress={addExercise} />
       </ScrollView>
 
       {status === 'done' ? null : (
-        <View style={[styles.footer, { paddingBottom: insets.bottom + space[3], borderTopColor: colors.border }]}>
+        <View style={[styles.footer, { paddingBottom: insets.bottom + space[3] }]}>
           {status === 'in_progress' ? (
             <Button title="Finish session" size="lg" onPress={finish} />
           ) : (
@@ -226,14 +234,16 @@ export function SessionView({ session }: { session: SessionSummary | null }) {
           )}
         </View>
       )}
-    </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
+  screen: { paddingHorizontal: 0 },
   content: { padding: space[4], gap: space[3] },
-  heading: { gap: space[2], paddingBottom: space[2] },
+  heading: { gap: space[2], paddingBottom: space[3] },
+  centered: { textAlign: 'center' },
+  centeredRow: { justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   state: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[1] },
   note: { fontStyle: 'italic' },
@@ -245,12 +255,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[3],
     borderRadius: radius.lg,
     borderCurve: 'continuous',
-    borderWidth: 1,
+    borderWidth: border.hairline,
   },
   performedLabel: { flex: 1 },
   footer: {
     paddingTop: space[3],
     paddingHorizontal: space[4],
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
 });

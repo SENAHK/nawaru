@@ -7,7 +7,7 @@ import { Button } from '@/components/button';
 import { Stepper } from '@/components/stepper';
 import { editDetails, setLoadForSets, type Session } from '@/features/timer/store';
 import { formatGrip, loadStepper } from '@/lib/format';
-import { radius, space, touch, useTheme } from '@/theme';
+import { border, opacity, size, radius, space, touch, useTheme } from '@/theme';
 
 import { GripSheet } from './grip-sheet';
 
@@ -32,7 +32,7 @@ export function LogParams({ session }: { session: Session }) {
   const someDone = session.rows.some((row) => row.done);
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View style={[styles.root, { backgroundColor: colors.card, borderColor: colors.border }]}>
       {showGrip ? (
         <Pressable
           accessibilityRole="button"
@@ -45,7 +45,7 @@ export function LogParams({ session }: { session: Session }) {
           <AppText variant="bodyStrong" color={grip ? 'textPrimary' : 'textTertiary'}>
             {grip || 'Choose'}
           </AppText>
-          <ChevronRight size={20} strokeWidth={1.75} color={colors.textTertiary} />
+          <ChevronRight size={size.icon.md} strokeWidth={size.iconStroke} color={colors.textTertiary} />
         </Pressable>
       ) : null}
 
@@ -115,10 +115,10 @@ const styles = StyleSheet.create({
     paddingVertical: space[1],
     borderRadius: radius.lg,
     borderCurve: 'continuous',
-    borderWidth: 1,
+    borderWidth: border.hairline,
   },
   line: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: touch.workout },
   name: { width: space[16] },
   stepper: { flex: 1, flexDirection: 'row' },
-  pressed: { opacity: 0.6 },
+  pressed: { opacity: opacity.pressed },
 });

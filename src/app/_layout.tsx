@@ -117,19 +117,20 @@ function RootNavigator() {
         </Stack.Protected>
         <Stack.Protected guard={!needsAccount && onboarded}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="session/[scheduledSessionId]" options={{ title: 'Session' }} />
-          <Stack.Screen name="workout/[workoutId]" options={{ title: 'Free session' }} />
+          {/* Pushed screens draw their own header (round back button) over the halo. */}
+          <Stack.Screen name="session/[scheduledSessionId]" options={{ title: 'Session', headerShown: false }} />
+          <Stack.Screen name="workout/[workoutId]" options={{ title: 'Free session', headerShown: false }} />
           <Stack.Screen
             name="log/[exerciseLogId]"
             options={{ presentation: 'fullScreenModal', headerShown: false }}
           />
-          <Stack.Screen name="program/[programId]/index" options={{ title: 'Program' }} />
-          <Stack.Screen name="program/[programId]/edit" options={{ title: 'Edit program' }} />
-          <Stack.Screen name="program/[programId]/grid" options={{ title: 'Grid view' }} />
-          <Stack.Screen name="exercise/[exerciseId]" options={{ title: 'Exercise' }} />
+          <Stack.Screen name="program/[programId]/index" options={{ title: 'Program', headerShown: false }} />
+          <Stack.Screen name="program/[programId]/edit" options={{ title: 'Edit program', headerShown: false }} />
+          <Stack.Screen name="program/[programId]/grid" options={{ title: 'Grid view', headerShown: false }} />
+          <Stack.Screen name="exercise/[exerciseId]" options={{ title: 'Exercise', headerShown: false }} />
           {/* The sheet draws its own header: the native one overlaps the content in a page sheet. */}
           <Stack.Screen name="add-exercise" options={{ presentation: 'modal', headerShown: false }} />
-          <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+          <Stack.Screen name="settings" options={{ title: 'Settings', headerShown: false }} />
         </Stack.Protected>
       </Stack>
       <ToastHost />

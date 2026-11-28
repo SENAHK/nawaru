@@ -12,13 +12,27 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useId, type ReactNode } from 'react';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated from 'react-native-reanimated';
+import Svg, { Circle, Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
 import { formatCountdown, formatDuration, formatLoad } from '@/lib/format';
-import { motion, radius, space, timerPhases, touch, typography, useTheme } from '@/theme';
+import {
+  border,
+  digitCell,
+  motion,
+  opacity,
+  radius,
+  size,
+  space,
+  timerPausedOverlay,
+  timerPhases,
+  touch,
+  typography,
+} from '@/theme';
 
 import { setCount } from './build-steps';
 import { currentStep, nextStep, progress, remainingMs } from './machine';
@@ -84,7 +98,6 @@ type TimerPanelProps = {
 };
 
 export function TimerPanel({ session, timer, focus, onToggleFocus, onClose }: TimerPanelProps) {
-  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const running = timer.status === 'running';
   const paused = timer.status === 'paused';
@@ -129,6 +142,7 @@ export function TimerPanel({ session, timer, focus, onToggleFocus, onClose }: Ti
           transitionDuration: motion.slow,
         },
       ]}>
+      <PhaseGlow color={palette.fg} />
       {paused ? <View pointerEvents="none" style={styles.pausedOverlay} /> : null}
 
       <View style={styles.topBar}>
@@ -156,22 +170,24 @@ export function TimerPanel({ session, timer, focus, onToggleFocus, onClose }: Ti
         style={[styles.countdown, focus && styles.countdownFocus]}>
         {step?.side ? (
           <View style={styles.side}>
-            <SideArrow size={focus ? 48 : 32} strokeWidth={2.5} color={palette.fg} />
+            <SideArrow size={focus ? space[12] : space[8]} strokeWidth={SIDE_ARROW_STROKE} color={palette.fg} />
             <AppText variant={focus ? 'displayL' : 'displayM'} style={{ color: palette.fg }}>
               {step.side === 'left' ? 'LEFT' : 'RIGHT'}
             </AppText>
           </View>
         ) : null}
-        <CountdownDigits
-          value={phase === 'done' ? '✓' : manual ? String(manualTarget.count) : formatCountdown(remaining ?? 0)}
-          textStyle={countdownStyle}
-          color={palette.fg}
-        />
-        {manual ? (
-          <AppText variant={focus ? 'displayL' : 'title2'} style={{ color: palette.fg }}>
-            {manualTarget.unit}
-          </AppText>
-        ) : null}
+        <ProgressRing show={focus} ratio={ratio} color={palette.fg} track={palette.track}>
+          <CountdownDigits
+            value={phase === 'done' ? '✓' : manual ? String(manualTarget.count) : formatCountdown(remaining ?? 0)}
+            textStyle={countdownStyle}
+            color={palette.fg}
+          />
+          {manual ? (
+            <AppText variant={focus ? 'displayM' : 'title2'} style={{ color: palette.fg }}>
+              {manualTarget.unit}
+            </AppText>
+          ) : null}
+        </ProgressRing>
         {focus && context ? (
           <AppText variant="title2" style={{ color: palette.fg }}>
             {context}
@@ -208,7 +224,7 @@ export function TimerPanel({ session, timer, focus, onToggleFocus, onClose }: Ti
               style={({ pressed }) => [
                 styles.textButton,
                 styles.addRest,
-                { borderColor: palette.fg, opacity: pressed ? 0.6 : 1 },
+                { backgroundColor: palette.track, opacity: pressed ? opacity.pressed : 1 },
               ]}>
               <AppText variant="bodyStrong" style={{ color: palette.fg }}>
                 +30s
@@ -218,14 +234,17 @@ export function TimerPanel({ session, timer, focus, onToggleFocus, onClose }: Ti
         </View>
       ) : null}
 
-      <View style={styles.progressTrack}>
-        {ratio != null ? (
-          <View style={[styles.progressFill, { width: `${ratio * 100}%`, backgroundColor: palette.fg }]} />
-        ) : null}
-      </View>
+      {/* The ring shows the progress in focus mode; the compact panel keeps a bar. */}
+      {focus ? null : (
+        <View style={[styles.progressTrack, { backgroundColor: palette.track }]}>
+          {ratio != null ? (
+            <View style={[styles.progressFill, { width: `${ratio * 100}%`, backgroundColor: palette.fg }]} />
+          ) : null}
+        </View>
+      )}
 
-      <View style={[styles.upNext, { backgroundColor: colors.surface }]}>
-        <AppText variant="bodySm" color="textSecondary">
+      <View style={[styles.upNext, focus && { paddingBottom: insets.bottom + space[3] }]}>
+        <AppText variant={focus ? 'title3' : 'bodySm'} style={{ color: palette.fg }}>
           {active ? upNext(timer, session.usesHangboard) : 'Check your sets, then save'}
         </AppText>
       </View>
@@ -236,8 +255,70 @@ export function TimerPanel({ session, timer, focus, onToggleFocus, onClose }: Ti
 // Maven Pro has no tabular figures, so each character sits in a fixed-width
 // cell (widest digit and colon advances, in em) and the countdown does not
 // shift sideways as digits change.
-const DIGIT_EM = 0.67;
-const COLON_EM = 0.42;
+const DIGIT_EM = digitCell.digit;
+const COLON_EM = digitCell.narrow;
+const SIDE_ARROW_STROKE = 2.5;
+const RING_STROKE = 10;
+const RING_MAX = 420;
+
+/** Soft light at the top of the panel, in the text colour of the phase. */
+function PhaseGlow({ color }: { color: string }) {
+  const id = useId();
+  return (
+    <View pointerEvents="none" style={styles.glow}>
+      <Svg width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 100">
+        <Defs>
+          <RadialGradient id={id} cx="30" cy="0" r="90" gradientUnits="userSpaceOnUse">
+            <Stop offset="0" stopColor={color} stopOpacity={0.22} />
+            <Stop offset="0.5" stopColor={color} stopOpacity={0.07} />
+            <Stop offset="1" stopColor={color} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect width="100" height="100" fill={`url(#${id})`} />
+      </Svg>
+    </View>
+  );
+}
+
+type ProgressRingProps = {
+  /** Focus mode only; otherwise the children are rendered as they are. */
+  show: boolean;
+  ratio: number | null;
+  color: string;
+  track: string;
+  children: ReactNode;
+};
+
+/** Ring around the countdown that fills as the step goes by. */
+function ProgressRing({ show, ratio, color, track, children }: ProgressRingProps) {
+  const { width } = useWindowDimensions();
+  if (!show) return <>{children}</>;
+  const diameter = Math.min(width - space[4] * 2, RING_MAX);
+  const r = (diameter - RING_STROKE) / 2;
+  const circumference = 2 * Math.PI * r;
+  return (
+    <View style={[styles.ring, { width: diameter, height: diameter }]}>
+      <Svg width={diameter} height={diameter} style={styles.ringSvg}>
+        <Circle cx={diameter / 2} cy={diameter / 2} r={r} stroke={track} strokeWidth={RING_STROKE} fill="none" />
+        {ratio != null ? (
+          <Circle
+            cx={diameter / 2}
+            cy={diameter / 2}
+            r={r}
+            stroke={color}
+            strokeWidth={RING_STROKE}
+            strokeLinecap="round"
+            fill="none"
+            strokeDasharray={circumference}
+            strokeDashoffset={circumference * (1 - ratio)}
+            transform={`rotate(-90 ${diameter / 2} ${diameter / 2})`}
+          />
+        ) : null}
+      </Svg>
+      {children}
+    </View>
+  );
+}
 
 type CountdownTextStyle = typeof typography.timer | typeof typography.timerCompact;
 
@@ -289,7 +370,7 @@ function PanelButton({
   large?: boolean;
   onPress: () => void;
 }) {
-  const size = large ? touch.timer : touch.min;
+  const dimension = large ? touch.timer : touch.min;
   return (
     <Pressable
       accessibilityRole="button"
@@ -297,9 +378,10 @@ function PanelButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.panelButton,
-        { width: size, height: size, opacity: pressed ? 0.6 : 1 },
+        { width: dimension, height: dimension, opacity: pressed ? opacity.pressed : 1 },
+        large && { backgroundColor: timerPhases.on.track },
       ]}>
-      <Icon size={large ? 36 : 24} strokeWidth={1.75} color={color} />
+      <Icon size={large ? space[8] : size.icon.lg} strokeWidth={size.iconStroke} color={color} />
     </Pressable>
   );
 }
@@ -307,7 +389,10 @@ function PanelButton({
 const styles = StyleSheet.create({
   root: { overflow: 'hidden' },
   focus: { flex: 1 },
-  pausedOverlay: { position: 'absolute', inset: 0, backgroundColor: 'rgba(0, 0, 0, 0.5)' },
+  pausedOverlay: { position: 'absolute', inset: 0, backgroundColor: timerPausedOverlay },
+  glow: { position: 'absolute', inset: 0 },
+  ring: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[5] },
+  ringSvg: { position: 'absolute' },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -333,10 +418,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: space[4],
     borderRadius: radius.full,
-    borderWidth: 1,
   },
   addRest: { position: 'absolute', right: space[4], bottom: space[4] + space[2] },
-  progressTrack: { height: 3 },
-  progressFill: { height: 3, opacity: 0.4 },
+  progressTrack: { height: border.selected * 2 },
+  progressFill: { height: border.selected * 2 },
   upNext: { alignItems: 'center', paddingVertical: space[2] },
 });
