@@ -3,8 +3,8 @@
 
 export const palette = {
   violet: {
-    50: '#F4F0FA', 100: '#E7E1FA', 200: '#CFC2F7', 300: '#B5A3EE', 400: '#A996EA',
-    500: '#8672D1', 600: '#5F4BB0', 700: '#56449E', 800: '#3B2F6B', 900: '#221D30',
+    50: '#F4F0FA', 100: '#E7E1FA', 200: '#C2B3F3', 300: '#A48FE8', 400: '#9D88E4',
+    500: '#735DC4', 600: '#5440A6', 700: '#4B3994', 800: '#3B2F6B', 900: '#221D30',
   },
   rose: { 100: '#FBE3EC', 200: '#FADCE7', 300: '#F5B8D0' },
   ink: {
@@ -33,7 +33,7 @@ export const lightColors = {
   accent: p.violet[500],
   accentText: p.violet[600],
   onAccent: p.ink[950],
-  accentSubtle: 'rgba(134, 114, 209, 0.14)',
+  accentSubtle: 'rgba(115, 93, 196, 0.14)',
   success: '#1F7A52',
   successSubtle: 'rgba(42, 151, 99, 0.14)',
   danger: '#C23B31',
@@ -61,9 +61,9 @@ export const darkColors: ColorTokens = {
   textTertiary: p.night.tertiary,
   textInverse: p.ink[900],
   accent: p.violet[400],
-  accentText: '#BFB0F2',
+  accentText: '#B6A6EE',
   onAccent: p.ink[900],
-  accentSubtle: 'rgba(169, 150, 234, 0.18)',
+  accentSubtle: 'rgba(157, 136, 228, 0.2)',
   success: '#6FD3A0',
   successSubtle: 'rgba(111, 211, 160, 0.14)',
   danger: '#FF8F86',
@@ -99,14 +99,14 @@ export const lightGradients: GradientTokens = {
   glow: ['#ECE7FB', '#FCE6EE'],
   glowText: p.ink[950],
   tintOpacity: 0.7,
-  haloViolet: p.violet[300],
+  haloViolet: '#B5A3EE',
   haloRose: p.rose[300],
   haloOpacity: 0.45,
 };
 
 export const darkGradients: GradientTokens = {
-  accent: ['#C9BDF6', '#9482DB'],
-  accentFill: ['#C9BDF6', p.violet[400]],
+  accent: ['#BDB0F2', '#8876D6'],
+  accentFill: ['#BDB0F2', p.violet[400]],
   glow: ['#352B5C', '#4A2A40'],
   glowText: p.night.text,
   tintOpacity: 0.3,
@@ -136,7 +136,7 @@ const lightTone = (main: string, soft: string, text: string, bright: string): To
 // Muted tones in the neighbourhood of the lavender and rose of the app, so a
 // category stands out by its hue without breaking the palette.
 export const lightCategories: Record<CategoryKey, Tone> = {
-  fingers: lightTone('#8672D1', '#E7E1FA', '#5F4BB0', '#C4B6F2'),
+  fingers: lightTone('#735DC4', '#E7E1FA', '#5440A6', '#B8A8F0'),
   strength: lightTone('#BF6189', '#F9E1EB', '#9C3F69', '#F2B8CF'),
   climbing: lightTone('#5C7FCF', '#E0E8FA', '#3F5FAE', '#B5C6F2'),
   mobility: lightTone('#3F8C99', '#DCEFF1', '#2B6F7B', '#A9D9DF'),
@@ -153,7 +153,7 @@ const darkTone = (main: string, soft: string, text: string): Tone => ({
 });
 
 export const darkCategories: Record<CategoryKey, Tone> = {
-  fingers: darkTone('#B3A4EC', '#33285A', '#C9BDF6'),
+  fingers: darkTone('#A999E8', '#33285A', '#BDB0F2'),
   strength: darkTone('#EBA0BF', '#48283A', '#F2B5CD'),
   climbing: darkTone('#9DB4F0', '#26325A', '#B4C6F5'),
   mobility: darkTone('#8CCAD3', '#1F3B40', '#A5D6DD'),
@@ -179,7 +179,7 @@ export function programTone(tones: Record<CategoryKey, Tone>, stored: string | n
 // room, so they stay deep and saturated whatever the app theme.
 export const timerPhases = {
   prep: { bg: '#2A2440', gradient: ['#3B2F6B', '#16121F'], fg: '#DDD4FB', track: 'rgba(221, 212, 251, 0.18)' },
-  on: { bg: '#5F4BB0', gradient: ['#6B58B8', '#56449E'], fg: '#FFFFFF', track: 'rgba(255, 255, 255, 0.22)' },
+  on: { bg: '#5440A6', gradient: ['#6350B4', '#4B3994'], fg: '#FFFFFF', track: 'rgba(255, 255, 255, 0.22)' },
   off: { bg: '#1C7373', gradient: ['#1C7C7C', '#14595F'], fg: '#FFFFFF', track: 'rgba(255, 255, 255, 0.22)' },
   rest: { bg: '#2B539E', gradient: ['#2E5AA8', '#1F3F80'], fg: '#FFFFFF', track: 'rgba(255, 255, 255, 0.22)' },
   switch: { bg: '#A83C72', gradient: ['#B8457E', '#8F2F60'], fg: '#FFFFFF', track: 'rgba(255, 255, 255, 0.22)' },
