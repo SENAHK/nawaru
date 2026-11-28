@@ -1,0 +1,1 @@
+ALTER TABLE `exercise` ADD `load_on_bodyweight` integer DEFAULT true NOT NULL;

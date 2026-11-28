@@ -6,7 +6,7 @@ import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Stepper } from '@/components/stepper';
 import { editDetails, setLoadForSets, type Session } from '@/features/timer/store';
-import { formatAddedLoad, formatGrip } from '@/lib/format';
+import { formatGrip, loadStepper } from '@/lib/format';
 import { radius, space, touch, useTheme } from '@/theme';
 
 import { GripSheet } from './grip-sheet';
@@ -78,10 +78,7 @@ export function LogParams({ session }: { session: Session }) {
             <Stepper
               label="load"
               value={session.targetLoadKg}
-              min={-100}
-              max={200}
-              format={formatAddedLoad}
-              inputHint="Added load in kg (negative = assisted)"
+              {...loadStepper(session.loadOnBodyweight)}
               onChange={(loadKg) => {
                 // Sets still to do follow the load; done sets keep theirs unless asked.
                 setLoadForSets(loadKg, false);

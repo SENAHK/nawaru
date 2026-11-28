@@ -2,7 +2,7 @@
 
 import type { LoadMode } from '@/db/enums';
 import { addDays, diffDays, isoWeekday } from '@/lib/dates';
-import { formatAddedLoad } from '@/lib/format';
+import { formatLoad } from '@/lib/format';
 
 export type SessionStatus = 'planned' | 'in_progress' | 'done' | 'missed';
 
@@ -56,31 +56,27 @@ export function resolveLoad(
   loadValue: number | null,
   referenceKg: number | null,
   lastKg: number | null,
+  /** Exercise flag: signed labels ("+5 kg") on bodyweight, plain ("70 kg") otherwise. */
+  onBodyweight = true,
 ): ResolvedLoad {
+  const label = (kg: number) => formatLoad(kg, onBodyweight);
+  const none = (): ResolvedLoad =>
+    lastKg == null ? { kg: null, label: '' } : { kg: lastKg, label: `${label(lastKg)} · last` };
   switch (loadMode) {
     case 'absolute':
-      return loadValue == null ? none(lastKg) : { kg: loadValue, label: `${loadValue} kg` };
     case 'added':
-      return loadValue == null ? none(lastKg) : { kg: loadValue, label: formatAddedLoad(loadValue) };
+      return loadValue == null ? none() : { kg: loadValue, label: label(loadValue) };
     case 'assisted':
-      return loadValue == null
-        ? none(lastKg)
-        : { kg: -Math.abs(loadValue), label: formatAddedLoad(-Math.abs(loadValue)) };
+      return loadValue == null ? none() : { kg: -Math.abs(loadValue), label: label(-Math.abs(loadValue)) };
     case 'percent_reference': {
-      if (loadValue == null) return none(lastKg);
+      if (loadValue == null) return none();
       if (referenceKg == null) return { kg: null, label: `${loadValue}% ref · no test yet` };
       const kg = roundToHalf((referenceKg * loadValue) / 100);
-      return { kg, label: `${formatAddedLoad(kg)} (${loadValue}% ref)` };
+      return { kg, label: `${label(kg)} (${loadValue}% ref)` };
     }
     default:
-      return none(lastKg);
+      return none();
   }
-}
-
-function none(lastKg: number | null): ResolvedLoad {
-  return lastKg == null
-    ? { kg: null, label: '' }
-    : { kg: lastKg, label: `${formatAddedLoad(lastKg)} · last` };
 }
 
 /** Weeks to shift by when resuming: whole weeks elapsed since the pause. */

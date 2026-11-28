@@ -156,6 +156,7 @@ export default function ExerciseLogScreen() {
                     targetReps={dosage.reps ?? null}
                     current={row.key === currentKey}
                     showLoad={measures.includes('load')}
+                    loadOnBodyweight={session.loadOnBodyweight}
                     onPickGrade={recordsGrade || freeDuration ? () => pickGrade(row.key) : undefined}
                     onChange={(values) => editRow(row.key, values)}
                   />

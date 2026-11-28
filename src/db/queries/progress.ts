@@ -22,7 +22,10 @@ const { exercise, exerciseLog, reference, setLog, workout } = schema;
 const same = <T>(column: Parameters<typeof eq>[0], value: T | null) =>
   value == null ? isNull(column) : eq(column, value);
 
-/** Successful loaded sets of isometric exercises: the raw material of the max hang chart. */
+/**
+ * Successful loaded sets of isometric hangboard exercises: the raw material of
+ * the max hang chart. Lifts off the floor (finger lifts) are not hangs.
+ */
 function hangSets(athleteId: string) {
   return db
     .select({
@@ -44,6 +47,8 @@ function hangSets(athleteId: string) {
         isNull(exerciseLog.deletedAt),
         isNull(setLog.deletedAt),
         eq(exercise.dosageScheme, 'isometric'),
+        sql`exists (select 1 from exercise_equipment ee join equipment e on e.id = ee.equipment_id
+          where ee.exercise_id = ${exercise.id} and e.slug = 'hangboard')`,
         eq(setLog.result, 'success'),
         isNotNull(setLog.loadKg),
       ),
@@ -116,6 +121,7 @@ export type HistoryEntry = {
   sets: number;
   fails: number;
   bestKg: number | null;
+  loadOnBodyweight: boolean;
   pr: boolean;
 };
 
@@ -126,6 +132,7 @@ export function getExerciseHistory(exerciseId: string): HistoryEntry[] {
     .select({
       log: exerciseLog,
       scheme: exercise.dosageScheme,
+      loadOnBodyweight: exercise.loadOnBodyweight,
       date: workout.performedOn,
       sets: sql<number>`count(${setLog.id})`,
       fails: sql<number>`coalesce(sum(${setLog.result} = 'fail'), 0)`,
@@ -158,6 +165,7 @@ export function getExerciseHistory(exerciseId: string): HistoryEntry[] {
       sets: row.sets,
       fails: row.fails,
       bestKg: row.bestKg,
+      loadOnBodyweight: row.loadOnBodyweight,
       pr: false,
     };
   });

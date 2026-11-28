@@ -42,7 +42,7 @@ import {
 } from '../../src/db/queries/progress';
 import { BackupError, exportBackup, importBackup, validateBackup } from '../../src/db/backup';
 import { updateProfile } from '../../src/db/queries/profile';
-import { seedDatabase } from '../../src/db/seed';
+import { seedDatabase, syncCatalog } from '../../src/db/seed';
 import { addClimbRow, buildPlannedRows, removeClimbRow } from '../../src/features/timer/rows';
 import { addDays, mondayOf, today } from '../../src/lib/dates';
 
@@ -87,9 +87,9 @@ describe('database flow', () => {
     assert.deepEqual(
       session.items.map((item) => [item.name, item.summary, item.loadLabel]),
       [
-        ['Progressive finger warm-up', '10s × 5 · 20 mm · 4F HC', ''],
-        ['Max hangs', '10s × 5 · 20 mm · 4F HC', '85% ref · no test yet'],
-        ['Weighted pull-ups', '5 × 4', ''],
+        ['Progressive finger warm-up', '5 × 10s · 20 mm · 4F HC', ''],
+        ['Max hangs', '5 × 10s · 20 mm · 4F HC', '85% ref · no test yet'],
+        ['Weighted pull-ups', '4 × 5', ''],
       ],
     );
   });
@@ -177,7 +177,7 @@ describe('database flow', () => {
 
     const free = getFreeWorkouts({ from: today(), to: today() });
     assert.equal(free.length, 1);
-    assert.deepEqual(free[0].items.map((item) => item.summary), ['5 × 3', '5 × 3']);
+    assert.deepEqual(free[0].items.map((item) => item.summary), ['3 × 5', '3 × 5']);
   });
 
   it('logs climbs with grades on a free duration exercise', () => {
@@ -301,7 +301,7 @@ describe('enrollments', () => {
 describe('library', () => {
   it('lists the seeded exercises with muscles and equipment', () => {
     const library = getLibrary();
-    assert.equal(library.length, 25);
+    assert.equal(library.length, 39);
     const hangs = library.find((item) => item.name === 'Max hangs')!;
     assert.ok(hangs.equipment.some((gear) => gear.name === 'Hangboard'));
     assert.ok(hangs.muscles.some((muscle) => muscle.role === 'primary'));
@@ -359,7 +359,7 @@ describe('settings and backup', () => {
     const counts = Object.fromEntries(
       Object.entries(backup.tables as Record<string, unknown[]>).map(([name, rows]) => [name, rows.length]),
     );
-    assert.ok(counts.exercise === 25 && counts.set_log > 0);
+    assert.ok(counts.exercise === 39 && counts.set_log > 0);
 
     // Changes after the export are rolled back by the import.
     updateProfile({ displayName: 'Changed' });
@@ -381,7 +381,7 @@ describe('settings and backup', () => {
       () => importBackup({ app: 'nawaru', format: 1, schemaVersion: 1, tables: { exercise: [{ bogus: 1 }] } }),
       /Unknown column/,
     );
-    assert.equal(getLibrary().length, 25);
+    assert.equal(getLibrary().length, 39);
   });
 
   it('rolls back an import that breaks a foreign key', () => {
@@ -390,5 +390,28 @@ describe('settings and backup', () => {
     broken.tables.set_log = [{ ...broken.tables.set_log[0], exercise_log_id: 'missing' }];
     assert.throws(() => importBackup(broken));
     assert.deepEqual(JSON.parse(JSON.stringify(exportBackup(new Date(backup.exportedAt)))), backup);
+  });
+
+  it('syncs the library of an older database: adds missing exercises, updates changed ones', () => {
+    const slug = (value: string) => eq(schema.exercise.slug, value);
+    const [curl] = db.select().from(schema.exercise).where(slug('hammer-curl')).all();
+    db.delete(schema.exerciseMuscle).where(eq(schema.exerciseMuscle.exerciseId, curl.id)).run();
+    db.delete(schema.exerciseEquipment).where(eq(schema.exerciseEquipment.exerciseId, curl.id)).run();
+    db.delete(schema.exerciseMeasure).where(eq(schema.exerciseMeasure.exerciseId, curl.id)).run();
+    db.delete(schema.exercise).where(eq(schema.exercise.id, curl.id)).run();
+    db.update(schema.exercise).set({ name: 'Finger lifts', dosageScheme: 'reps', loadOnBodyweight: true }).where(slug('finger-lifts')).run();
+
+    syncCatalog(db);
+    syncCatalog(db);
+
+    const [added] = db.select().from(schema.exercise).where(slug('hammer-curl')).all();
+    assert.equal(added.name, 'Kettlebell hammer curl');
+    assert.equal(db.select().from(schema.exerciseMuscle).where(eq(schema.exerciseMuscle.exerciseId, added.id)).all().length, 3);
+    const [lifts] = db.select().from(schema.exercise).where(slug('finger-lifts')).all();
+    assert.deepEqual([lifts.name, lifts.dosageScheme], ['Finger lifts (no hang)', 'isometric']);
+    assert.equal(lifts.loadOnBodyweight, false);
+    const [hangs] = db.select().from(schema.exercise).where(slug('max-hang')).all();
+    assert.equal(hangs.loadOnBodyweight, true);
+    assert.equal(getLibrary().length, 39);
   });
 });

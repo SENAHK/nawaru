@@ -79,7 +79,7 @@ En V1, la bibliothèque est fournie par l'app (seedée en base) et ni l'athlète
 | Créneaux | N créneaux de durée fixe, une tentative par créneau | Un décompte par créneau, bip au changement | Volume boulder : 3 min × 20 |
 | Durée libre | Une durée totale, résultats saisis librement | Chrono ou compte à rebours | Max effort climbing : 60 min |
 
-La notation compacte s'écrit du plus petit au plus grand : `7s × 5 reps × 6 sets`.
+La notation compacte commence par les sets : `6 sets × 5 reps × 7s`, affichée `6 × 5 × 7s:3s`.
 
 ### Mesures
 

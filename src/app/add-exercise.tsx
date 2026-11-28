@@ -16,7 +16,7 @@ import {
   type DosageValues,
 } from '@/db/queries/log';
 import { LibraryList } from '@/features/library/library-list';
-import { formatAddedLoad, formatDuration } from '@/lib/format';
+import { formatDuration, loadStepper } from '@/lib/format';
 import { schemeLabels } from '@/lib/labels';
 import { space, useTheme } from '@/theme';
 
@@ -154,10 +154,7 @@ export default function AddExerciseScreen() {
               <Stepper
                 label="load"
                 value={draft.targetLoadKg}
-                min={-100}
-                max={200}
-                format={formatAddedLoad}
-                inputHint="Added load in kg (negative = assisted)"
+                {...loadStepper(draft.loadOnBodyweight)}
                 onChange={(targetLoadKg) => setDraft({ ...draft, targetLoadKg })}
               />
             </View>

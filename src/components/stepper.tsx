@@ -20,6 +20,8 @@ type StepperProps = {
   muted?: boolean;
   /** Unit typed in the keyboard entry, e.g. "kg", "seconds or m:ss". */
   inputHint?: string;
+  /** Narrower − and + buttons (full height kept), for steppers side by side in a set row. */
+  compact?: boolean;
 };
 
 const REPEAT_DELAY_MS = 350;
@@ -48,6 +50,7 @@ export function Stepper({
   format = String,
   muted,
   inputHint,
+  compact,
 }: StepperProps) {
   const { colors } = useTheme();
   const clamp = (next: number) => Math.min(max, Math.max(min, next));
@@ -106,7 +109,7 @@ export function Stepper({
         onLongPress={() => startRepeat(-1)}
         delayLongPress={REPEAT_DELAY_MS}
         onPressOut={stopRepeat}
-        style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
+        style={({ pressed }) => [styles.button, compact && styles.compact, pressed && styles.pressed]}>
         <Minus size={20} strokeWidth={1.75} color={colors.textSecondary} />
       </Pressable>
       <Pressable
@@ -121,6 +124,7 @@ export function Stepper({
           variant="bodyStrong"
           numberOfLines={1}
           adjustsFontSizeToFit
+          minimumFontScale={0.7}
           color={value == null ? 'textTertiary' : muted ? 'textSecondary' : 'textPrimary'}
           style={styles.value}>
           {value == null ? '–' : format(value)}
@@ -133,7 +137,7 @@ export function Stepper({
         onLongPress={() => startRepeat(1)}
         delayLongPress={REPEAT_DELAY_MS}
         onPressOut={stopRepeat}
-        style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
+        style={({ pressed }) => [styles.button, compact && styles.compact, pressed && styles.pressed]}>
         <Plus size={20} strokeWidth={1.75} color={colors.textSecondary} />
       </Pressable>
     </View>
@@ -149,7 +153,10 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
   },
   button: { width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center' },
+  compact: { width: 36 },
   pressed: { opacity: 0.5 },
   valueBox: { flex: 1, alignSelf: 'stretch', justifyContent: 'center' },
-  value: { textAlign: 'center', fontVariant: ['tabular-nums'] },
+  // No fixed line height: when iOS shrinks the text to fit, a fixed one pushes
+  // it below the centre of the box.
+  value: { textAlign: 'center', fontVariant: ['tabular-nums'], lineHeight: undefined },
 });

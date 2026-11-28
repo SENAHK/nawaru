@@ -4,6 +4,7 @@
 import { sql } from 'drizzle-orm';
 
 import { db } from './client';
+import { syncCatalog } from './seed';
 
 export const BACKUP_FORMAT = 1;
 const APP = 'nawaru';
@@ -87,7 +88,7 @@ export function validateBackup(data: unknown): { backup: Backup; rows: number } 
 /**
  * Replaces every table with the backup's rows, in one transaction: on any
  * error nothing changes. Foreign keys are checked at commit, so the insert
- * order does not matter.
+ * order does not matter. The exercise library is then synced with the code.
  */
 export function importBackup(data: unknown): void {
   const { backup } = validateBackup(data);
@@ -111,4 +112,6 @@ export function importBackup(data: unknown): void {
       }
     }
   });
+  // A backup from an older version may lack library changes made since.
+  syncCatalog(db);
 }

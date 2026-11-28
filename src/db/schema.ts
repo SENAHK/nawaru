@@ -87,6 +87,8 @@ export const exercise = sqliteTable(
     defaultEffortScale: text('default_effort_scale', { enum: effortScales }).notNull(),
     unilateralAllowed: bool('unilateral_allowed').notNull().default(false),
     isTestable: bool('is_testable').notNull().default(false),
+    /** Load adds to (or takes from) bodyweight: shown signed, "+5 kg" or "BW". False: external load, "70 kg". */
+    loadOnBodyweight: bool('load_on_bodyweight').notNull().default(true),
   },
   (t) => [
     oneOf('exercise_category_check', t.category, categories),

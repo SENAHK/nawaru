@@ -159,7 +159,7 @@ function plannedItems(athleteId: string, plannedSessionIds: string[]): Map<strin
       name: target.name,
       category: target.category,
       summary: fullDosageSummary(dosageOf(target.dosageScheme, rx), rx),
-      loadLabel: resolveLoad(rx.loadMode, rx.loadValue, referenceKg, lastKg).label,
+      loadLabel: resolveLoad(rx.loadMode, rx.loadValue, referenceKg, lastKg, target.loadOnBodyweight).label,
       note: rx.notes,
       isTest: rx.isTest,
       state: 'todo',
@@ -196,7 +196,13 @@ function workoutItems(workoutIds: string[]): Map<string, SessionItem[]> {
   for (const row of rows) {
     const { log } = row;
     const percent = row.loadMode === 'percent_reference' && row.loadValue != null;
-    const load = resolveLoad(log.targetLoadKg == null ? 'none' : 'added', log.targetLoadKg, null, null);
+    const load = resolveLoad(
+      log.targetLoadKg == null ? 'none' : 'added',
+      log.targetLoadKg,
+      null,
+      null,
+      row.exercise.loadOnBodyweight,
+    );
     const item: SessionItem = {
       key: log.id,
       exerciseLogId: log.id,

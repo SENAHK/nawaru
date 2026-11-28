@@ -74,6 +74,7 @@ export function buildSeed(): SeedRows {
       defaultEffortScale: seed.effort,
       unilateralAllowed: seed.unilateral ?? false,
       isTestable: seed.testable ?? false,
+      loadOnBodyweight: !seed.externalLoad,
     });
     for (const slug of seed.primary) {
       rows.exerciseMuscle.push({

@@ -32,7 +32,7 @@ import {
   weeklyConsistency,
 } from '@/features/progress/stats';
 import { today } from '@/lib/dates';
-import { formatAddedLoad, formatShortDate } from '@/lib/format';
+import { formatAddedLoad, formatLoad, formatShortDate } from '@/lib/format';
 import { radius, space, touch, useTheme } from '@/theme';
 
 type Unit = 'kg' | 'bw';
@@ -210,7 +210,7 @@ function ExerciseHistory({ requestedId }: { requestedId: string | null }) {
             <View style={styles.entryRight}>
               {entry.pr ? <Badge variant="pr" label="PR" /> : null}
               {entry.bestKg != null ? (
-                <AppText variant="bodyStrong">{formatAddedLoad(entry.bestKg)}</AppText>
+                <AppText variant="bodyStrong">{formatLoad(entry.bestKg, entry.loadOnBodyweight)}</AppText>
               ) : null}
             </View>
           }
