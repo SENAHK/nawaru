@@ -151,8 +151,9 @@ export function SessionView({ session }: { session: SessionSummary | null }) {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.content, { paddingTop: space[4] + headerPadding }]}>
+        contentContainerStyle={{ paddingTop: headerPadding }}>
         <ScreenHalo />
+        <View style={styles.content}>
         <View style={styles.heading}>
           <View style={styles.row}>
             <SessionOrigin session={session} />
@@ -232,6 +233,7 @@ export function SessionView({ session }: { session: SessionSummary | null }) {
         ) : null}
 
         <Button title="Add exercise" variant="secondary" icon={Plus} onPress={addExercise} />
+        </View>
       </ScrollView>
 
       {status === 'done' ? null : (
