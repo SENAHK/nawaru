@@ -7,7 +7,7 @@ import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
 import { categoryIcons } from '@/components/category-icon';
 import { ListItem } from '@/components/list-item';
-import { ScreenHalo, useManualHeaderPadding } from '@/components/screen';
+import { ScreenHalo, useManualHeaderPadding, useTopScrollOffset } from '@/components/screen';
 import { SegmentedControl } from '@/components/segmented-control';
 import { TextField } from '@/components/text-field';
 import { getLibrary, toggleFavorite } from '@/db/queries/library';
@@ -52,7 +52,15 @@ export function LibraryList({ onPress, bottomInset = 0, withHalo = false }: Libr
 
   // A new search, filter or grouping shows the list from the top, or the
   // first matches would be hidden above the scroll position.
-  const scrollToTop = () => listRef.current?.getScrollResponder()?.scrollTo({ y: 0, animated: false });
+  // Under the native header the top of the list is not at zero; and a list
+  // already at the top is left alone.
+  const screenTop = useTopScrollOffset();
+  const top = withHalo ? screenTop : 0;
+  const scrollY = useRef(top);
+  const scrollToTop = () => {
+    if (scrollY.current <= top) return;
+    listRef.current?.getScrollResponder()?.scrollTo({ y: top, animated: false });
+  };
   const search = (text: string) => {
     setQuery(text);
     scrollToTop();
@@ -73,7 +81,7 @@ export function LibraryList({ onPress, bottomInset = 0, withHalo = false }: Libr
   // screen and slides under the native header.
   const controls = (
     <>
-      {withHalo ? <ScreenHalo /> : null}
+      {withHalo ? <ScreenHalo bleed={space[4]} /> : null}
       <View style={styles.controls}>
         <View style={styles.searchRow}>
           <View style={styles.search}>
@@ -136,6 +144,10 @@ export function LibraryList({ onPress, bottomInset = 0, withHalo = false }: Libr
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
         stickySectionHeadersEnabled={false}
+        scrollEventThrottle={32}
+        onScroll={(event) => {
+          scrollY.current = event.nativeEvent.contentOffset.y;
+        }}
         ListHeaderComponent={controls}
         contentContainerStyle={[
           styles.content,

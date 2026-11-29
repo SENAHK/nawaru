@@ -14,7 +14,14 @@ const HEIGHT = 460;
  * under the transparent header, and a mirrored copy above it keeps the glow
  * continuous when the list is pulled down.
  */
-export function Halo({ offset = 0, mirrored = false }: { offset?: number; mirrored?: boolean }) {
+type HaloProps = {
+  offset?: number;
+  mirrored?: boolean;
+  /** Horizontal padding of the parent to reach across, back to the screen edges. */
+  bleed?: number;
+};
+
+export function Halo({ offset = 0, mirrored = false, bleed = 0 }: HaloProps) {
   const { gradients } = useTheme();
   // Gradient ids are global on web.
   const id = useId();
@@ -42,11 +49,13 @@ export function Halo({ offset = 0, mirrored = false }: { offset?: number; mirror
   return (
     <>
       {mirrored ? (
-        <View pointerEvents="none" style={[styles.root, styles.mirror, { top: -offset - HEIGHT }]}>
+        <View
+          pointerEvents="none"
+          style={[styles.root, styles.mirror, { top: -offset - HEIGHT, left: -bleed, right: -bleed }]}>
           {glow}
         </View>
       ) : null}
-      <View pointerEvents="none" style={[styles.root, { top: -offset }]}>
+      <View pointerEvents="none" style={[styles.root, { top: -offset, left: -bleed, right: -bleed }]}>
         {glow}
       </View>
     </>

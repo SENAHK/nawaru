@@ -13,8 +13,10 @@ const HAS_SCROLL_EDGE_EFFECT = Platform.OS === 'ios' && parseInt(String(Platform
  * `Screen`.
  */
 export function useStackHeaderOptions() {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   return {
+    // Clock and battery follow the app theme, not the system one.
+    statusBarStyle: scheme === 'dark' ? 'light' : 'dark',
     headerTransparent: true,
     headerShadowVisible: false,
     headerBackButtonDisplayMode: 'minimal',

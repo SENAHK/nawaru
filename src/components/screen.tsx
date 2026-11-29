@@ -36,10 +36,23 @@ export function useManualHeaderPadding(): number {
   return AUTO_INSET ? 0 : inset;
 }
 
-/** The halo, placed as the first element of a screen's scroll content. */
-export function ScreenHalo() {
+/**
+ * The halo, placed as the first element of a screen's scroll content.
+ * `bleed` is the horizontal padding of that content, when it has one.
+ */
+export function ScreenHalo({ bleed = 0 }: { bleed?: number }) {
   const inset = useHeaderInset();
-  return <Halo offset={AUTO_INSET ? inset : 0} mirrored />;
+  const manualPadding = useManualHeaderPadding();
+  return <Halo offset={AUTO_INSET ? inset : manualPadding} mirrored bleed={bleed} />;
+}
+
+/**
+ * Scroll offset of the top of a list under the native header: iOS rests at
+ * minus the header height, not at zero.
+ */
+export function useTopScrollOffset(): number {
+  const inset = useHeaderInset();
+  return AUTO_INSET ? -inset : 0;
 }
 
 /**
