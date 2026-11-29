@@ -84,7 +84,7 @@ export default function SettingsScreen() {
   };
 
   return (
-    <Screen back scroll title="Settings" style={styles.content}>
+    <Screen scroll title="Settings" style={styles.content}>
       <Section title="Profile">
         <Row label="Name">
           <View style={styles.inline}>

@@ -65,7 +65,7 @@ export default function ExerciseDetailScreen() {
   if (!updatedAt) return null;
   if (!exercise) {
     return (
-      <Screen back>
+      <Screen>
         <EmptyState illustration="hold" title="Exercise not found" />
       </Screen>
     );
@@ -81,7 +81,6 @@ export default function ExerciseDetailScreen() {
 
   return (
     <Screen
-      back
       scroll
       headerRight={
         <Pressable
@@ -91,16 +90,12 @@ export default function ExerciseDetailScreen() {
             haptic.selection();
             toggleFavorite(exercise.id);
           }}
-          style={({ pressed }) => [
-            styles.star,
-            { backgroundColor: colors.cardTranslucent },
-            pressed && styles.pressed,
-          ]}>
+          style={({ pressed }) => [styles.star, pressed && styles.pressed]}>
           <Star
             size={size.icon.lg}
             strokeWidth={size.iconStroke}
             color={favorite ? colors.accent : colors.textPrimary}
-            fill={favorite ? colors.accent : colors.cardTranslucent}
+            fill={favorite ? colors.accent : 'none'}
           />
         </Pressable>
       }

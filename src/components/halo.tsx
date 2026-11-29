@@ -8,37 +8,52 @@ const HEIGHT = 460;
 
 /**
  * The "light source" of a screen: a soft violet and rose glow behind its top,
- * fading into the background. Fixed: the content scrolls over it.
+ * fading into the background.
+ *
+ * Inside a scroll view it sits at the top of the content: `offset` lifts it
+ * under the transparent header, and a mirrored copy above it keeps the glow
+ * continuous when the list is pulled down.
  */
-export function Halo() {
+export function Halo({ offset = 0, mirrored = false }: { offset?: number; mirrored?: boolean }) {
   const { gradients } = useTheme();
   // Gradient ids are global on web.
   const id = useId();
   const { haloViolet: violet, haloRose: rose, haloOpacity: strength } = gradients;
+  const glow = (
+    <Svg width="100%" height={HEIGHT} preserveAspectRatio="none" viewBox="0 0 100 100">
+      <Defs>
+        <RadialGradient id={`${id}v`} cx="26" cy="14" r="60" gradientUnits="userSpaceOnUse">
+          <Stop offset="0" stopColor={violet} stopOpacity={strength} />
+          <Stop offset="0.35" stopColor={violet} stopOpacity={strength * 0.6} />
+          <Stop offset="0.7" stopColor={violet} stopOpacity={strength * 0.16} />
+          <Stop offset="1" stopColor={violet} stopOpacity={0} />
+        </RadialGradient>
+        <RadialGradient id={`${id}r`} cx="86" cy="34" r="50" gradientUnits="userSpaceOnUse">
+          <Stop offset="0" stopColor={rose} stopOpacity={strength * 0.85} />
+          <Stop offset="0.4" stopColor={rose} stopOpacity={strength * 0.45} />
+          <Stop offset="0.75" stopColor={rose} stopOpacity={strength * 0.1} />
+          <Stop offset="1" stopColor={rose} stopOpacity={0} />
+        </RadialGradient>
+      </Defs>
+      <Rect width="100" height="100" fill={`url(#${id}v)`} />
+      <Rect width="100" height="100" fill={`url(#${id}r)`} />
+    </Svg>
+  );
   return (
-    <View pointerEvents="none" style={styles.root}>
-      <Svg width="100%" height={HEIGHT} preserveAspectRatio="none" viewBox="0 0 100 100">
-        <Defs>
-          <RadialGradient id={`${id}v`} cx="26" cy="14" r="60" gradientUnits="userSpaceOnUse">
-            <Stop offset="0" stopColor={violet} stopOpacity={strength} />
-            <Stop offset="0.35" stopColor={violet} stopOpacity={strength * 0.6} />
-            <Stop offset="0.7" stopColor={violet} stopOpacity={strength * 0.16} />
-            <Stop offset="1" stopColor={violet} stopOpacity={0} />
-          </RadialGradient>
-          <RadialGradient id={`${id}r`} cx="86" cy="34" r="50" gradientUnits="userSpaceOnUse">
-            <Stop offset="0" stopColor={rose} stopOpacity={strength * 0.85} />
-            <Stop offset="0.4" stopColor={rose} stopOpacity={strength * 0.45} />
-            <Stop offset="0.75" stopColor={rose} stopOpacity={strength * 0.1} />
-            <Stop offset="1" stopColor={rose} stopOpacity={0} />
-          </RadialGradient>
-        </Defs>
-        <Rect width="100" height="100" fill={`url(#${id}v)`} />
-        <Rect width="100" height="100" fill={`url(#${id}r)`} />
-      </Svg>
-    </View>
+    <>
+      {mirrored ? (
+        <View pointerEvents="none" style={[styles.root, styles.mirror, { top: -offset - HEIGHT }]}>
+          {glow}
+        </View>
+      ) : null}
+      <View pointerEvents="none" style={[styles.root, { top: -offset }]}>
+        {glow}
+      </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { position: 'absolute', top: 0, left: 0, right: 0, height: HEIGHT },
+  root: { position: 'absolute', left: 0, right: 0, height: HEIGHT },
+  mirror: { transform: [{ scaleY: -1 }] },
 });

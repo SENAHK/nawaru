@@ -9,9 +9,12 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider, usePathname } from 'expo
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { StyleSheet, View } from 'react-native';
 
+import { CelebrationHost } from '@/components/celebration';
 import { EmptyState } from '@/components/empty-state';
-import { Screen } from '@/components/screen';
+import { useStackHeaderOptions } from '@/components/stack-header';
+import { ThemeFade } from '@/components/theme-fade';
 import { ToastHost } from '@/components/toast';
 import { db } from '@/db/client';
 import { DatabaseGate } from '@/db/provider';
@@ -21,7 +24,7 @@ import { restoreSession } from '@/features/timer/store';
 import { startSync, useSyncStatus } from '@/sync/controller';
 import { readSyncState } from '@/sync/engine';
 import { setHapticsEnabled } from '@/lib/haptics';
-import { AppThemeProvider, DEFAULT_THEME, typography, useTheme } from '@/theme';
+import { AppThemeProvider, DEFAULT_THEME, useTheme } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -52,10 +55,11 @@ function useHideSplash() {
 
 function DatabaseError({ error }: { error: Error }) {
   useHideSplash();
+  const { colors } = useTheme();
   return (
-    <Screen>
+    <View style={[styles.error, { backgroundColor: colors.bg }]}>
       <EmptyState title="Could not open your data" text={error.message} />
-    </Screen>
+    </View>
   );
 }
 
@@ -69,6 +73,7 @@ function RootNavigator() {
   const pathname = usePathname();
   useEffect(() => refreshDbQueries(), [pathname]);
   const { colors, scheme, setPreference } = useTheme();
+  const headerOptions = useStackHeaderOptions();
   // With a backend, sign-in comes first and lasts until this device holds the
   // signed-in account's data (docs/sync.md §3). Then, until the athlete
   // profile exists, onboarding is the only reachable screen.
@@ -101,14 +106,7 @@ function RootNavigator() {
   return (
     <ThemeProvider value={navigationTheme}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <Stack
-        screenOptions={{
-          headerShadowVisible: false,
-          headerBackButtonDisplayMode: 'minimal',
-          headerTintColor: colors.accentText,
-          headerTitleStyle: { fontFamily: typography.title3.fontFamily, color: colors.textPrimary },
-          contentStyle: { backgroundColor: colors.bg },
-        }}>
+      <Stack screenOptions={headerOptions}>
         <Stack.Protected guard={needsAccount}>
           <Stack.Screen name="sign-in" options={{ headerShown: false }} />
         </Stack.Protected>
@@ -117,23 +115,28 @@ function RootNavigator() {
         </Stack.Protected>
         <Stack.Protected guard={!needsAccount && onboarded}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          {/* Pushed screens draw their own header (round back button) over the halo. */}
-          <Stack.Screen name="session/[scheduledSessionId]" options={{ title: 'Session', headerShown: false }} />
-          <Stack.Screen name="workout/[workoutId]" options={{ title: 'Free session', headerShown: false }} />
+          <Stack.Screen name="session/[scheduledSessionId]" options={{ title: 'Session' }} />
+          <Stack.Screen name="workout/[workoutId]" options={{ title: 'Free session' }} />
           <Stack.Screen
             name="log/[exerciseLogId]"
             options={{ presentation: 'fullScreenModal', headerShown: false }}
           />
-          <Stack.Screen name="program/[programId]/index" options={{ title: 'Program', headerShown: false }} />
-          <Stack.Screen name="program/[programId]/edit" options={{ title: 'Edit program', headerShown: false }} />
-          <Stack.Screen name="program/[programId]/grid" options={{ title: 'Grid view', headerShown: false }} />
-          <Stack.Screen name="exercise/[exerciseId]" options={{ title: 'Exercise', headerShown: false }} />
+          <Stack.Screen name="program/[programId]/index" options={{ title: 'Program' }} />
+          <Stack.Screen name="program/[programId]/edit" options={{ title: 'Edit program' }} />
+          <Stack.Screen name="program/[programId]/grid" options={{ title: 'Grid view' }} />
+          <Stack.Screen name="exercise/[exerciseId]" options={{ title: 'Exercise' }} />
           {/* The sheet draws its own header: the native one overlaps the content in a page sheet. */}
           <Stack.Screen name="add-exercise" options={{ presentation: 'modal', headerShown: false }} />
-          <Stack.Screen name="settings" options={{ title: 'Settings', headerShown: false }} />
+          <Stack.Screen name="settings" options={{ title: 'Settings' }} />
         </Stack.Protected>
       </Stack>
+      <ThemeFade />
+      <CelebrationHost />
       <ToastHost />
     </ThemeProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  error: { flex: 1 },
+});

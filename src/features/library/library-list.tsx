@@ -7,6 +7,7 @@ import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
 import { categoryIcons } from '@/components/category-icon';
 import { ListItem } from '@/components/list-item';
+import { ScreenHalo, useManualHeaderPadding } from '@/components/screen';
 import { SegmentedControl } from '@/components/segmented-control';
 import { TextField } from '@/components/text-field';
 import { getLibrary, toggleFavorite } from '@/db/queries/library';
@@ -33,11 +34,14 @@ type LibraryListProps = {
   onPress: (exercise: LibraryExercise) => void;
   /** Bottom padding for the list (tab bar, home indicator). */
   bottomInset?: number;
+  /** True when the list is a whole screen under the native header. */
+  withHalo?: boolean;
 };
 
 // S11 list: search, filters, grouping, favourites. Shared by the Library tab
 // and the exercise picker.
-export function LibraryList({ onPress, bottomInset = 0 }: LibraryListProps) {
+export function LibraryList({ onPress, bottomInset = 0, withHalo = false }: LibraryListProps) {
+  const headerPadding = useManualHeaderPadding();
   const { colors, categories } = useTheme();
   const exercises = useDbQuery(getLibrary, 'library');
   const [query, setQuery] = useState('');
@@ -65,8 +69,11 @@ export function LibraryList({ onPress, bottomInset = 0 }: LibraryListProps) {
   const sections = groupExercises(filterExercises(exercises, query, filters), grouping);
   const count = activeFilterCount(filters);
 
-  return (
-    <View style={styles.root}>
+  // The controls scroll with the list, so the list is the first view of the
+  // screen and slides under the native header.
+  const controls = (
+    <>
+      {withHalo ? <ScreenHalo /> : null}
       <View style={styles.controls}>
         <View style={styles.searchRow}>
           <View style={styles.search}>
@@ -115,7 +122,11 @@ export function LibraryList({ onPress, bottomInset = 0 }: LibraryListProps) {
           onChange={regroup}
         />
       </View>
+    </>
+  );
 
+  return (
+    <View collapsable={false} style={styles.root}>
       <SectionList
         ref={listRef}
         sections={sections}
@@ -125,7 +136,12 @@ export function LibraryList({ onPress, bottomInset = 0 }: LibraryListProps) {
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
         stickySectionHeadersEnabled={false}
-        contentContainerStyle={[styles.content, { paddingBottom: bottomInset + space[4] }]}
+        ListHeaderComponent={controls}
+        contentContainerStyle={[
+          styles.content,
+          withHalo && { paddingTop: headerPadding + space[2], paddingHorizontal: space[4] },
+          { paddingBottom: bottomInset + space[4] },
+        ]}
         renderSectionHeader={({ section }) => (
           <AppText variant="title3" accessibilityRole="header" style={styles.sectionHeader}>
             {section.title}

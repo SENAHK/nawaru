@@ -216,7 +216,9 @@ export const size = {
   icon: { sm: 16, md: 20, lg: 24 },
   iconStroke: 1.75,
   dot: 8,
-  avatar: 40,
+  avatar: 36,
+  /** Height of the native navigation bar, under the status bar. */
+  navBar: 44,
   iconCircle: 44,
   ring: 36,
   ringStroke: 3,
