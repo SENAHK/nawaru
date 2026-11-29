@@ -7,7 +7,7 @@ import { Button } from '@/components/button';
 import { Stepper } from '@/components/stepper';
 import { editDetails, setLoadForSets, type Session } from '@/features/timer/store';
 import { formatGrip, loadStepper } from '@/lib/format';
-import { border, opacity, size, radius, space, touch, useTheme } from '@/theme';
+import { opacity, size, radius, space, touch, useTheme } from '@/theme';
 
 import { GripSheet } from './grip-sheet';
 
@@ -32,7 +32,7 @@ export function LogParams({ session }: { session: Session }) {
   const someDone = session.rows.some((row) => row.done);
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.card, borderColor: colors.border }]}>
+    <View style={[styles.root, { backgroundColor: colors.card }]}>
       {showGrip ? (
         <Pressable
           accessibilityRole="button"
@@ -113,9 +113,8 @@ const styles = StyleSheet.create({
   root: {
     paddingHorizontal: space[3],
     paddingVertical: space[1],
-    borderRadius: radius.lg,
+    borderRadius: radius.md,
     borderCurve: 'continuous',
-    borderWidth: border.hairline,
   },
   line: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: touch.workout },
   name: { width: space[16] },

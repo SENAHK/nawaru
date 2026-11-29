@@ -51,8 +51,7 @@ export function SetRow({
     <View
       style={[
         styles.root,
-        { backgroundColor: colors.card, borderColor: current ? colors.accent : colors.border },
-        current && styles.current,
+        { backgroundColor: colors.card, borderColor: current ? colors.accent : colors.card },
       ]}>
       <View
         style={[
@@ -136,7 +135,8 @@ export function SetRow({
           }}
           style={[
             styles.result,
-            { backgroundColor: failed ? colors.dangerSubtle : muted ? colors.track : colors.successSubtle },
+            // Only a failed set gets a tinted block; success stays a plain check.
+            failed && { backgroundColor: colors.dangerSubtle },
           ]}>
           {failed ? (
             <X size={size.icon.lg} strokeWidth={size.iconStroke} color={colors.danger} />
@@ -160,11 +160,10 @@ const styles = StyleSheet.create({
     gap: space[2],
     minHeight: touch.workout + space[2],
     padding: space[2],
-    borderRadius: radius.lg,
+    borderRadius: radius.md,
     borderCurve: 'continuous',
-    borderWidth: border.hairline,
+    borderWidth: border.selected,
   },
-  current: { borderWidth: border.selected },
   number: {
     width: space[8],
     height: space[8],
@@ -179,14 +178,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[3],
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.full,
+    borderRadius: radius.md,
+    borderCurve: 'continuous',
   },
   result: {
-    width: touch.min,
+    width: touch.min - space[2],
     height: touch.min,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.full,
+    borderRadius: radius.md,
+    borderCurve: 'continuous',
   },
   pressed: { opacity: opacity.pressed },
 });

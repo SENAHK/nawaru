@@ -103,7 +103,8 @@ export function Stepper({
     );
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.card }]}>
+    // One quiet block: the − and + have no background of their own.
+    <View style={[styles.root, { backgroundColor: colors.track }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Decrease ${label}`}
@@ -113,11 +114,10 @@ export function Stepper({
         onPressOut={stopRepeat}
         style={({ pressed }) => [
           styles.button,
-          { backgroundColor: colors.track },
           compact && styles.compact,
           pressed && styles.pressed,
         ]}>
-        <Minus size={size.icon.md} strokeWidth={size.iconStroke} color={colors.textPrimary} />
+        <Minus size={size.icon.md} strokeWidth={size.iconStroke} color={colors.textSecondary} />
       </Pressable>
       <Pressable
         accessibilityRole="adjustable"
@@ -146,11 +146,10 @@ export function Stepper({
         onPressOut={stopRepeat}
         style={({ pressed }) => [
           styles.button,
-          { backgroundColor: colors.track },
           compact && styles.compact,
           pressed && styles.pressed,
         ]}>
-        <Plus size={size.icon.md} strokeWidth={size.iconStroke} color={colors.textPrimary} />
+        <Plus size={size.icon.md} strokeWidth={size.iconStroke} color={colors.textSecondary} />
       </Pressable>
     </View>
   );
@@ -161,15 +160,10 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: radius.full,
+    borderRadius: radius.md,
+    borderCurve: 'continuous',
   },
-  button: {
-    width: touch.min,
-    height: touch.min,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.full,
-  },
+  button: { width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center' },
   compact: { width: COMPACT_WIDTH },
   pressed: { opacity: opacity.pressed },
   valueBox: { flex: 1, alignSelf: 'stretch', justifyContent: 'center' },
