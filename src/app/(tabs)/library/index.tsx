@@ -6,8 +6,9 @@ import { LibraryList } from '@/features/library/library-list';
 // S11 Library (docs/screens.md).
 export default function LibraryScreen() {
   return (
-    <Screen title="Library">
+    <Screen title="Library" ownScroll>
       <LibraryList
+        withHalo
         onPress={(exercise) =>
           router.push({ pathname: '/exercise/[exerciseId]', params: { exerciseId: exercise.id } })
         }

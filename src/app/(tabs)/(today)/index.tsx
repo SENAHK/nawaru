@@ -70,7 +70,7 @@ export default function TodayScreen() {
       scroll
       headerLeft={<Avatar name={athleteName} />}
       headerRight={
-        <IconButton icon={Settings} label="Settings" onPress={() => router.push('/settings')} />
+        <IconButton icon={Settings} label="Settings" variant="plain" onPress={() => router.push('/settings')} />
       }
       style={styles.screen}
     >

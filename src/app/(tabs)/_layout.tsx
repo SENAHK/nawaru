@@ -21,7 +21,7 @@ export default function TabsLayout() {
         </NativeTabs.BottomAccessory>
       ) : null}
 
-      <NativeTabs.Trigger name="index">
+      <NativeTabs.Trigger name="(today)">
         <NativeTabs.Trigger.Icon sf={{ default: 'sun.max', selected: 'sun.max.fill' }} />
         <NativeTabs.Trigger.Label>Today</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>

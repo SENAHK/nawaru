@@ -56,8 +56,8 @@ export default function CalendarScreen() {
     <Screen
       scroll
       title={mode === 'week' ? formatWeekRange(from, to) : formatMonth(month)}
-      headerLeft={<IconButton icon={ChevronLeft} label={`Previous ${mode}`} onPress={() => move(-1)} />}
-      headerRight={<IconButton icon={ChevronRight} label={`Next ${mode}`} onPress={() => move(1)} />}
+      headerLeft={<IconButton icon={ChevronLeft} label={`Previous ${mode}`} variant="plain" onPress={() => move(-1)} />}
+      headerRight={<IconButton icon={ChevronRight} label={`Next ${mode}`} variant="plain" onPress={() => move(1)} />}
       style={styles.content}>
         <View style={styles.modeRow}>
           <View style={styles.mode}>

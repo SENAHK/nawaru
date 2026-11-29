@@ -12,7 +12,7 @@ import { celebrate } from '@/components/celebration';
 import { EmptyState } from '@/components/empty-state';
 import { Enter } from '@/components/enter';
 import { IconButton } from '@/components/icon-button';
-import { Screen } from '@/components/screen';
+import { Screen, ScreenHalo, useManualHeaderPadding } from '@/components/screen';
 import { showToast } from '@/components/toast';
 import {
   deleteWorkout,
@@ -42,10 +42,11 @@ const confirm = (title: string, action: string, onConfirm: () => void) =>
 export function SessionView({ session }: { session: SessionSummary | null }) {
   const { colors, scheme } = useTheme();
   const insets = useSafeAreaInsets();
+  const headerPadding = useManualHeaderPadding();
 
   if (!session) {
     return (
-      <Screen back>
+      <Screen>
         <EmptyState illustration="hold" title="Session not found" />
       </Screen>
     );
@@ -141,11 +142,17 @@ export function SessionView({ session }: { session: SessionSummary | null }) {
 
   return (
     <Screen
-      back
-      headerRight={session.workoutId ? <IconButton icon={Trash2} label="Delete log" onPress={remove} /> : undefined}
-      style={styles.screen}>
+      headerRight={
+        session.workoutId ? (
+          <IconButton icon={Trash2} label="Delete log" variant="plain" onPress={remove} />
+        ) : undefined
+      }
+      ownScroll>
       <ScrollView
-        showsVerticalScrollIndicator={false} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
+        contentInsetAdjustmentBehavior="automatic"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[styles.content, { paddingTop: space[4] + headerPadding }]}>
+        <ScreenHalo />
         <View style={styles.heading}>
           <View style={styles.row}>
             <SessionOrigin session={session} />
@@ -241,7 +248,6 @@ export function SessionView({ session }: { session: SessionSummary | null }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { paddingHorizontal: 0 },
   content: { padding: space[4], gap: space[3] },
   heading: { gap: space[2], paddingBottom: space[3] },
   centered: { textAlign: 'center' },
