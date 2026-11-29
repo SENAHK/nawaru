@@ -8,6 +8,7 @@ import { AppText } from '@/components/app-text';
 import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
+import { celebrate } from '@/components/celebration';
 import { EmptyState } from '@/components/empty-state';
 import { Enter } from '@/components/enter';
 import { IconButton } from '@/components/icon-button';
@@ -89,6 +90,7 @@ export function SessionView({ session }: { session: SessionSummary | null }) {
       if (id) finishWorkout(id);
       router.back();
       showToast('Session saved');
+      celebrate();
     };
     if (notLogged > 0) {
       confirm(

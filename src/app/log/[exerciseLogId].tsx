@@ -7,11 +7,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
+import { celebrate } from '@/components/celebration';
 import { EmptyState } from '@/components/empty-state';
 import { IconButton } from '@/components/icon-button';
 import { TextField } from '@/components/text-field';
 import { showToast } from '@/components/toast';
 import type { SavedReference } from '@/db/queries/log';
+import { getExerciseHistory } from '@/db/queries/progress';
 import { EffortPicker } from '@/features/log/effort-picker';
 import { GradeSheet } from '@/features/log/grade-sheet';
 import { LogParams } from '@/features/log/log-params';
@@ -83,6 +85,9 @@ export default function ExerciseLogScreen() {
 
   const save = () => {
     const reference = saveSession();
+    // A new reference or a record gets a small celebration.
+    const record = session.dirty && getExerciseHistory(session.exerciseId).some((entry) => entry.id === exerciseLogId && entry.pr);
+    if (reference || record) celebrate();
     router.back();
     showToast(reference ? referenceToast(reference) : 'Exercise logged');
   };

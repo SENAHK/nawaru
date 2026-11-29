@@ -10,8 +10,10 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { CelebrationHost } from '@/components/celebration';
 import { EmptyState } from '@/components/empty-state';
 import { Screen } from '@/components/screen';
+import { ThemeFade } from '@/components/theme-fade';
 import { ToastHost } from '@/components/toast';
 import { db } from '@/db/client';
 import { DatabaseGate } from '@/db/provider';
@@ -133,6 +135,8 @@ function RootNavigator() {
           <Stack.Screen name="settings" options={{ title: 'Settings', headerShown: false }} />
         </Stack.Protected>
       </Stack>
+      <ThemeFade />
+      <CelebrationHost />
       <ToastHost />
     </ThemeProvider>
   );
