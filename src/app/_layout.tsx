@@ -10,6 +10,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { CelebrationHost } from '@/components/celebration';
 import { EmptyState } from '@/components/empty-state';
@@ -38,11 +39,14 @@ export default function RootLayout() {
   if (!fontsLoaded && fontError == null) return null;
 
   return (
-    <AppThemeProvider>
-      <DatabaseGate fallback={(error) => <DatabaseError error={error} />}>
-        <RootNavigator />
-      </DatabaseGate>
-    </AppThemeProvider>
+    // Required by react-native-gesture-handler (swipes on the calendar).
+    <GestureHandlerRootView style={styles.root}>
+      <AppThemeProvider>
+        <DatabaseGate fallback={(error) => <DatabaseError error={error} />}>
+          <RootNavigator />
+        </DatabaseGate>
+      </AppThemeProvider>
+    </GestureHandlerRootView>
   );
 }
 
@@ -138,5 +142,6 @@ function RootNavigator() {
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
   error: { flex: 1 },
 });

@@ -11,7 +11,7 @@ export type CoachSession = { day: number; name: string; prescriptions: CoachPres
 export const coach = { displayName: 'Simone' };
 
 export const program = {
-  name: '6-week strength & finger transfer',
+  name: 'Finger rehab + S & C Block 1',
   description:
     'Antagonist and prehab strength, light finger work (slopers, finger lifts) and finger transfer on the board. Same sessions and loads every week.',
   weeks: 6,
