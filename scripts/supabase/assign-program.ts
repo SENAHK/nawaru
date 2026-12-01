@@ -2,6 +2,7 @@
 // reaches their phone at the next sync (docs/sync.md §6).
 //
 //   npm run supabase:program -- --email tester@example.com --program simone --start 2026-12-07
+//   npm run supabase:program -- --email tester@example.com --program simone-2 --start 2026-11-30
 //
 // The tester must have signed in and finished onboarding once (their athlete
 // profile must be on the server). --start is a Monday.
@@ -15,9 +16,10 @@ import { catalogId } from '../../src/db/seed/catalog-rows';
 import { assertMonday, scheduledDate } from '../../src/features/schedule/schedule';
 import { programColors } from '../../src/theme/tokens';
 import * as simone from '../simone/program';
+import * as simone2 from '../simone/program-2';
 import { accountIdOf, adminClient, upsert } from './admin';
 
-const programs = { simone } as const;
+const programs = { simone, 'simone-2': simone2 } as const;
 
 const { values: args } = parseArgs({
   options: {
