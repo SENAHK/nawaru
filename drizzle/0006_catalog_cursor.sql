@@ -1,0 +1,1 @@
+ALTER TABLE `sync_state` ADD `catalog_cursor` integer DEFAULT 0 NOT NULL;

@@ -559,6 +559,8 @@ export const syncState = sqliteTable('sync_state', {
   userId: text('user_id'),
   /** Server cursor (transaction id) to pull from next time; 0 = everything. */
   pullCursor: integer('pull_cursor').notNull().default(0),
+  /** Server cursor of the exercise catalog; 0 = the device has never received it. */
+  catalogCursor: integer('catalog_cursor').notNull().default(0),
   /** 1 while pulled rows are being written: the outbox triggers stay quiet. */
   applying: integer('applying').notNull().default(0),
   lastSyncAt: integer('last_sync_at'),

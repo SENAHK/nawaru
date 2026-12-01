@@ -16,23 +16,30 @@
 
 | Groupe | Tables | Synchro |
 | --- | --- | --- |
-| Catalogue | `muscle`, `equipment`, `exercise`, `exercise_muscle`, `exercise_equipment`, `exercise_measure`, `exercise_media` | Non. Livré dans le code (`src/db/seed/catalog.ts`), identifiants **déterministes** (`ex:max-hang`, `mu:lats`...), copié tel quel sur le serveur par script pour les clés étrangères |
+| Catalogue | `muscle`, `equipment`, `exercise`, `exercise_muscle`, `exercise_equipment`, `exercise_measure`, `exercise_media` | **Descendant uniquement**, le même pour tous les comptes. Le serveur fait foi. Identifiants **déterministes** (`ex:max-hang`, `mu:lats`...) |
 | Données utilisateur | `user_profile`, `exercise_favorite`, `coach_athlete`, `program`, `program_phase`, `planned_session`, `progression_rule`, `prescription`, `enrollment`, `scheduled_session`, `workout`, `exercise_log`, `set_log`, `reference` | Oui, dans les deux sens |
 | Local | `active_timer`, `sync_outbox`, `sync_state` | Non |
+
+### Catalogue
+
+- **Le serveur est la référence.** Ajouter, modifier ou retirer un exercice est une écriture en base : les téléphones la reçoivent au cycle suivant, **sans mise à jour de l'app**. Un programme qui utilise un nouvel exercice peut être écrit dans la même foulée : le catalogue est tiré avant les données du compte.
+- **Le code garde une copie** (`src/db/seed/catalog.ts`) pour qu'une installation neuve marche hors ligne. Au lancement, l'app l'aligne sur cette copie **tant qu'elle n'a jamais reçu le catalogue du serveur** ; ensuite, elle ne fait qu'ajouter les lignes manquantes, sans rien modifier ni retirer.
+- **Rien n'est supprimé** : une ligne retirée prend un `deleted_at`, qui voyage comme une modification. Les exercices ne sont jamais retirés (des logs pointent vers eux) ; les liens (muscles, matériel, mesures) peuvent l'être, et les requêtes de l'app les ignorent.
+- **Limites** : les valeurs fermées (catégories, schémas de dosage, mesures, types de prise) sont des contraintes en base et dans le code de l'app. En ajouter une demande encore une mise à jour de l'app.
 
 ## 3. Appareil
 
 - **File d'envoi** : des triggers SQLite ajoutent `(table, id)` à `sync_outbox` à chaque insertion ou modification d'une table synchronisée, sauf pendant l'application d'un tirage (`sync_state.applying = 1`). Aucune requête de l'app n'a à y penser.
-- **Cycle** : envoi de la file (`sync_push`), puis tirage depuis `sync_state.pull_cursor` (`sync_pull`), appliqué dans une seule transaction (clés étrangères différées). Une ligne tirée remplace la ligne locale si son `updated_at` est plus récent ou égal.
+- **Cycle** : envoi de la file (`sync_push`), puis tirage du catalogue depuis `sync_state.catalog_cursor` (`catalog_pull`, la version du serveur remplace toujours la locale), puis tirage des données du compte depuis `sync_state.pull_cursor` (`sync_pull`). Chaque tirage est appliqué dans une seule transaction (clés étrangères différées). Une ligne de compte tirée remplace la ligne locale si son `updated_at` est plus récent ou égal.
 - **Quand** : au lancement, au retour au premier plan, après l'enregistrement d'un log, et à la demande (Settings). Sans réseau : on réessaie au cycle suivant, l'app ne bloque jamais.
-- **Première connexion sur un appareil** : si le serveur a déjà un profil pour ce compte, les données locales sont remplacées par celles du serveur ; sinon les données locales (onboarding déjà fait) sont toutes mises en file et envoyées.
+- **Première connexion sur un appareil** : le catalogue est tiré d'abord ; puis, si le serveur a déjà un profil pour ce compte, les données locales sont remplacées par celles du serveur ; sinon les données locales (onboarding déjà fait) sont toutes mises en file et envoyées.
 - **Changement de compte / déconnexion** : les données utilisateur locales sont effacées après un dernier envoi.
 
 ## 4. Serveur (Supabase)
 
-- Tables identiques à SQLite (mêmes colonnes en `snake_case`), plus `account_id uuid` et `server_xid xid8`. Booléens en `boolean` (0/1 côté SQLite).
-- **RLS** : chaque table utilisateur n'est visible et modifiable que si `account_id = auth.uid()`. Catalogue lisible par tout utilisateur connecté, modifiable seulement par la clé secrète.
-- **RPC** : `sync_push(changes jsonb)` (upsert par ligne, dernière écriture gagne, `account_id` forcé à `auth.uid()`), `sync_pull(since bigint)` (lignes du compte écrites depuis le curseur, et le curseur suivant). Une RPC = une transaction.
+- Tables identiques à SQLite (mêmes colonnes en `snake_case`), plus `account_id uuid` et `server_xid xid8` sur les tables de compte, et `server_xid` seul sur le catalogue. Booléens en `boolean` (0/1 côté SQLite).
+- **RLS** : chaque table utilisateur n'est visible et modifiable que si `account_id = auth.uid()`. Catalogue lisible par tout utilisateur connecté, modifiable seulement par la clé secrète ou le connecteur.
+- **RPC** : `sync_push(changes jsonb)` (upsert par ligne, dernière écriture gagne, `account_id` forcé à `auth.uid()`, catalogue refusé), `sync_pull(since bigint)` (lignes du compte écrites depuis le curseur, et le curseur suivant), `catalog_pull(since bigint)` (lignes du catalogue écrites depuis le curseur, les mêmes pour tous). Une RPC = une transaction.
 - Migrations SQL dans `supabase/migrations/`. Le schéma des tables est généré depuis `src/db/schema.ts` ; un test vérifie que les deux restent alignés.
 
 ## 5. Comptes
@@ -53,7 +60,7 @@ Pas d'interface coach : les programmes des testeurs sont écrits dans Postgres p
 | Outil | Rôle |
 | --- | --- |
 | `npm run supabase:schema` | Régénère `supabase/migrations/20261128120000_schema.sql` depuis `src/db/schema.ts` (schéma initial ; ensuite, une migration écrite à la main par changement, appliquée par le connecteur) |
-| `npx tsx scripts/supabase/catalog-sql.ts` | SQL qui aligne le catalogue du serveur sur le code, à exécuter avec `execute_sql` après chaque modification du catalogue |
+| `npx tsx scripts/supabase/catalog-sql.ts` | SQL qui aligne le catalogue du serveur sur `src/db/seed/catalog.ts`, à exécuter avec `execute_sql` après chaque modification de ce fichier. N'écrit que les lignes qui changent ; un lien absent du code prend un `deleted_at`. Un exercice peut aussi être ajouté directement en SQL : il faut alors le reporter dans `catalog.ts` pour que les installations neuves hors ligne l'aient aussi |
 | `npm run supabase:catalog`, `npm run supabase:program` | Mêmes opérations avec la clé secrète (`.env`, modèle `.env.example`), si un agent n'a pas le connecteur |
 
 Les tests (`tests/sync/`) font tourner les migrations Supabase sur PGlite (Postgres dans Node) avec deux « appareils » SQLite.

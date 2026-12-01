@@ -14,7 +14,7 @@ export const exerciseMusclesQuery = (exerciseId: string) =>
     .select({ id: muscle.id, name: muscle.name, role: exerciseMuscle.role })
     .from(exerciseMuscle)
     .innerJoin(muscle, eq(muscle.id, exerciseMuscle.muscleId))
-    .where(eq(exerciseMuscle.exerciseId, exerciseId))
+    .where(and(eq(exerciseMuscle.exerciseId, exerciseId), isNull(exerciseMuscle.deletedAt)))
     .orderBy(asc(muscle.name));
 
 export const exerciseEquipmentQuery = (exerciseId: string) =>
@@ -22,14 +22,14 @@ export const exerciseEquipmentQuery = (exerciseId: string) =>
     .select({ id: equipment.id, name: equipment.name })
     .from(exerciseEquipment)
     .innerJoin(equipment, eq(equipment.id, exerciseEquipment.equipmentId))
-    .where(eq(exerciseEquipment.exerciseId, exerciseId))
+    .where(and(eq(exerciseEquipment.exerciseId, exerciseId), isNull(exerciseEquipment.deletedAt)))
     .orderBy(asc(equipment.name));
 
 export const exerciseMeasuresQuery = (exerciseId: string) =>
   db
     .select({ measure: exerciseMeasure.measure })
     .from(exerciseMeasure)
-    .where(eq(exerciseMeasure.exerciseId, exerciseId));
+    .where(and(eq(exerciseMeasure.exerciseId, exerciseId), isNull(exerciseMeasure.deletedAt)));
 
 /** Most recent logs of an exercise, with their set count and heaviest load. */
 export const exerciseHistoryQuery = (exerciseId: string, limit: number) =>

@@ -1,12 +1,17 @@
 // SQL that brings the server's exercise library in line with the code
-// (docs/sync.md §2): upserts every catalog row, removes link rows the code
-// no longer has. Run it with the Supabase connector (execute_sql) or print it:
+// (docs/sync.md §2). Devices pull every catalog row the server changes, so:
+// - a row is written only when it differs from the server's (or was removed);
+// - a row the code no longer has is not deleted but gets a deleted_at, which
+//   reaches the devices like any change. Exercises are never removed: logs
+//   may point at them.
+// Run it with the Supabase connector (execute_sql) or print it:
 //   npx tsx scripts/supabase/catalog-sql.ts
 
 import { catalogRows, catalogTables } from '../../src/db/seed/catalog-rows';
 import { toServerRow } from './server-rows';
 
 const snake = (key: string) => key.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
+const now = '(extract(epoch from now()) * 1000)::bigint';
 
 function literal(value: unknown): string {
   if (value == null) return 'null';
@@ -22,15 +27,19 @@ export function catalogSql(): string {
     const table = snake(key);
     const rows = (catalog[key] as Record<string, unknown>[]).map((row) => toServerRow(table, row));
     const columns = Object.keys(rows[0]);
-    const updates = columns.filter((column) => column !== 'id').map((column) => `"${column}" = excluded."${column}"`);
+    const values = columns.filter((column) => column !== 'id');
+    const quoted = (prefix: string) => values.map((column) => `${prefix}"${column}"`).join(', ');
     statements.push(
-      `insert into "${table}" (${columns.map((c) => `"${c}"`).join(', ')}) values\n` +
+      `insert into "${table}" as t (${columns.map((c) => `"${c}"`).join(', ')}) values\n` +
         rows.map((row) => `  (${columns.map((column) => literal(row[column])).join(', ')})`).join(',\n') +
-        `\non conflict (id) do update set ${updates.join(', ')}, "updated_at" = (extract(epoch from now()) * 1000)::bigint;`,
+        `\non conflict (id) do update set ${values.map((c) => `"${c}" = excluded."${c}"`).join(', ')}, ` +
+        `"deleted_at" = null, "updated_at" = ${now}\n` +
+        `where (${quoted('t.')}) is distinct from (${quoted('excluded.')}) or t."deleted_at" is not null;`,
     );
     if (table.startsWith('exercise_')) {
       statements.push(
-        `delete from "${table}" where id not in (${rows.map((row) => literal(row.id)).join(', ')});`,
+        `update "${table}" set "deleted_at" = ${now}, "updated_at" = ${now}\n` +
+          `where "deleted_at" is null and id not in (${rows.map((row) => literal(row.id)).join(', ')});`,
       );
     }
   }

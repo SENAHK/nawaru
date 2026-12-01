@@ -8,7 +8,7 @@ import type { PGlite } from '@electric-sql/pglite';
 import { getTableConfig } from 'drizzle-orm/sqlite-core';
 
 import { catalogTableNames, drizzleTables } from '../../scripts/supabase/schema-sql';
-import { syncedTables } from '../../src/sync/tables';
+import { catalogTables, syncedTables } from '../../src/sync/tables';
 import { asUser, createServer, rpc, userA, userB } from './pg';
 
 type Pull = { rows: { t: string; r: Record<string, unknown> }[]; cursor: number };
@@ -54,7 +54,7 @@ describe('server schema', () => {
       );
       const server = rows.map((row) => row.column_name).sort();
       const local = getTableConfig(tables.get(name)!).columns.map((column) => column.name);
-      const extra = (syncedTables as readonly string[]).includes(name) ? ['account_id', 'server_xid'] : [];
+      const extra = (syncedTables as readonly string[]).includes(name) ? ['account_id', 'server_xid'] : ['server_xid'];
       assert.deepEqual(server, [...local, ...extra].sort(), name);
     }
   });
@@ -62,6 +62,11 @@ describe('server schema', () => {
   it('lists the same synced tables as the app', async () => {
     const { rows } = await pg.query<{ tables: string[] }>('select public.sync_tables() as tables');
     assert.deepEqual(rows[0].tables, [...syncedTables]);
+  });
+
+  it('lists the same catalog tables as the app', async () => {
+    const { rows } = await pg.query<{ tables: string[] }>('select public.catalog_tables() as tables');
+    assert.deepEqual(rows[0].tables, [...catalogTables]);
   });
 
   it('holds the exercise catalog, readable by a signed-in user', async () => {
@@ -145,5 +150,46 @@ describe('sync RPCs', () => {
     coach.r.is_coach = 1;
     const written = await rpc<number>(pg, userA, 'sync_push', [program, coach]);
     assert.equal(written, 2);
+  });
+});
+
+describe('catalog RPC', () => {
+  it('refuses a caller without a session', async () => {
+    await assert.rejects(rpc(pg, null, 'catalog_pull', 0), /Not signed in/);
+  });
+
+  it('gives the whole catalog the first time, the same to every account', async () => {
+    const a = await rpc<Pull>(pg, userA, 'catalog_pull', 0);
+    const b = await rpc<Pull>(pg, userB, 'catalog_pull', 0);
+    const exercises = a.rows.filter((row) => row.t === 'exercise');
+    const { rows } = await pg.query<{ n: number }>('select count(*)::int as n from exercise');
+    assert.equal(exercises.length, rows[0].n);
+    assert.equal(b.rows.length, a.rows.length);
+    assert.equal('server_xid' in a.rows[0].r, false);
+    assert.ok(a.cursor > 0);
+  });
+
+  it('then only the rows written since, a removal included', async () => {
+    const { cursor } = await rpc<Pull>(pg, userA, 'catalog_pull', 0);
+    assert.equal((await rpc<Pull>(pg, userA, 'catalog_pull', cursor)).rows.length, 0);
+
+    await pg.query(`update exercise set name = 'Max hangs (10s)' where id = 'ex:max-hang'`);
+    await pg.query(`update exercise_measure set deleted_at = 1 where id = 'exs:max-hang:edge'`);
+    const pulled = await rpc<Pull>(pg, userA, 'catalog_pull', cursor);
+    assert.deepEqual(
+      pulled.rows.map((row) => [row.t, row.r.id]),
+      [
+        ['exercise', 'ex:max-hang'],
+        ['exercise_measure', 'exs:max-hang:edge'],
+      ],
+    );
+    assert.equal(pulled.rows[1].r.deleted_at, 1);
+  });
+
+  it('cannot be written by a signed-in user', async () => {
+    await assert.rejects(
+      asUser(pg, userA, (tx) => tx.query(`update exercise set name = 'Hijack' where id = 'ex:max-hang'`)),
+    );
+    await assert.rejects(rpc(pg, userA, 'sync_push', [{ t: 'exercise', r: { id: 'ex:x' } }]), /not synced/);
   });
 });
