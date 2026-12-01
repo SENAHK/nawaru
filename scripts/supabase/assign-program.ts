@@ -65,6 +65,16 @@ async function main() {
     await upsert(client, 'coach_athlete', [{ id: uuidv7(), coach_id: coachId, athlete_id: athlete.id, ...stamp }]);
   }
 
+  // First colour not used by another running enrollment, as in the app.
+  const { data: running } = await client
+    .from('enrollment')
+    .select('color')
+    .eq('account_id', accountId)
+    .in('status', ['active', 'paused'])
+    .is('deleted_at', null);
+  const used = new Set((running ?? []).map((row) => row.color));
+  const color = programColors.find((candidate) => !used.has(candidate)) ?? programColors[0];
+
   const schemes = new Map(exercises.map((seed) => [seed.slug, seed.scheme]));
   const programId = uuidv7();
   const planned: Record<string, unknown>[] = [];
@@ -133,7 +143,7 @@ async function main() {
   await upsert(client, 'planned_session', planned);
   await upsert(client, 'prescription', prescriptions);
   await upsert(client, 'enrollment', [
-    { id: enrollmentId, athlete_id: athlete.id, program_id: programId, start_date: start, color: programColors[0], ...stamp },
+    { id: enrollmentId, athlete_id: athlete.id, program_id: programId, start_date: start, color, ...stamp },
   ]);
   await upsert(client, 'scheduled_session', scheduled);
 
