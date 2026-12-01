@@ -2,6 +2,7 @@
 // reaches their phone at the next sync (docs/sync.md §6).
 //
 //   npm run supabase:program -- --email tester@example.com --program simone --start 2026-12-07
+//   npm run supabase:program -- --email tester@example.com --program simone-2 --start 2026-11-30
 //
 // The tester must have signed in and finished onboarding once (their athlete
 // profile must be on the server). --start is a Monday.
@@ -15,9 +16,10 @@ import { catalogId } from '../../src/db/seed/catalog-rows';
 import { assertMonday, scheduledDate } from '../../src/features/schedule/schedule';
 import { programColors } from '../../src/theme/tokens';
 import * as simone from '../simone/program';
+import * as simone2 from '../simone/program-2';
 import { accountIdOf, adminClient, upsert } from './admin';
 
-const programs = { simone } as const;
+const programs = { simone, 'simone-2': simone2 } as const;
 
 const { values: args } = parseArgs({
   options: {
@@ -62,6 +64,16 @@ async function main() {
     await upsert(client, 'user_profile', [{ id: coachId, display_name: definition.coach.displayName, is_coach: true, ...stamp }]);
     await upsert(client, 'coach_athlete', [{ id: uuidv7(), coach_id: coachId, athlete_id: athlete.id, ...stamp }]);
   }
+
+  // First colour not used by another running enrollment, as in the app.
+  const { data: running } = await client
+    .from('enrollment')
+    .select('color')
+    .eq('account_id', accountId)
+    .in('status', ['active', 'paused'])
+    .is('deleted_at', null);
+  const used = new Set((running ?? []).map((row) => row.color));
+  const color = programColors.find((candidate) => !used.has(candidate)) ?? programColors[0];
 
   const schemes = new Map(exercises.map((seed) => [seed.slug, seed.scheme]));
   const programId = uuidv7();
@@ -131,7 +143,7 @@ async function main() {
   await upsert(client, 'planned_session', planned);
   await upsert(client, 'prescription', prescriptions);
   await upsert(client, 'enrollment', [
-    { id: enrollmentId, athlete_id: athlete.id, program_id: programId, start_date: start, color: programColors[0], ...stamp },
+    { id: enrollmentId, athlete_id: athlete.id, program_id: programId, start_date: start, color, ...stamp },
   ]);
   await upsert(client, 'scheduled_session', scheduled);
 

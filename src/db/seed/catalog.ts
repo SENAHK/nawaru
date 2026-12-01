@@ -638,5 +638,36 @@ export const exercises: ExerciseSeed[] = [
     description: 'Neutral-grip curl for the biceps and the forearm muscles around the elbow.',
     instructions:
       'Hold the kettlebell by the handle with the thumb up. Curl it up without swinging, keeping the elbow by your side, then lower slowly.',
+  },  {
+    slug: 'static-front-lunge',
+    name: 'Static front lunge',
+    category: 'strength',
+    scheme: 'reps',
+    externalLoad: true,
+    effort: 'rir',
+    unilateral: true,
+    measures: STRENGTH_MEASURES,
+    equipment: ['dumbbells'],
+    primary: ['quadriceps', 'glutes'],
+    secondary: ['adductors', 'hip-flexors'],
+    description: 'Split-stance lunge with the feet staying in place, for leg strength and hip control.',
+    instructions:
+      'Stand in a long split stance, front foot flat and back heel up. Lower straight down until the back knee nearly touches the floor, then push back up. Keep the feet in place between reps.',
+  },
+  {
+    slug: 'incline-dumbbell-curl',
+    name: 'Incline dumbbell curl',
+    category: 'strength',
+    scheme: 'reps',
+    externalLoad: true,
+    effort: 'rir',
+    unilateral: true,
+    measures: STRENGTH_MEASURES,
+    equipment: ['dumbbells'],
+    primary: ['biceps'],
+    secondary: ['forearm-flexors'],
+    description: 'Curl lying back on an incline bench, which stretches the biceps at the bottom of each rep.',
+    instructions:
+      'Sit back on a bench set at about 45° with the arms hanging straight down. Curl the dumbbells up without moving the elbows forward, then lower slowly to a full stretch.',
   },
 ];
