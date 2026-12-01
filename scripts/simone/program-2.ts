@@ -1,15 +1,19 @@
 // Coach Simone's second 6-week block, from Monday 2026-11-30 to Sunday
-// 2027-01-10. Same four sessions as the first block (./program.ts), except:
+// 2027-01-10. Built from the first block (./program.ts) with these changes:
 //   Day 1: static front lunge 3 × 4 RIR 1 instead of deep side lunges
 //   Day 2 and Day 4: finger lifts in half crimp instead of pinch
-//   Day 3: incline dumbbell curl instead of kettlebell hammer curl
+//   Day 3: incline dumbbell curl instead of kettlebell hammer curl;
+//          barbell overhead press 3 × 6 RIR 1 after the Copenhagen adduction
+//   Day 4: dumbbell lateral raise 3 × 12 after the wrist extensions
+//   Every day: wrist curls and wrist extensions in 2 sets; wrist supination
+//   2 × 12 after each wrist curl, wrist pronation 2 × 12 after each wrist extension
 
 import { coach as firstCoach, sessions as firstSessions, type CoachPrescription, type CoachSession } from './program';
 
 export const coach = firstCoach;
 
 export const program = {
-  name: '6-week strength & finger transfer · block 2',
+  name: 'Finger rehab + S & C Block 2',
   description:
     'Second block: antagonist and prehab strength, light finger work (slopers, half crimp finger lifts) and finger transfer on the board. Same sessions and loads every week.',
   weeks: 6,
@@ -27,30 +31,62 @@ const staticFrontLunge: CoachPrescription = {
   targetEffort: 1,
 };
 
-/** Same lift, half crimp instead of pinch. */
-function halfCrimp(prescription: CoachPrescription): CoachPrescription {
-  return {
-    ...prescription,
-    gripType: 'half_crimp',
-    notes: (prescription.notes ?? '').replace(/^Pinch grip\./, 'Half crimp.'),
-  };
-}
-
-/** Same dosage and load as the hammer curl it replaces. */
-function inclineCurl(prescription: CoachPrescription): CoachPrescription {
-  return { ...prescription, exercise: 'incline-dumbbell-curl' };
-}
-
-const replacements: Record<string, Partial<Record<string, (rx: CoachPrescription) => CoachPrescription>>> = {
-  'Day 1': { 'deep-side-lunges': () => staticFrontLunge },
-  'Day 2': { 'finger-lifts:pinch': halfCrimp },
-  'Day 3': { 'hammer-curl': inclineCurl },
-  'Day 4': { 'finger-lifts:pinch': halfCrimp },
+const overheadPress: CoachPrescription = {
+  exercise: 'barbell-overhead-press',
+  sets: 3,
+  reps: 6,
+  restBetweenSetsS: 2 * MIN,
+  targetEffort: 1,
 };
 
-const keyOf = (rx: CoachPrescription) => (rx.gripType === 'pinch' ? `${rx.exercise}:pinch` : rx.exercise);
+const lateralRaise: CoachPrescription = {
+  exercise: 'lateral-raise',
+  sets: 3,
+  reps: 12,
+  restBetweenSetsS: MIN,
+};
+
+const wristSupination: CoachPrescription = {
+  exercise: 'wrist-supination',
+  sets: 2,
+  reps: 12,
+  side: 'alternate',
+  restBetweenSetsS: MIN,
+};
+
+const wristPronation: CoachPrescription = { ...wristSupination, exercise: 'wrist-pronation' };
+
+/** Same lift, half crimp instead of pinch. */
+const halfCrimp = (rx: CoachPrescription): CoachPrescription => ({
+  ...rx,
+  gripType: 'half_crimp',
+  notes: (rx.notes ?? '').replace(/^Pinch grip\./, 'Half crimp.'),
+});
+
+/** What replaces one prescription of the first block: one or several prescriptions. */
+export function edit(day: string, rx: CoachPrescription): CoachPrescription[] {
+  switch (rx.exercise) {
+    case 'deep-side-lunges':
+      return [staticFrontLunge];
+    case 'finger-lifts':
+      return [rx.gripType === 'pinch' ? halfCrimp(rx) : rx];
+    case 'hammer-curl':
+      // Same dosage and load as the hammer curl it replaces.
+      return [{ ...rx, exercise: 'incline-dumbbell-curl' }];
+    case 'copenhagen-adduction':
+      return day === 'Day 3' ? [rx, overheadPress] : [rx];
+    case 'wrist-curls':
+      return [{ ...rx, sets: 2 }, wristSupination];
+    case 'wrist-extensions':
+      return day === 'Day 4'
+        ? [{ ...rx, sets: 2 }, wristPronation, lateralRaise]
+        : [{ ...rx, sets: 2 }, wristPronation];
+    default:
+      return [rx];
+  }
+}
 
 export const sessions: CoachSession[] = firstSessions.map((session) => ({
   ...session,
-  prescriptions: session.prescriptions.map((rx) => replacements[session.name]?.[keyOf(rx)]?.(rx) ?? rx),
+  prescriptions: session.prescriptions.flatMap((rx) => edit(session.name, rx)),
 }));

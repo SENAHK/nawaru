@@ -193,7 +193,7 @@ export function SessionView({ session }: { session: SessionSummary | null }) {
         {session.items.map((item, index) => (
           <Enter key={item.key} index={index}>
           <Card>
-            <ExerciseLine item={item} />
+            <ExerciseLine item={item} linked />
             {item.isTest ? <Badge variant="test" label="Test" /> : null}
             {item.note ? (
               <AppText variant="bodySm" color="textSecondary" style={styles.note}>

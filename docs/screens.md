@@ -104,7 +104,7 @@ Action : `Get started` crée le `user_profile`, inscrit l'athlète aux programme
 - Chaque ligne : jour (`Mon 12`), puis une ligne par séance (`ProgramDot`, nom, `Badge`), et les workouts libres (`Free session`).
 - Le jour courant est mis en évidence (fond `accentSubtle`).
 - Tap sur une séance : S3. Tap sur un jour vide : rien.
-- Glisser horizontalement : semaine précédente / suivante. **Pas encore fait** : les flèches de l'en-tête suffisent pour l'instant (Gesture Handler 3 a changé d'API et l'app n'a pas encore de `GestureHandlerRootView`).
+- Glisser horizontalement (geste rapide) : vers la gauche, période suivante ; vers la droite, période précédente. Marche en vue semaine et mois, avec une vibration légère et une entrée depuis le côté du geste (fondu seul si "Réduire les animations"). Les flèches de l'en-tête restent. Geste `useFlingGesture` de Gesture Handler 3, `GestureHandlerRootView` à la racine (`src/app/_layout.tsx`).
 - Une séance loguée reste à sa date prévue ; un workout libre apparaît à sa date de réalisation.
 
 **Vue mois** : grille de 7 colonnes (L à D).
@@ -123,7 +123,7 @@ Même écran pour une séance prévue (`scheduled_session`) et pour un workout l
 
 | Élément | Contenu |
 | --- | --- |
-| Titre | Pastille catégorie, nom de l'exercice, `TEST` si test |
+| Titre | Pastille catégorie, nom de l'exercice, `TEST` si test. Un tap sur la ligne ouvre S11b (détail de l'exercice : consignes, historique) |
 | Résumé | `DosageSummary` complet : dosage, bord, prise, côté |
 | Charge | Résolue selon §3.1 |
 | Note | Note de l'auteur, en `bodySm` italique, si présente |

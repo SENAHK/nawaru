@@ -12,6 +12,7 @@ import { getCalendarPrograms } from '@/db/queries/enrollment';
 import { getCalendarSessions, type SessionSummary } from '@/db/queries/schedule';
 import { useDbQuery } from '@/db/use-db-version';
 import { MonthView } from '@/features/calendar/month-view';
+import { SwipePager } from '@/features/calendar/swipe-pager';
 import { SessionLine, WeekView } from '@/features/calendar/week-view';
 import { openSession } from '@/features/session/session-card';
 import { addDays, endOfMonth, mondayOf, startOfMonth, today } from '@/lib/dates';
@@ -40,8 +41,11 @@ export default function CalendarScreen() {
   const all = useDbQuery(() => getCalendarSessions(from, to), `${from}:${to}`);
   const sessions = all.filter((session) => !hidden.has(session.program?.id ?? FREE));
 
-  const move = (direction: 1 | -1) =>
+  const [lastMove, setLastMove] = useState<1 | -1>(1);
+  const move = (direction: 1 | -1) => {
+    setLastMove(direction);
     setAnchor(mode === 'week' ? addDays(monday, direction * 7) : startOfMonth(anchor, direction));
+  };
   const toggle = (id: string) =>
     setHidden((current) => {
       const next = new Set(current);
@@ -86,11 +90,13 @@ export default function CalendarScreen() {
           <ChoiceChip label="Free sessions" selected={!hidden.has(FREE)} onPress={() => toggle(FREE)} />
         </ScrollView>
 
-        {mode === 'week' ? (
-          <WeekView monday={monday} sessions={sessions} />
-        ) : (
-          <MonthView from={from} to={to} month={month} sessions={sessions} onPressDay={setDay} />
-        )}
+        <SwipePager pageKey={`${mode}:${from}`} direction={lastMove} onPrevious={() => move(-1)} onNext={() => move(1)}>
+          {mode === 'week' ? (
+            <WeekView monday={monday} sessions={sessions} />
+          ) : (
+            <MonthView from={from} to={to} month={month} sessions={sessions} onPressDay={setDay} />
+          )}
+        </SwipePager>
 
       <Sheet
         visible={day != null}
