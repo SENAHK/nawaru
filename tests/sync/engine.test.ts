@@ -42,6 +42,7 @@ let deviceB: Database;
 const transport = (userId: string): SyncTransport => ({
   push: (changes) => rpc(pg, userId, 'sync_push', changes),
   pull: (since) => rpc(pg, userId, 'sync_pull', since),
+  pullCatalog: (since) => rpc(pg, userId, 'catalog_pull', since),
 });
 
 before(async () => {
@@ -113,6 +114,42 @@ describe('sync between two devices', () => {
     await syncOnce(deviceA, transport(userA));
     const rows = deviceA.all<{ name: string }>(sql`select name from program where id = 'script-program'`);
     assert.deepEqual(rows.map((row) => row.name), ['From the Mac']);
+  });
+
+  it('receives the catalog from the server, which wins over the code from then on', async () => {
+    assert.ok(readSyncState(deviceA).catalogCursor > 0, 'the catalog came with the first sync');
+
+    // An exercise added and another one renamed on the server, without an app update.
+    await pg.query(
+      `insert into exercise (id, slug, name, category, dosage_scheme, default_effort_scale)
+       values ('ex:server-only', 'server-only', 'Server-only exercise', 'strength', 'reps', 'rir')`,
+    );
+    await pg.query(
+      `insert into exercise_measure (id, exercise_id, measure) values ('exs:server-only:load', 'ex:server-only', 'load')`,
+    );
+    await pg.query(`update exercise set name = 'Renamed on the server' where id = 'ex:max-hang'`);
+    // A program pointing at the new exercise, in the same sync.
+    const [athlete] = deviceA.all<{ id: string }>(sql`select id from user_profile where is_coach = 0`);
+    await pg.exec(
+      `insert into program (id, owner_id, athlete_id, name, duration_days, account_id)
+         values ('catalog-program', $1, $1, 'Uses a new exercise', 7, $2);
+       insert into planned_session (id, program_id, week_index, day_of_week, name, account_id)
+         values ('catalog-session', 'catalog-program', 1, 1, 'Day 1', $2);
+       insert into prescription (id, planned_session_id, exercise_id, effort_scale, sets, reps, load_mode, account_id)
+         values ('catalog-rx', 'catalog-session', 'ex:server-only', 'rir', 3, 5, 'none', $2);`.replace(/\$1/g, `'${athlete.id}'`).replace(/\$2/g, `'${userA}'`),
+    );
+
+    await syncOnce(deviceA, transport(userA));
+    const names = (id: string) => deviceA.all<{ name: string }>(sql`select name from exercise where id = ${id}`).map((r) => r.name);
+    assert.deepEqual(names('ex:server-only'), ['Server-only exercise']);
+    assert.deepEqual(names('ex:max-hang'), ['Renamed on the server']);
+    assert.equal(deviceA.all(sql`select 1 from prescription where id = 'catalog-rx'`).length, 1);
+    assert.deepEqual(deviceA.all(sql`PRAGMA foreign_key_check`), []);
+
+    // The next launch aligns the catalog with the code: the server's version stays.
+    syncCatalog(deviceA);
+    assert.deepEqual(names('ex:max-hang'), ['Renamed on the server']);
+    assert.equal(deviceA.all(sql`select 1 from exercise_measure where id = 'exs:server-only:load'`).length, 1);
   });
 
   it('wipes local data when another account signs in on the device', async () => {

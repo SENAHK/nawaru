@@ -42,5 +42,10 @@ export function supabaseTransport(client: SupabaseClient): SyncTransport {
       if (error) throw new Error(error.message);
       return data as PullResult;
     },
+    async pullCatalog(since: number) {
+      const { data, error } = await client.rpc('catalog_pull', { since });
+      if (error) throw new Error(error.message);
+      return data as PullResult;
+    },
   };
 }

@@ -11,17 +11,9 @@
 import { getTableConfig, SQLiteSyncDialect, type SQLiteColumn, type SQLiteTable } from 'drizzle-orm/sqlite-core';
 
 import * as schema from '../../src/db/schema';
-import { syncedTables } from '../../src/sync/tables';
+import { catalogTables, syncedTables } from '../../src/sync/tables';
 
-export const catalogTableNames = [
-  'muscle',
-  'equipment',
-  'exercise',
-  'exercise_muscle',
-  'exercise_equipment',
-  'exercise_measure',
-  'exercise_media',
-] as const;
+export const catalogTableNames = catalogTables;
 
 const LOCAL_ONLY = new Set(['active_timer', 'sync_outbox', 'sync_state']);
 

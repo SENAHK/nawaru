@@ -59,7 +59,7 @@ export function getAddExerciseDraft(exerciseId: string): AddExerciseDraft | null
   const measures = db
     .select({ measure: exerciseMeasure.measure })
     .from(exerciseMeasure)
-    .where(eq(exerciseMeasure.exerciseId, exerciseId))
+    .where(and(eq(exerciseMeasure.exerciseId, exerciseId), isNull(exerciseMeasure.deletedAt)))
     .all()
     .map((row) => row.measure);
 
@@ -209,13 +209,13 @@ export function loadLogSession(exerciseLogId: string): LogSessionData | null {
     .select({ slug: equipment.slug })
     .from(exerciseEquipment)
     .innerJoin(equipment, eq(equipment.id, exerciseEquipment.equipmentId))
-    .where(eq(exerciseEquipment.exerciseId, row.exercise.id))
+    .where(and(eq(exerciseEquipment.exerciseId, row.exercise.id), isNull(exerciseEquipment.deletedAt)))
     .all();
 
   const measures = db
     .select({ measure: exerciseMeasure.measure })
     .from(exerciseMeasure)
-    .where(eq(exerciseMeasure.exerciseId, row.exercise.id))
+    .where(and(eq(exerciseMeasure.exerciseId, row.exercise.id), isNull(exerciseMeasure.deletedAt)))
     .all()
     .map((item) => item.measure);
 

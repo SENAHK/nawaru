@@ -67,17 +67,22 @@ function sameRow(current: Record<string, unknown>, wanted: Record<string, unknow
 }
 
 /**
- * Brings the library of an existing database in line with the code
- * (docs/sync.md §2), in one transaction:
+ * Brings the library of the database in line with the catalog shipped in the
+ * code (docs/sync.md §2), in one transaction:
  * - muscles, equipment and exercises found by slug under an old random id get
  *   their catalog id, and every row pointing at them follows;
- * - missing rows are added and changed ones updated;
- * - link rows (exercise ↔ muscle, equipment, measure) not in the code are
- *   removed. Exercises are never removed: logs may point at them.
- * Runs on every launch and after a backup import; a no-op when in sync.
+ * - missing rows are added.
+ * Until the device has received the catalog from the server, the code is the
+ * reference: changed rows are updated and link rows (exercise ↔ muscle,
+ * equipment, measure) the code no longer has are removed. Once the server has
+ * sent it, the server is the reference and the code only fills in what is
+ * missing (a fresh install offline). Exercises are never removed: logs may
+ * point at them. Runs on every launch and after a backup import.
  */
 export function syncCatalog(db: Database): void {
   const wanted = catalogRows();
+  const [state] = db.all<{ catalog_cursor: number }>(sql`select catalog_cursor from sync_state where id = 1`);
+  const fromServer = (state?.catalog_cursor ?? 0) > 0;
   db.transaction((tx) => {
     tx.run(sql`PRAGMA defer_foreign_keys = ON`);
 
@@ -121,14 +126,14 @@ export function syncCatalog(db: Database): void {
       for (const row of rows) {
         const current = existing.get(row.id!);
         if (!current) tx.insert(table).values(row as never).run();
-        else if (!sameRow(current, row)) {
+        else if (!fromServer && !sameRow(current, row)) {
           tx.update(table)
             .set({ ...row, updatedAt: Date.now() } as never)
             .where(eq(table.id, row.id!))
             .run();
         }
       }
-      if (key === 'exerciseMuscle' || key === 'exerciseEquipment' || key === 'exerciseMeasure') {
+      if (!fromServer && (key === 'exerciseMuscle' || key === 'exerciseEquipment' || key === 'exerciseMeasure')) {
         const keep = new Set(rows.map((row) => row.id));
         for (const id of existing.keys()) {
           if (!keep.has(id)) tx.delete(table).where(eq(table.id, id)).run();
