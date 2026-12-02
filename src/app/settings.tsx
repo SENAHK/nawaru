@@ -21,7 +21,7 @@ import { formatDate } from '@/lib/format';
 import { requestSync, signOut, useSyncStatus } from '@/sync/controller';
 import { readSyncState } from '@/sync/engine';
 import { db } from '@/db/client';
-import { space, touch, useTheme } from '@/theme';
+import { DEFAULT_THEME_NAME, space, touch, useTheme } from '@/theme';
 
 // S13 Settings (docs/screens.md).
 export default function SettingsScreen() {
@@ -153,6 +153,16 @@ export default function SettingsScreen() {
 
       <Section title="Appearance">
         <Row label="Theme">
+          <SegmentedControl
+            options={[
+              { value: 'sage', label: 'Sage' },
+              { value: 'lavender', label: 'Lavender' },
+            ]}
+            value={athlete.palette ?? DEFAULT_THEME_NAME}
+            onChange={(palette) => updateProfile({ palette })}
+          />
+        </Row>
+        <Row label="Mode">
           <SegmentedControl
             options={[
               { value: 'light', label: 'Light' },

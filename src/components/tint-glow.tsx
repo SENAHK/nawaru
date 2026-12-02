@@ -10,8 +10,9 @@ import { motion, useTheme } from '@/theme';
  * carousel item), on top of the screen halo. Fills its parent; a new colour cross-fades with the previous one.
  */
 export function TintGlow({ color }: { color: string }) {
-  const { gradients } = useTheme();
+  const { gradients, halo } = useTheme();
   const id = useId();
+  if (!halo) return null;
   const strength = gradients.tintOpacity;
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>

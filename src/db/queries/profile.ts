@@ -89,6 +89,7 @@ export type ProfileSettings = Pick<
   | 'boulderGradeSystem'
   | 'routeGradeSystem'
   | 'theme'
+  | 'palette'
   | 'prepCountdownS'
   | 'sideSwitchRestS'
   | 'timerVolume'

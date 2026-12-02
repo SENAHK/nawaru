@@ -3,16 +3,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import {
-  categoryKeys,
-  darkCategories,
-  darkColors,
-  darkGradients,
-  lightCategories,
-  lightColors,
-  lightGradients,
-  timerPhases,
-} from '../../src/theme/tokens';
+import { categoryKeys, themeNames, themes } from '../../src/theme/tokens';
 
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5]
@@ -34,16 +25,12 @@ function atLeast(fg: string, bg: string, min: number, what: string) {
   assert.ok(ratio >= min, `${what}: ${fg} on ${bg} is ${ratio.toFixed(2)}, needs ${min}`);
 }
 
-const themes = {
-  light: { colors: lightColors, gradients: lightGradients, categories: lightCategories },
-  dark: { colors: darkColors, gradients: darkGradients, categories: darkCategories },
-};
-
-for (const [name, theme] of Object.entries(themes)) {
-  const { colors, gradients, categories } = theme;
+for (const name of themeNames) {
+ for (const mode of ['light', 'dark'] as const) {
+  const { colors, gradients, categories, timer, halo } = themes[name][mode];
   const backgrounds = [colors.bg, colors.surface, colors.card];
 
-  describe(`${name} theme contrast`, () => {
+  describe(`${name} ${mode} contrast`, () => {
     it('reads text on every surface', () => {
       for (const bg of backgrounds) {
         atLeast(colors.textPrimary, bg, TEXT, 'textPrimary');
@@ -68,7 +55,7 @@ for (const [name, theme] of Object.entries(themes)) {
       atLeast(colors.textInverse, colors.textPrimary, TEXT, 'active chip');
     });
 
-    it('reads primary text at the brightest point of the halo', () => {
+    it('reads primary text at the brightest point of the halo', { skip: !halo }, () => {
       const mix = (index: number) => {
         const over = parseInt(gradients.haloViolet.slice(index, index + 2), 16);
         const under = parseInt(colors.bg.slice(index, index + 2), 16);
@@ -92,14 +79,13 @@ for (const [name, theme] of Object.entries(themes)) {
         for (const stop of tone.fill) atLeast(tone.onFill, stop, GRAPHIC, `${key}.onFill`);
       }
     });
-  });
-}
 
-describe('timer contrast', () => {
-  it('reads the countdown on every phase', () => {
-    for (const [phase, colors] of Object.entries(timerPhases)) {
-      atLeast(colors.fg, colors.bg, TEXT, phase);
-      for (const stop of colors.gradient) atLeast(colors.fg, stop, TEXT, `${phase} gradient`);
-    }
+    it('reads the countdown on every timer phase', () => {
+      for (const [phase, phaseColors] of Object.entries(timer)) {
+        atLeast(phaseColors.fg, phaseColors.bg, TEXT, phase);
+        for (const stop of phaseColors.gradient) atLeast(phaseColors.fg, stop, TEXT, `${phase} gradient`);
+      }
+    });
   });
-});
+ }
+}

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { motion, useTheme, type ThemeScheme } from '@/theme';
+import { motion, useTheme } from '@/theme';
 
 /** Starts opaque, so the new theme never shows before the fade begins. */
 function Cover({ color }: { color: string }) {
@@ -19,12 +19,14 @@ function Cover({ color }: { color: string }) {
  * app and fades away. Mounted once, above the navigator.
  */
 export function ThemeFade() {
-  const { scheme, colors } = useTheme();
-  const [shown, setShown] = useState<{ scheme: ThemeScheme; cover: string | null; bg: string }>({
-    scheme,
+  const { scheme, name, colors } = useTheme();
+  // A change of theme or of mode: either gives the app new colours.
+  const look = `${name}:${scheme}`;
+  const [shown, setShown] = useState<{ look: string; cover: string | null; bg: string }>({
+    look,
     cover: null,
     bg: colors.bg,
   });
-  if (shown.scheme !== scheme) setShown({ scheme, cover: shown.bg, bg: colors.bg });
-  return shown.cover == null ? null : <Cover key={shown.scheme} color={shown.cover} />;
+  if (shown.look !== look) setShown({ look, cover: shown.bg, bg: colors.bg });
+  return shown.cover == null ? null : <Cover key={shown.look} color={shown.cover} />;
 }

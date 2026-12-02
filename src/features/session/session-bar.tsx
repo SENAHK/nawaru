@@ -8,7 +8,7 @@ import { currentStep, remainingMs } from '@/features/timer/machine';
 import type { Session } from '@/features/timer/store';
 import { phaseLabel, useNow } from '@/features/timer/timer-panel';
 import { formatCountdown } from '@/lib/format';
-import { space, timerPhases, useTheme } from '@/theme';
+import { space, useTheme } from '@/theme';
 
 type SessionBarProps = {
   session: Session | null;
@@ -22,7 +22,7 @@ type SessionBarProps = {
  */
 export function SessionBarContent({ session, workout }: SessionBarProps) {
   const placement = NativeTabs.BottomAccessory.usePlacement();
-  const { colors } = useTheme();
+  const { colors, timer: timerColors } = useTheme();
   const timer = session?.timer ?? null;
   const running = timer?.status === 'running';
   const now = useNow(running || (!timer && workout != null));
@@ -48,7 +48,7 @@ export function SessionBarContent({ session, workout }: SessionBarProps) {
           router.push({ pathname: '/log/[exerciseLogId]', params: { exerciseLogId: session.exerciseLogId } })
         }
         style={styles.root}>
-        <View style={[styles.dot, { backgroundColor: timerPhases[phase].bg }]} />
+        <View style={[styles.dot, { backgroundColor: timerColors[phase].bg }]} />
         {placement === 'inline' ? null : (
           <AppText variant="bodyStrong" numberOfLines={1} style={styles.title}>
             {session.exerciseName}

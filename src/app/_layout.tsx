@@ -1,9 +1,9 @@
 import {
-  MavenPro_400Regular,
-  MavenPro_500Medium,
-  MavenPro_600SemiBold,
-  MavenPro_700Bold,
-} from '@expo-google-fonts/maven-pro';
+  Figtree_400Regular,
+  Figtree_500Medium,
+  Figtree_600SemiBold,
+  Figtree_700Bold,
+} from '@expo-google-fonts/figtree';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -25,16 +25,16 @@ import { restoreSession } from '@/features/timer/store';
 import { startSync, useSyncStatus } from '@/sync/controller';
 import { readSyncState } from '@/sync/engine';
 import { setHapticsEnabled } from '@/lib/haptics';
-import { AppThemeProvider, DEFAULT_THEME, useTheme } from '@/theme';
+import { AppThemeProvider, DEFAULT_THEME, DEFAULT_THEME_NAME, useTheme } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    MavenPro_400Regular,
-    MavenPro_500Medium,
-    MavenPro_600SemiBold,
-    MavenPro_700Bold,
+    Figtree_400Regular,
+    Figtree_500Medium,
+    Figtree_600SemiBold,
+    Figtree_700Bold,
   });
   if (!fontsLoaded && fontError == null) return null;
 
@@ -76,7 +76,7 @@ function RootNavigator() {
   // the screen coming into view reflects changes made elsewhere.
   const pathname = usePathname();
   useEffect(() => refreshDbQueries(), [pathname]);
-  const { colors, scheme, setPreference } = useTheme();
+  const { colors, scheme, setPreference, setName } = useTheme();
   const headerOptions = useStackHeaderOptions();
   // With a backend, sign-in comes first and lasts until this device holds the
   // signed-in account's data (docs/sync.md §3). Then, until the athlete
@@ -90,6 +90,8 @@ function RootNavigator() {
   // database gate, so it is synced from here.
   const theme = useDbQuery(() => getAthlete()?.theme ?? DEFAULT_THEME, 'theme');
   useEffect(() => setPreference(theme), [theme, setPreference]);
+  const palette = useDbQuery(() => getAthlete()?.palette ?? DEFAULT_THEME_NAME, 'palette');
+  useEffect(() => setName(palette), [palette, setName]);
   const haptics = useDbQuery(() => getAthlete()?.hapticsEnabled ?? true, 'haptics');
   useEffect(() => setHapticsEnabled(haptics), [haptics]);
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
