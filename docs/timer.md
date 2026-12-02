@@ -298,5 +298,5 @@ Le développement a commencé dans Expo Go, où le timer fonctionne au premier p
 3. Commutateur silencieux activé : les bips jouent.
 4. Appel entrant pendant un repos : les sons reprennent après l'appel.
 5. App tuée pendant un repos, puis relancée : le timer est recalé.
-6. Chiffres Maven Pro en cellules de largeur fixe à 96 et 160 pt : le décompte ne "saute" pas en largeur, et `10:00` tient sur la largeur d'un iPhone SE.
+6. Chiffres en cellules de largeur fixe à 96 et 160 pt : le décompte ne "saute" pas en largeur, et `10:00` tient sur la largeur d'un iPhone SE.
 7. Live Activity : décompte qui avance seul, mise à jour à chaque changement de phase écran verrouillé, boutons `Skip rest` et `Pause`.

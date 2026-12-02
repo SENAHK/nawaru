@@ -33,6 +33,7 @@ import {
   setResults,
   setSides,
   sides,
+  themePalettes,
   themePreferences,
   weightUnits,
 } from './enums';
@@ -204,6 +205,8 @@ export const userProfile = sqliteTable(
     prepCountdownS: integer('prep_countdown_s').notNull().default(10),
     sideSwitchRestS: integer('side_switch_rest_s').notNull().default(10),
     theme: text('theme', { enum: themePreferences }).notNull().default('dark'),
+    /** Colour theme. Null (a profile written by an older app) reads as the default. */
+    palette: text('palette', { enum: themePalettes }).default('sage'),
     timerSoundsEnabled: bool('timer_sounds_enabled').notNull().default(true),
     timerVolume: integer('timer_volume').notNull().default(100),
     hapticsEnabled: bool('haptics_enabled').notNull().default(true),
@@ -213,6 +216,7 @@ export const userProfile = sqliteTable(
     oneOf('user_profile_boulder_grades_check', t.boulderGradeSystem, boulderGradeSystems),
     oneOf('user_profile_route_grades_check', t.routeGradeSystem, routeGradeSystems),
     oneOf('user_profile_theme_check', t.theme, themePreferences),
+    oneOf('user_profile_palette_check', t.palette, themePalettes),
     check('user_profile_timer_volume_check', sql`${t.timerVolume} between 0 and 100`),
   ],
 );

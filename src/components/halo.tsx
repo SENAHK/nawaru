@@ -22,9 +22,10 @@ type HaloProps = {
 };
 
 export function Halo({ offset = 0, mirrored = false, bleed = 0 }: HaloProps) {
-  const { gradients } = useTheme();
+  const { gradients, halo } = useTheme();
   // Gradient ids are global on web.
   const id = useId();
+  if (!halo) return null;
   const { haloViolet: violet, haloRose: rose, haloOpacity: strength } = gradients;
   const glow = (
     <Svg width="100%" height={HEIGHT} preserveAspectRatio="none" viewBox="0 0 100 100">

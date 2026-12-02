@@ -144,12 +144,12 @@ export const lightCategories: Record<CategoryKey, Tone> = {
   warmup: lightTone('#827C98', '#E9E5F0', '#6B657C', '#CFC9DC'),
 };
 
-const darkTone = (main: string, soft: string, text: string): Tone => ({
+const darkTone = (main: string, soft: string, text: string, onFill: string = p.ink[900]): Tone => ({
   main,
   soft,
   text,
   fill: [text, main],
-  onFill: p.ink[900],
+  onFill,
 });
 
 export const darkCategories: Record<CategoryKey, Tone> = {
@@ -175,18 +175,168 @@ export function programTone(tones: Record<CategoryKey, Tone>, stored: string | n
   return tones[programOrder[index < 0 ? 0 : index]];
 }
 
-// Full-screen timer backgrounds. Same in both themes: read from across the
-// room, so they stay deep and saturated whatever the app theme.
-export const timerPhases = {
+export type TimerPhaseColors = { bg: string; gradient: readonly [string, string]; fg: string; track: string };
+export type TimerPhaseKey = 'prep' | 'on' | 'off' | 'rest' | 'switch' | 'done';
+
+// Full-screen timer backgrounds. The same in light and dark: read from across
+// the room, so they stay deep and saturated whatever the mode.
+export const timerPhases: Record<TimerPhaseKey, TimerPhaseColors> = {
   prep: { bg: '#2A2440', gradient: ['#3B2F6B', '#16121F'], fg: '#DDD4FB', track: 'rgba(221, 212, 251, 0.18)' },
   on: { bg: '#5440A6', gradient: ['#6350B4', '#4B3994'], fg: '#FFFFFF', track: 'rgba(255, 255, 255, 0.22)' },
   off: { bg: '#1C7373', gradient: ['#1C7C7C', '#14595F'], fg: '#FFFFFF', track: 'rgba(255, 255, 255, 0.22)' },
   rest: { bg: '#2B539E', gradient: ['#2E5AA8', '#1F3F80'], fg: '#FFFFFF', track: 'rgba(255, 255, 255, 0.22)' },
   switch: { bg: '#A83C72', gradient: ['#B8457E', '#8F2F60'], fg: '#FFFFFF', track: 'rgba(255, 255, 255, 0.22)' },
   done: { bg: '#1B7552', gradient: ['#1E8058', '#14614A'], fg: '#FFFFFF', track: 'rgba(255, 255, 255, 0.22)' },
-} as const;
+};
 
 export const timerPausedOverlay = 'rgba(18, 15, 26, 0.5)';
+
+// ---------------------------------------------------------------------------
+// Sage theme: charcoal, cream and a greyed sage green, from a dark editorial
+// reference. Same shapes as the lavender theme, no halo.
+
+export const sage = {
+  charcoal: { 900: '#1A1A19', 850: '#1F1F1E', 800: '#262625', 700: '#33332F', 600: '#45443F' },
+  cream: { 50: '#F7F3EC', 100: '#F3EEE6', 200: '#EAE4D9', 300: '#E2DBCE', 400: '#DFD7C9', 500: '#CFC6B6' },
+  green: { 300: '#B3C4B7', 400: '#A7BAAB', 500: '#8FA394', 600: '#5F7A68', 700: '#4C6555', 800: '#3F5847' },
+  stone: { light: '#5E5950', mid: '#7D786F', soft: '#ABA59B', text: '#EEE7DC', ink: '#1C1C1B' },
+} as const;
+
+const g = sage;
+
+export const sageLightColors: ColorTokens = {
+  bg: g.cream[100],
+  surface: g.cream[50],
+  card: g.cream[200],
+  cardTranslucent: 'rgba(255, 255, 255, 0.6)',
+  border: g.cream[400],
+  track: g.cream[300],
+  trackStrong: g.cream[500],
+  textPrimary: g.stone.ink,
+  textSecondary: g.stone.light,
+  textTertiary: '#857F75',
+  textInverse: g.cream[50],
+  accent: g.green[600],
+  accentText: g.green[700],
+  onAccent: '#FFFFFF',
+  accentSubtle: 'rgba(95, 122, 104, 0.14)',
+  success: '#2A6E46',
+  successSubtle: 'rgba(42, 110, 70, 0.12)',
+  danger: '#AE3D2D',
+  dangerSubtle: 'rgba(174, 61, 45, 0.10)',
+  info: '#2F6696',
+  infoSubtle: 'rgba(47, 102, 150, 0.12)',
+  missed: '#857F75',
+  missedSubtle: g.cream[300],
+  scrim: 'rgba(28, 28, 27, 0.35)',
+  shadow: 'rgba(28, 28, 27, 0.12)',
+};
+
+export const sageDarkColors: ColorTokens = {
+  bg: g.charcoal[900],
+  surface: g.charcoal[850],
+  card: g.charcoal[800],
+  cardTranslucent: 'rgba(38, 38, 37, 0.8)',
+  border: g.charcoal[700],
+  track: g.charcoal[700],
+  trackStrong: g.charcoal[600],
+  textPrimary: g.stone.text,
+  textSecondary: g.stone.soft,
+  textTertiary: g.stone.mid,
+  textInverse: g.charcoal[900],
+  accent: g.green[500],
+  accentText: g.green[400],
+  onAccent: g.charcoal[900],
+  accentSubtle: 'rgba(143, 163, 148, 0.18)',
+  success: '#7CC49A',
+  successSubtle: 'rgba(124, 196, 154, 0.14)',
+  danger: '#E8907F',
+  dangerSubtle: 'rgba(232, 144, 127, 0.14)',
+  info: '#8FB3D4',
+  infoSubtle: 'rgba(143, 179, 212, 0.14)',
+  missed: g.stone.mid,
+  missedSubtle: g.charcoal[700],
+  scrim: 'rgba(0, 0, 0, 0.55)',
+  shadow: 'rgba(0, 0, 0, 0.4)',
+};
+
+// No halo in this theme: the halo values are never painted.
+export const sageLightGradients: GradientTokens = {
+  accent: [g.green[300], g.green[600]],
+  accentFill: [g.green[600], g.green[800]],
+  glow: ['#E3E8E2', g.cream[200]],
+  glowText: g.stone.ink,
+  tintOpacity: 0,
+  haloViolet: g.green[300],
+  haloRose: g.cream[300],
+  haloOpacity: 0,
+};
+
+export const sageDarkGradients: GradientTokens = {
+  accent: [g.green[400], '#7E9484'],
+  accentFill: [g.green[300], g.green[500]],
+  glow: ['#2C312D', g.charcoal[800]],
+  glowText: g.stone.text,
+  tintOpacity: 0,
+  haloViolet: g.green[600],
+  haloRose: g.charcoal[700],
+  haloOpacity: 0,
+};
+
+// Earthy, muted tones around the sage: still one hue per category.
+export const sageLightCategories: Record<CategoryKey, Tone> = {
+  fingers: lightTone('#5F7A68', '#DFE7E0', '#4C6555', '#B4C7B8'),
+  strength: lightTone('#A85E4A', '#F2DED6', '#8A4634', '#E3B4A5'),
+  climbing: lightTone('#5B7590', '#DDE5ED', '#455E78', '#B3C3D4'),
+  mobility: lightTone('#3D7B76', '#D7EAE7', '#2E6560', '#A6D0CB'),
+  conditioning: lightTone('#8E6178', '#EEDFE6', '#744A60', '#D6B5C6'),
+  warmup: lightTone('#7A7469', '#E6E1D8', '#5E5950', '#CBC4B7'),
+};
+
+export const sageDarkCategories: Record<CategoryKey, Tone> = {
+  fingers: darkTone('#9DB2A2', '#2D3830', '#B3C4B7', g.charcoal[900]),
+  strength: darkTone('#E0A090', '#3F2C27', '#EBB3A5', g.charcoal[900]),
+  climbing: darkTone('#9CB3CC', '#28323D', '#B3C5D8', g.charcoal[900]),
+  mobility: darkTone('#8FC4BE', '#223A37', '#A6D3CE', g.charcoal[900]),
+  conditioning: darkTone('#C9A0B6', '#3A2B33', '#D9B6C8', g.charcoal[900]),
+  warmup: darkTone('#ABA59B', '#33322F', '#C0BAB0', g.charcoal[900]),
+};
+
+export const sageTimerPhases: Record<TimerPhaseKey, TimerPhaseColors> = {
+  prep: { bg: '#262625', gradient: ['#33332F', '#151514'], fg: '#D5E0D7', track: 'rgba(213, 224, 215, 0.18)' },
+  on: { bg: '#4C6555', gradient: ['#557060', '#3F5847'], fg: '#FFFFFF', track: 'rgba(255, 255, 255, 0.22)' },
+  off: { bg: '#2F6560', gradient: ['#336D68', '#26524E'], fg: '#FFFFFF', track: 'rgba(255, 255, 255, 0.22)' },
+  rest: { bg: '#3B5571', gradient: ['#405C7A', '#30465E'], fg: '#FFFFFF', track: 'rgba(255, 255, 255, 0.22)' },
+  switch: { bg: '#8A4634', gradient: ['#95503D', '#743A2B'], fg: '#FFFFFF', track: 'rgba(255, 255, 255, 0.22)' },
+  done: { bg: '#2E744B', gradient: ['#327D52', '#265F3E'], fg: '#FFFFFF', track: 'rgba(255, 255, 255, 0.22)' },
+};
+
+// ---------------------------------------------------------------------------
+// Themes: a name (stored in `user_profile.palette`) and a mode (light, dark).
+
+export { themePalettes as themeNames } from '../db/enums';
+export type ThemeName = (typeof import('../db/enums').themePalettes)[number];
+export type ThemeMode = 'light' | 'dark';
+
+export type ThemeSet = {
+  colors: ColorTokens;
+  gradients: GradientTokens;
+  categories: Record<CategoryKey, Tone>;
+  timer: Record<TimerPhaseKey, TimerPhaseColors>;
+  /** Soft glows behind screens, the carousel and the timer. */
+  halo: boolean;
+};
+
+export const themes: Record<ThemeName, Record<ThemeMode, ThemeSet>> = {
+  sage: {
+    light: { colors: sageLightColors, gradients: sageLightGradients, categories: sageLightCategories, timer: sageTimerPhases, halo: false },
+    dark: { colors: sageDarkColors, gradients: sageDarkGradients, categories: sageDarkCategories, timer: sageTimerPhases, halo: false },
+  },
+  lavender: {
+    light: { colors: lightColors, gradients: lightGradients, categories: lightCategories, timer: timerPhases, halo: true },
+    dark: { colors: darkColors, gradients: darkGradients, categories: darkCategories, timer: timerPhases, halo: true },
+  },
+};
 
 export const space = { 0: 0, 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40, 12: 48, 16: 64 } as const;
 
@@ -227,10 +377,10 @@ export const size = {
 } as const;
 
 const family = {
-  regular: 'MavenPro_400Regular',
-  medium: 'MavenPro_500Medium',
-  semibold: 'MavenPro_600SemiBold',
-  bold: 'MavenPro_700Bold',
+  regular: 'Figtree_400Regular',
+  medium: 'Figtree_500Medium',
+  semibold: 'Figtree_600SemiBold',
+  bold: 'Figtree_700Bold',
 } as const;
 
 export const typography = {
@@ -254,10 +404,11 @@ export const typography = {
 } as const;
 
 /**
- * Maven Pro has no tabular figures: changing numbers are laid out one
- * character per fixed-width cell (see `Digits`). Widths in em.
+ * Changing numbers (timer, counters) are laid out one character per
+ * fixed-width cell (see `Digits`), so they never shift, whatever the font
+ * features. Widths in em: the widest Figtree digit and colon, bold.
  */
-export const digitCell = { digit: 0.67, narrow: 0.42, space: 0.3 } as const;
+export const digitCell = { digit: 0.65, narrow: 0.34, space: 0.3 } as const;
 
 /** CSS gradient for the `experimental_backgroundImage` style. */
 export function linearGradient(stops: readonly string[], angle = 135): string {

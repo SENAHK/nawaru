@@ -2,16 +2,14 @@ import { createContext, use, useEffect, useMemo, useState, type ReactNode } from
 import { Appearance, useColorScheme } from 'react-native';
 
 import {
-  darkCategories,
-  darkColors,
-  darkGradients,
-  lightCategories,
-  lightColors,
-  lightGradients,
   programTone,
+  themes,
   type CategoryKey,
   type ColorTokens,
   type GradientTokens,
+  type ThemeName,
+  type TimerPhaseColors,
+  type TimerPhaseKey,
   type Tone,
 } from './tokens';
 
@@ -24,25 +22,34 @@ type ThemeContextValue = {
   colors: ColorTokens;
   gradients: GradientTokens;
   categories: Record<CategoryKey, Tone>;
+  /** Full-screen timer colours of the current theme. */
+  timer: Record<TimerPhaseKey, TimerPhaseColors>;
+  /** Whether the current theme draws soft glows (screen halo, carousel, timer). */
+  halo: boolean;
   /** Tone of a program from the value stored in `enrollment.color`. */
   programTone: (stored: string | null | undefined) => Tone;
   scheme: ThemeScheme;
   preference: ThemePreference;
   setPreference: (preference: ThemePreference) => void;
+  name: ThemeName;
+  setName: (name: ThemeName) => void;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export const DEFAULT_THEME: ThemePreference = 'light';
+export const DEFAULT_THEME_NAME: ThemeName = 'sage';
 
-// Light by default (design-system.md). The preference is stored in
-// `user_profile.theme`; the root navigator syncs it here once the database is open.
+// Two settings: the theme (sage or lavender, `user_profile.palette`) and the
+// mode (light, dark or system, `user_profile.theme`). Both live in the
+// profile; the root navigator syncs them here once the database is open.
 export function AppThemeProvider({ children }: { children: ReactNode }) {
   const systemScheme = useColorScheme();
   const [preference, setPreference] = useState<ThemePreference>(DEFAULT_THEME);
+  const [name, setName] = useState<ThemeName>(DEFAULT_THEME_NAME);
 
   // Native views (tab bar, alerts, pickers, sheets) follow the app's interface
-  // style, not our tokens: override it so they match the chosen theme.
+  // style, not our tokens: override it so they match the chosen mode.
   useEffect(() => {
     // Absent on web.
     Appearance.setColorScheme?.(preference === 'system' ? 'auto' : preference);
@@ -52,18 +59,17 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
     preference === 'system' ? (systemScheme === 'dark' ? 'dark' : 'light') : preference;
 
   const value = useMemo(() => {
-    const dark = scheme === 'dark';
-    const categories = dark ? darkCategories : lightCategories;
+    const set = themes[name][scheme];
     return {
-      colors: dark ? darkColors : lightColors,
-      gradients: dark ? darkGradients : lightGradients,
-      categories,
-      programTone: (stored: string | null | undefined) => programTone(categories, stored),
+      ...set,
+      programTone: (stored: string | null | undefined) => programTone(set.categories, stored),
       scheme,
       preference,
       setPreference,
+      name,
+      setName,
     };
-  }, [scheme, preference]);
+  }, [name, scheme, preference]);
 
   return <ThemeContext value={value}>{children}</ThemeContext>;
 }

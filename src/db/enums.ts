@@ -12,6 +12,8 @@ export const weightUnits = ['kg', 'lbs'] as const;
 export const boulderGradeSystems = ['font', 'v_scale'] as const;
 export const routeGradeSystems = ['french', 'yds'] as const;
 export const themePreferences = ['dark', 'light', 'system'] as const;
+/** Colour themes of the app; the first one is the default. */
+export const themePalettes = ['sage', 'lavender'] as const;
 export const coachAthleteStatuses = ['active', 'ended'] as const;
 
 export const loadModes = ['none', 'absolute', 'added', 'assisted', 'percent_reference'] as const;

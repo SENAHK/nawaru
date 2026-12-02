@@ -29,9 +29,9 @@ import {
   size,
   space,
   timerPausedOverlay,
-  timerPhases,
   touch,
   typography,
+  useTheme,
 } from '@/theme';
 
 import { setCount } from './build-steps';
@@ -98,6 +98,7 @@ type TimerPanelProps = {
 };
 
 export function TimerPanel({ session, timer, focus, onToggleFocus, onClose }: TimerPanelProps) {
+  const { timer: timerColors, halo } = useTheme();
   const insets = useSafeAreaInsets();
   const running = timer.status === 'running';
   const paused = timer.status === 'paused';
@@ -106,7 +107,7 @@ export function TimerPanel({ session, timer, focus, onToggleFocus, onClose }: Ti
 
   const step = currentStep(timer);
   const phase = step?.phase ?? 'done';
-  const palette = timerPhases[phase];
+  const palette = timerColors[phase];
   const remaining = remainingMs(timer, now);
   const manual = step != null && step.durationS == null;
   const active = running || paused;
@@ -142,7 +143,7 @@ export function TimerPanel({ session, timer, focus, onToggleFocus, onClose }: Ti
           transitionDuration: motion.slow,
         },
       ]}>
-      <PhaseGlow color={palette.fg} />
+      {halo ? <PhaseGlow color={palette.fg} /> : null}
       {paused ? <View pointerEvents="none" style={styles.pausedOverlay} /> : null}
 
       <View style={styles.topBar}>
@@ -370,6 +371,7 @@ function PanelButton({
   large?: boolean;
   onPress: () => void;
 }) {
+  const { timer: timerColors } = useTheme();
   const dimension = large ? touch.timer : touch.min;
   return (
     <Pressable
@@ -379,7 +381,7 @@ function PanelButton({
       style={({ pressed }) => [
         styles.panelButton,
         { width: dimension, height: dimension, opacity: pressed ? opacity.pressed : 1 },
-        large && { backgroundColor: timerPhases.on.track },
+        large && { backgroundColor: timerColors.on.track },
       ]}>
       <Icon size={large ? space[8] : size.icon.lg} strokeWidth={size.iconStroke} color={color} />
     </Pressable>
