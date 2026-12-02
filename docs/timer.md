@@ -52,7 +52,7 @@ Libellé affiché pour `on` : `HANG` si l'exercice utilise un hangboard, sinon `
 | --- | --- |
 | `both` | `side = null` sur toutes les étapes |
 | `left` ou `right` | Même séquence, le côté est affiché sur chaque étape d'effort |
-| `alternate` | Chaque set devient : effort gauche → `switch` (`side_switch_rest_s`) → effort droite → `rest`. Toujours gauche en premier |
+| `alternate` | Chaque set devient : effort gauche → `switch` (`side_switch_rest_s`, 8 s par défaut) → effort droite → `rest`. Toujours gauche en premier. À l'écran, `switch` s'affiche comme un repos (`REST`, couleurs du repos, sans main) ; `Up next` annonce la main suivante |
 
 Pour `intervals` en `alternate`, "effort" désigne tout le bloc de reps d'un côté : le dernier `off` du côté gauche est remplacé par `switch`, celui du côté droit par `rest`.
 

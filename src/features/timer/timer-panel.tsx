@@ -63,11 +63,14 @@ export function phaseLabel(step: Step | null, usesHangboard: boolean): string {
     case 'rest':
       return 'REST';
     case 'switch':
-      return 'SWITCH';
+      // A short rest before the other side: shown as a rest, not as a change.
+      return 'REST';
     default:
       return 'DONE';
   }
 }
+
+const sideName = (side: Step['side']) => (side === 'left' ? 'LEFT' : 'RIGHT');
 
 function upNext(timer: TimerState, usesHangboard: boolean): string {
   const step = currentStep(timer);
@@ -78,10 +81,12 @@ function upNext(timer: TimerState, usesHangboard: boolean): string {
   switch (next.phase) {
     case 'on': {
       const set = next.setIndex !== step.setIndex ? `Set ${next.setIndex} · ` : '';
-      return `Up next: ${set}${phaseLabel(next, usesHangboard)}${duration}`;
+      // After the rest between sides, say which hand goes next.
+      const side = step.phase === 'switch' && next.side ? `${sideName(next.side)} · ` : '';
+      return `Up next: ${set}${side}${phaseLabel(next, usesHangboard)}${duration}`;
     }
     case 'switch':
-      return `Up next: Switch to ${next.side === 'left' ? 'LEFT' : 'RIGHT'}`;
+      return `Up next: Rest${duration}, then ${sideName(next.side)}`;
     case 'rest':
       return `Up next: Rest${duration}`;
     default:
@@ -107,7 +112,8 @@ export function TimerPanel({ session, timer, focus, onToggleFocus, onClose }: Ti
 
   const step = currentStep(timer);
   const phase = step?.phase ?? 'done';
-  const palette = timerColors[phase];
+  // The rest between sides looks like any rest.
+  const palette = timerColors[phase === 'switch' ? 'rest' : phase];
   const remaining = remainingMs(timer, now);
   const manual = step != null && step.durationS == null;
   const active = running || paused;
@@ -130,6 +136,10 @@ export function TimerPanel({ session, timer, focus, onToggleFocus, onClose }: Ti
 
   const countdownStyle = focus ? typography.timer : typography.timerCompact;
   const SideArrow = step?.side === 'left' ? ArrowLeft : ArrowRight;
+  const label = paused ? 'PAUSED' : phaseLabel(step, session.usesHangboard);
+  // On one side at a time, the hand is the headline and the phase sits above
+  // the countdown; during the rest between sides, no hand is shown.
+  const sided = step?.side != null && phase !== 'switch';
 
   return (
     <Animated.View
@@ -148,14 +158,28 @@ export function TimerPanel({ session, timer, focus, onToggleFocus, onClose }: Ti
 
       <View style={styles.topBar}>
         <PanelButton icon={ChevronDown} label="Close" color={palette.fg} onPress={onClose} />
-        <AppText
-          variant={focus ? 'displayL' : 'title2'}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.5}
-          style={[styles.phase, { color: palette.fg }]}>
-          {paused ? 'PAUSED' : phaseLabel(step, session.usesHangboard)}
-        </AppText>
+        {sided ? (
+          <View accessible accessibilityLabel={`${sideName(step?.side ?? null)} hand`} style={[styles.side, styles.phase]}>
+            <SideArrow size={focus ? space[12] : space[6]} strokeWidth={SIDE_ARROW_STROKE} color={palette.fg} />
+            <AppText
+              variant={focus ? 'displayL' : 'title2'}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.5}
+              style={{ color: palette.fg }}>
+              {sideName(step?.side ?? null)}
+            </AppText>
+          </View>
+        ) : (
+          <AppText
+            variant={focus ? 'displayL' : 'title2'}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.5}
+            style={[styles.phase, styles.phaseText, { color: palette.fg }]}>
+            {label}
+          </AppText>
+        )}
         <PanelButton
           icon={soundsEnabled ? Volume2 : VolumeX}
           label={soundsEnabled ? 'Mute sounds' : 'Unmute sounds'}
@@ -169,13 +193,15 @@ export function TimerPanel({ session, timer, focus, onToggleFocus, onClose }: Ti
         accessibilityLabel={focus ? 'Show the log' : 'Enlarge the timer'}
         onPress={onToggleFocus}
         style={[styles.countdown, focus && styles.countdownFocus]}>
-        {step?.side ? (
-          <View style={styles.side}>
-            <SideArrow size={focus ? space[12] : space[8]} strokeWidth={SIDE_ARROW_STROKE} color={palette.fg} />
-            <AppText variant={focus ? 'displayL' : 'displayM'} style={{ color: palette.fg }}>
-              {step.side === 'left' ? 'LEFT' : 'RIGHT'}
-            </AppText>
-          </View>
+        {sided ? (
+          <AppText
+            variant={focus ? 'displayL' : 'displayM'}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.5}
+            style={{ color: palette.fg }}>
+            {label}
+          </AppText>
         ) : null}
         <ProgressRing show={focus} ratio={ratio} color={palette.fg} track={palette.track}>
           <CountdownDigits
@@ -404,7 +430,8 @@ const styles = StyleSheet.create({
   countdown: { alignItems: 'center', paddingVertical: space[2], gap: space[1] },
   countdownFocus: { flex: 1, justifyContent: 'center', gap: space[4] },
   side: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
-  phase: { flexShrink: 1, textAlign: 'center' },
+  phase: { flexShrink: 1, justifyContent: 'center' },
+  phaseText: { textAlign: 'center' },
   digitsFrame: { alignSelf: 'stretch', paddingHorizontal: space[4] },
   digitsRow: { flexDirection: 'row', justifyContent: 'center' },
   controls: {

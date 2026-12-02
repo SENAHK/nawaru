@@ -23,6 +23,9 @@ export function requireAthlete(): Athlete {
   return athlete;
 }
 
+/** Rest between the two sides of a unilateral set, for a new profile. */
+export const DEFAULT_SIDE_SWITCH_REST_S = 8;
+
 export type OnboardingValues = Pick<
   typeof userProfile.$inferInsert,
   'displayName' | 'weightUnit' | 'boulderGradeSystem' | 'routeGradeSystem' | 'bodyweightKg'
@@ -60,7 +63,11 @@ export function enroll(tx: Transaction, athleteId: string, programId: string, st
  */
 export function completeOnboarding(values: OnboardingValues): void {
   db.transaction((tx) => {
-    const [athlete] = tx.insert(userProfile).values(values).returning().all();
+    const [athlete] = tx
+      .insert(userProfile)
+      .values({ ...values, sideSwitchRestS: DEFAULT_SIDE_SWITCH_REST_S })
+      .returning()
+      .all();
 
     const coachPrograms = tx
       .select({ id: program.id, ownerId: program.ownerId })

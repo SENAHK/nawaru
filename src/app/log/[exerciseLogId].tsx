@@ -1,6 +1,6 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
-import { X } from 'lucide-react-native';
+import { Trash2, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,9 +10,11 @@ import { Button } from '@/components/button';
 import { celebrate } from '@/components/celebration';
 import { EmptyState } from '@/components/empty-state';
 import { IconButton } from '@/components/icon-button';
+import { ScreenFooter, useFooterSpace } from '@/components/screen-footer';
 import { TextField } from '@/components/text-field';
 import { showToast } from '@/components/toast';
-import type { SavedReference } from '@/db/queries/log';
+import { clearLog, hasLoggedSets, type SavedReference } from '@/db/queries/log';
+import { useDbQuery } from '@/db/use-db-version';
 import { getExerciseHistory } from '@/db/queries/progress';
 import { EffortPicker } from '@/features/log/effort-picker';
 import { GradeSheet } from '@/features/log/grade-sheet';
@@ -58,6 +60,8 @@ export default function ExerciseLogScreen() {
   }>();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const footerSpace = useFooterSpace(true);
+  const logged = useDbQuery(() => hasLoggedSets(exerciseLogId), `logged:${exerciseLogId}`);
   const [focus, setFocus] = useState(false);
   const [gradeKey, setGradeKey] = useState<string | null>(null);
   const stored = useSession();
@@ -110,6 +114,22 @@ export default function ExerciseLogScreen() {
     ]);
   };
 
+  // Removes what was logged for this exercise only; the session keeps the rest.
+  const confirmClear = () =>
+    Alert.alert('Clear this log?', 'The sets, effort and notes of this exercise are removed.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Clear',
+        style: 'destructive',
+        onPress: () => {
+          closeSession();
+          clearLog(exerciseLogId);
+          router.back();
+          showToast('Log cleared');
+        },
+      },
+    ]);
+
   const pickGrade = (key: string) => setGradeKey(key);
 
   return (
@@ -126,13 +146,14 @@ export default function ExerciseLogScreen() {
       ) : (
         <View style={[styles.plainHeader, { paddingTop: insets.top }]}>
           <IconButton icon={X} label="Close" onPress={close} />
+          {logged ? <IconButton icon={Trash2} label="Clear log" onPress={confirmClear} /> : null}
         </View>
       )}
 
       {focus && timer ? null : (
         <>
           <ScrollView
-            contentContainerStyle={styles.content}
+            contentContainerStyle={[styles.content, { paddingBottom: footerSpace }]}
             automaticallyAdjustKeyboardInsets
             keyboardShouldPersistTaps="handled">
             <View style={styles.heading}>
@@ -216,17 +237,13 @@ export default function ExerciseLogScreen() {
             </View>
           </ScrollView>
 
-          <View style={[styles.footer, { paddingBottom: insets.bottom + space[3] }]}>
-            {timer ? null : (
-              <Button title="Start timer" variant="secondary" size="lg" onPress={startTimer} style={styles.footerButton} />
-            )}
-            <Button
-              title={timerActive ? 'Stop and save' : 'Save'}
-              size="lg"
-              onPress={timerActive ? confirmStop : save}
-              style={styles.footerButton}
-            />
-          </View>
+          <ScreenFooter
+            floating
+            actions={[
+              ...(timer ? [] : [{ title: 'Start timer', onPress: startTimer }]),
+              { title: timerActive ? 'Stop and save' : 'Save', onPress: timerActive ? confirmStop : save, primary: true },
+            ]}
+          />
         </>
       )}
 
@@ -254,7 +271,12 @@ function groupBySet(rows: LogRow[]): [number, LogRow[]][] {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  plainHeader: { alignItems: 'flex-start', paddingHorizontal: space[4], paddingTop: space[1] },
+  plainHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: space[4],
+    paddingTop: space[1],
+  },
   content: { padding: space[4], gap: space[3] },
   heading: { gap: space[1], paddingBottom: space[2] },
   set: { gap: space[2] },
@@ -262,11 +284,4 @@ const styles = StyleSheet.create({
   setAction: { flex: 1 },
   notes: { gap: space[2], paddingTop: space[2] },
   notesField: { minHeight: space[16] + space[8], paddingTop: space[3], textAlignVertical: 'top' },
-  footer: {
-    flexDirection: 'row',
-    gap: space[3],
-    paddingTop: space[3],
-    paddingHorizontal: space[4],
-  },
-  footerButton: { flex: 1 },
 });
