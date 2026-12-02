@@ -2,7 +2,6 @@ import { DatePicker, Host } from '@expo/ui/swift-ui';
 import { router } from 'expo-router';
 import { Check, CircleDashed, Plus, Trash2 } from 'lucide-react-native';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
 import { Badge } from '@/components/badge';
@@ -13,6 +12,7 @@ import { EmptyState } from '@/components/empty-state';
 import { Enter } from '@/components/enter';
 import { IconButton } from '@/components/icon-button';
 import { Screen, ScreenHalo, useManualHeaderPadding } from '@/components/screen';
+import { ScreenFooter, useFooterSpace } from '@/components/screen-footer';
 import { showToast } from '@/components/toast';
 import {
   deleteWorkout,
@@ -41,7 +41,7 @@ const confirm = (title: string, action: string, onConfirm: () => void) =>
 // (docs/screens.md).
 export function SessionView({ session }: { session: SessionSummary | null }) {
   const { colors, scheme } = useTheme();
-  const insets = useSafeAreaInsets();
+  const footerSpace = useFooterSpace();
   const headerPadding = useManualHeaderPadding();
 
   if (!session) {
@@ -151,7 +151,7 @@ export function SessionView({ session }: { session: SessionSummary | null }) {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: headerPadding }}>
+        contentContainerStyle={{ paddingTop: headerPadding, paddingBottom: status === 'done' ? 0 : footerSpace }}>
         <ScreenHalo />
         <View style={styles.content}>
         <View style={styles.heading}>
@@ -237,13 +237,13 @@ export function SessionView({ session }: { session: SessionSummary | null }) {
       </ScrollView>
 
       {status === 'done' ? null : (
-        <View style={[styles.footer, { paddingBottom: insets.bottom + space[3] }]}>
-          {status === 'in_progress' ? (
-            <Button title="Finish session" size="lg" onPress={finish} />
-          ) : (
-            <Button title="Start session" size="lg" onPress={start} />
-          )}
-        </View>
+        <ScreenFooter
+          actions={[
+            status === 'in_progress'
+              ? { title: 'Finish session', onPress: finish, primary: true }
+              : { title: 'Start session', onPress: start, primary: true },
+          ]}
+        />
       )}
     </Screen>
   );
@@ -268,8 +268,4 @@ const styles = StyleSheet.create({
     borderWidth: border.hairline,
   },
   performedLabel: { flex: 1 },
-  footer: {
-    paddingTop: space[3],
-    paddingHorizontal: space[4],
-  },
 });

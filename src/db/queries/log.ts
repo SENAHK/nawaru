@@ -317,6 +317,45 @@ export function saveLog(
   });
 }
 
+/** Whether an exercise log holds saved sets (logged, fully or partly). */
+export function hasLoggedSets(exerciseLogId: string): boolean {
+  return (
+    db
+      .select({ id: setLog.id })
+      .from(setLog)
+      .where(and(eq(setLog.exerciseLogId, exerciseLogId), isNull(setLog.deletedAt)))
+      .limit(1)
+      .all().length > 0
+  );
+}
+
+/**
+ * Clears what was logged for one exercise, the rest of the session untouched:
+ * its sets are removed (soft delete, so the change syncs), with the test
+ * reference they produced, and its effort and notes are emptied. The
+ * exercise goes back to "To do".
+ */
+export function clearLog(exerciseLogId: string): void {
+  const now = Date.now();
+  db.transaction((tx) => {
+    const sets = tx
+      .select({ id: setLog.id })
+      .from(setLog)
+      .where(and(eq(setLog.exerciseLogId, exerciseLogId), isNull(setLog.deletedAt)))
+      .all()
+      .map((set) => set.id);
+    if (sets.length > 0) {
+      tx.update(setLog).set({ deletedAt: now }).where(inArray(setLog.id, sets)).run();
+      tx.update(reference)
+        .set({ deletedAt: now })
+        .where(and(inArray(reference.sourceSetLogId, sets), isNull(reference.deletedAt)))
+        .run();
+    }
+    tx.update(exerciseLog).set({ effortValue: null, notes: '' }).where(eq(exerciseLog.id, exerciseLogId)).run();
+    tx.delete(activeTimer).where(eq(activeTimer.exerciseLogId, exerciseLogId)).run();
+  });
+}
+
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /**

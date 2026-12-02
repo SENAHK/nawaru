@@ -9,7 +9,7 @@ import { before, describe, it } from 'node:test';
 import { eq, sql } from 'drizzle-orm';
 
 import { db, schema } from '../../src/db/client';
-import { addFreeExercise, getAddExerciseDraft, loadLogSession, saveLog } from '../../src/db/queries/log';
+import { addFreeExercise, clearLog, getAddExerciseDraft, hasLoggedSets, loadLogSession, saveLog } from '../../src/db/queries/log';
 import { completeOnboarding, getAthlete } from '../../src/db/queries/profile';
 import {
   deleteWorkout,
@@ -227,6 +227,33 @@ describe('database flow', () => {
     assert.equal(getActiveWorkout(), null);
     // It can be logged again.
     assert.ok(ensureWorkout(session.scheduledSessionId!, false));
+  });
+  it('clears the log of one exercise, the rest of the session kept', () => {
+    const [press] = db.select().from(schema.exercise).where(eq(schema.exercise.slug, 'bench-press')).all();
+    const exerciseLogId = addFreeExercise(null, getAddExerciseDraft(press.id)!);
+    const log = loadLogSession(exerciseLogId)!;
+    const rows = buildPlannedRows(log.dosage, 60).map((row, index) => ({
+      ...row,
+      result: index === 0 ? ('fail' as const) : ('success' as const),
+      done: true,
+    }));
+    saveLog(exerciseLogId, rows, { ...log.details, effortValue: 2, notes: 'Heavy' }, log.gradeSystem);
+    const before = getFreeWorkouts({ from: today(), to: today() })[0];
+    const item = () => getFreeWorkouts({ from: today(), to: today() })[0].items.find((i) => i.exerciseLogId === exerciseLogId)!;
+    assert.equal(item().state, 'partial');
+    assert.equal(hasLoggedSets(exerciseLogId), true);
+
+    clearLog(exerciseLogId);
+    assert.equal(item().state, 'todo');
+    assert.equal(hasLoggedSets(exerciseLogId), false);
+    const cleared = loadLogSession(exerciseLogId)!;
+    assert.deepEqual([cleared.savedSets.length, cleared.details.effortValue, cleared.details.notes], [0, null, '']);
+    // The other exercises of the workout keep their logs.
+    const after = getFreeWorkouts({ from: today(), to: today() })[0];
+    assert.deepEqual(
+      after.items.filter((i) => i.exerciseLogId !== exerciseLogId).map((i) => i.state),
+      before.items.filter((i) => i.exerciseLogId !== exerciseLogId).map((i) => i.state),
+    );
   });
 });
 

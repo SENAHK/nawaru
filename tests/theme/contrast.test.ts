@@ -53,6 +53,7 @@ for (const name of themeNames) {
         atLeast(colors.accentText, stop, TEXT, 'accentText on glow');
       }
       atLeast(colors.textInverse, colors.textPrimary, TEXT, 'active chip');
+      atLeast('#FFFFFF', colors.prominent, TEXT, 'native prominent button');
     });
 
     it('reads primary text at the brightest point of the halo', { skip: !halo }, () => {

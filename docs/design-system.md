@@ -101,6 +101,7 @@ Les composants n'utilisent **que** ces tokens, jamais les palettes de base.
 | `onAccent` | `stone.950` | `stone.950` | Texte sur fond violet (toujours sombre : contraste 5.4:1, le blanc ne passe pas AA) |
 | `accentText` | `heather.300` | `heather.700` | Liens, valeurs mises en avant sur fond neutre |
 | `accentSubtle` | `heather.400` à 16 % | `heather.400` à 18 % | Fond d'un chip ou d'une ligne sélectionnés |
+| `prominent` | `violet.600` (Lavender), `green.700` (Sage) | idem | Fond des boutons natifs `prominent` de la toolbar iOS, sous texte blanc (AA) |
 | `success` | `moss.300` | `moss.700` | Séance faite, set réussi |
 | `danger` | `clay.300` | `clay.600` | Set échoué, suppression |
 | `info` | `sky.300` | `sky.700` | Informations, repos |
@@ -116,7 +117,7 @@ Chaque phase colore toute la zone timer (le haut de l'écran en vue partagée, t
 | `on` (effort) | `heather.400` | `stone.950` | Le moment le plus visible |
 | `off` (pause entre reps) | `moss.700` | `stone.50` | Respiration courte |
 | `rest` (repos entre sets) | `sky.900` | `stone.50` | Calme, long |
-| `switch` (changement de côté, 10s) | `clay.900` | `stone.50` | Distinct de toutes les autres phases |
+| `switch` (repos entre les côtés, 8 s par défaut) | Couleurs de `rest` | Texte de `rest` | Affiché comme un repos (`REST`, sans main) : ce n'est qu'une courte pause avant l'autre côté |
 | `done` (exercice terminé) | `moss.500` | `stone.950` | Validation |
 | `paused` | Phase en cours, assombrie (overlay noir 50 %) | `stone.50` | On voit où l'on s'est arrêté |
 
@@ -259,6 +260,7 @@ Liste fermée pour la V1. Chaque composant consomme uniquement des tokens.
 | `TabBar` | 5 onglets (`Today`, `Calendar`, `Programs`, `Library`, `Progress`) | Icône + libellé, actif en `accent` |
 | `EmptyState` | icône, titre, texte, action | |
 | `Toast` | info, succès | Bas d'écran au-dessus de la TabBar, 3s ; `showToast(text)` depuis n'importe quel écran |
+| `ScreenFooter` | actions de bas d'écran, une `primary` | iOS, écran poussé : toolbar native du bas (flou, Liquid Glass dès iOS 26), le scroll a `contentInsetAdjustmentBehavior="automatic"`. Modales (pas de toolbar native) et autres plateformes : boutons flottants sur un dégradé vers le fond ; le scroll réserve `useFooterSpace()` |
 | `TimerPanel` | `compact` (au-dessus du log), `focus` (plein écran) ; phases §2.3 | Commandes `Back`, `Pause`, `Skip` ; barre de progression de l'étape ; ligne `Up next` |
 | `TimerLiveActivity` | écran verrouillé, Dynamic Island | Composants SwiftUI (`@expo/ui/swift-ui`), hors tokens RN : reprendre les couleurs de `timerPhases` |
 
@@ -266,7 +268,8 @@ Liste fermée pour la V1. Chaque composant consomme uniquement des tokens.
 
 - Phrases courtes, casse "Sentence case" (`Start session`, pas `Start Session`).
 - Vocabulaire fixe : `Program`, `Week`, `Session`, `Exercise`, `Set`, `Rep`, `Rest`, `Hang`, `Log`, `Test`, `Reference`.
-- Phases du timer : `GET READY`, `HANG` (ou `GO` pour les exercices hors poutre), `OFF`, `REST`, `SWITCH`, `DONE`.
+- Phases du timer : `GET READY`, `HANG` (ou `GO` pour les exercices hors poutre), `OFF`, `REST` (aussi pour le repos entre les côtés), `DONE`.
+- Effort d'un seul côté : la main (`→ RIGHT`) est le titre en haut du timer, la phase (`HANG`, `PAUSED`) est au-dessus du décompte.
 - Côtés : `LEFT` / `RIGHT` en `displayL`, accompagnés d'une flèche.
 - Formats :
 

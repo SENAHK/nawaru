@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
+import { ScreenFooter, useFooterSpace } from '@/components/screen-footer';
 import { Stepper } from '@/components/stepper';
 import { showToast } from '@/components/toast';
 import type { DosageScheme } from '@/db/enums';
@@ -67,6 +68,7 @@ export default function AddExerciseScreen() {
   }>();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const footerSpace = useFooterSpace(true);
   const [draft, setDraft] = useState<AddExerciseDraft | null>(() =>
     params.exerciseId ? getAddExerciseDraft(params.exerciseId) : null,
   );
@@ -118,7 +120,7 @@ export default function AddExerciseScreen() {
         action={params.exerciseId ? 'Cancel' : 'Back'}
         onAction={() => (params.exerciseId ? router.back() : setDraft(null))}
       />
-      <ScrollView contentContainerStyle={styles.form}>
+      <ScrollView contentContainerStyle={[styles.form, { paddingBottom: footerSpace }]}>
         <AppText variant="bodySm" color="textSecondary">
           {schemeLabels[draft.scheme]} ·{' '}
           {draft.source === 'last' ? 'Pre-filled from your last time' : 'Default values'}
@@ -163,10 +165,14 @@ export default function AddExerciseScreen() {
 
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + space[3] }]}>
-        <Button title="Add" variant="secondary" size="lg" onPress={() => add(false)} style={styles.footerButton} />
-        <Button title="Add and start" size="lg" onPress={() => add(true)} style={styles.footerButton} />
-      </View>
+      <ScreenFooter
+        floating
+        background={colors.surface}
+        actions={[
+          { title: 'Add', onPress: () => add(false) },
+          { title: 'Add and start', onPress: () => add(true), primary: true },
+        ]}
+      />
     </View>
   );
 }
@@ -211,11 +217,4 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   name: { width: space[16] + space[4] },
   stepper: { flex: 1, flexDirection: 'row' },
-  footerButton: { flex: 1 },
-  footer: {
-    flexDirection: 'row',
-    gap: space[3],
-    paddingTop: space[3],
-    paddingHorizontal: space[4],
-  },
 });

@@ -96,7 +96,7 @@ Trois blocs : **catalogue** (exercices, lecture seule en V1), **plan** (programm
 | `boulder_grade_system` | enum | `font`, `v_scale` |
 | `route_grade_system` | enum | `french`, `yds` |
 | `prep_countdown_s` | int | Défaut 10 |
-| `side_switch_rest_s` | int | Défaut 10 (unilatéral) |
+| `side_switch_rest_s` | int | 8 pour un nouveau profil (`DEFAULT_SIDE_SWITCH_REST_S`) ; défaut de colonne 10, gardé pour ne pas reconstruire la table |
 | `theme` | enum | `dark`, `light`, `system` ; défaut `dark` |
 | `timer_sounds_enabled` | bool | Défaut `true` |
 | `timer_volume` | int | 0 à 100, défaut 100 |
