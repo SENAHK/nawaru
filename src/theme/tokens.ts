@@ -34,8 +34,6 @@ export const lightColors = {
   accentText: p.violet[600],
   onAccent: p.ink[950],
   accentSubtle: 'rgba(115, 93, 196, 0.14)',
-  /** Fill of native prominent buttons (bottom toolbar), under white text. */
-  prominent: p.violet[600],
   success: '#1F7A52',
   successSubtle: 'rgba(42, 151, 99, 0.14)',
   danger: '#C23B31',
@@ -66,7 +64,6 @@ export const darkColors: ColorTokens = {
   accentText: '#B6A6EE',
   onAccent: p.ink[900],
   accentSubtle: 'rgba(157, 136, 228, 0.2)',
-  prominent: p.violet[600],
   success: '#6FD3A0',
   successSubtle: 'rgba(111, 211, 160, 0.14)',
   danger: '#FF8F86',
@@ -88,8 +85,6 @@ export type GradientTokens = {
   /** Glowing card, lavender to powder rose: banner, highlighted card. Carries `glowText`. */
   glow: readonly [string, string];
   glowText: string;
-  /** Opacity of the glow behind the centred carousel item. */
-  tintOpacity: number;
   /** Halo of a screen: violet and rose glows, with their opacity. */
   haloViolet: string;
   haloRose: string;
@@ -101,7 +96,6 @@ export const lightGradients: GradientTokens = {
   accentFill: [p.violet[200], p.violet[300]],
   glow: ['#ECE7FB', '#FCE6EE'],
   glowText: p.ink[950],
-  tintOpacity: 0.7,
   haloViolet: '#B5A3EE',
   haloRose: p.rose[300],
   haloOpacity: 0.45,
@@ -112,7 +106,6 @@ export const darkGradients: GradientTokens = {
   accentFill: ['#BDB0F2', p.violet[400]],
   glow: ['#352B5C', '#4A2A40'],
   glowText: p.night.text,
-  tintOpacity: 0.3,
   haloViolet: '#6B58B8',
   haloRose: '#B04A80',
   haloOpacity: 0.42,
@@ -223,7 +216,6 @@ export const sageLightColors: ColorTokens = {
   accentText: g.green[700],
   onAccent: '#FFFFFF',
   accentSubtle: 'rgba(95, 122, 104, 0.14)',
-  prominent: g.green[700],
   success: '#2A6E46',
   successSubtle: 'rgba(42, 110, 70, 0.12)',
   danger: '#AE3D2D',
@@ -252,7 +244,6 @@ export const sageDarkColors: ColorTokens = {
   accentText: g.green[400],
   onAccent: g.charcoal[900],
   accentSubtle: 'rgba(143, 163, 148, 0.18)',
-  prominent: g.green[700],
   success: '#7CC49A',
   successSubtle: 'rgba(124, 196, 154, 0.14)',
   danger: '#E8907F',
@@ -271,7 +262,6 @@ export const sageLightGradients: GradientTokens = {
   accentFill: [g.green[600], g.green[800]],
   glow: ['#E3E8E2', g.cream[200]],
   glowText: g.stone.ink,
-  tintOpacity: 0,
   haloViolet: g.green[300],
   haloRose: g.cream[300],
   haloOpacity: 0,
@@ -282,7 +272,6 @@ export const sageDarkGradients: GradientTokens = {
   accentFill: [g.green[300], g.green[500]],
   glow: ['#2C312D', g.charcoal[800]],
   glowText: g.stone.text,
-  tintOpacity: 0,
   haloViolet: g.green[600],
   haloRose: g.charcoal[700],
   haloOpacity: 0,
@@ -328,7 +317,7 @@ export type ThemeSet = {
   gradients: GradientTokens;
   categories: Record<CategoryKey, Tone>;
   timer: Record<TimerPhaseKey, TimerPhaseColors>;
-  /** Soft glows behind screens, the carousel and the timer. */
+  /** Soft glows behind screens and the timer. */
   halo: boolean;
 };
 

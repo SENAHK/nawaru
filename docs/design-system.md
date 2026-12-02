@@ -23,7 +23,7 @@ Deux réglages indépendants dans Settings > Appearance, tous deux dans le profi
 | `Theme` | **Sage** (défaut), Lavender | `user_profile.palette` (null = défaut, pour les profils écrits par une app plus ancienne) |
 | `Mode` | Light, Dark, System | `user_profile.theme` |
 
-- **Sage** : charbon, crème et vert sauge grisé, tiré d'une référence éditoriale sombre ; pas de jaune. Mêmes formes que Lavender (arrondis, pills), **sans halo** (ni écran, ni carrousel, ni timer).
+- **Sage** : charbon, crème et vert sauge grisé, tiré d'une référence éditoriale sombre ; pas de jaune. Mêmes formes que Lavender (arrondis, pills), **sans halo** (ni écran, ni timer).
 - **Lavender** : le thème décrit ci-dessous (lavande, rose poudré, halo).
 - Chaque combinaison thème × mode a ses couleurs, dégradés, teintes de catégories et couleurs de timer (`themes` dans `src/theme/tokens.ts`) ; `tests/theme/contrast.test.ts` vérifie le contraste AA des quatre.
 
@@ -101,7 +101,6 @@ Les composants n'utilisent **que** ces tokens, jamais les palettes de base.
 | `onAccent` | `stone.950` | `stone.950` | Texte sur fond violet (toujours sombre : contraste 5.4:1, le blanc ne passe pas AA) |
 | `accentText` | `heather.300` | `heather.700` | Liens, valeurs mises en avant sur fond neutre |
 | `accentSubtle` | `heather.400` à 16 % | `heather.400` à 18 % | Fond d'un chip ou d'une ligne sélectionnés |
-| `prominent` | `violet.600` (Lavender), `green.700` (Sage) | idem | Fond des boutons natifs `prominent` de la toolbar iOS, sous texte blanc (AA) |
 | `success` | `moss.300` | `moss.700` | Séance faite, set réussi |
 | `danger` | `clay.300` | `clay.600` | Set échoué, suppression |
 | `info` | `sky.300` | `sky.700` | Informations, repos |
@@ -260,7 +259,7 @@ Liste fermée pour la V1. Chaque composant consomme uniquement des tokens.
 | `TabBar` | 5 onglets (`Today`, `Calendar`, `Programs`, `Library`, `Progress`) | Icône + libellé, actif en `accent` |
 | `EmptyState` | icône, titre, texte, action | |
 | `Toast` | info, succès | Bas d'écran au-dessus de la TabBar, 3s ; `showToast(text)` depuis n'importe quel écran |
-| `ScreenFooter` | actions de bas d'écran, une `primary` | iOS, écran poussé : toolbar native du bas (flou, Liquid Glass dès iOS 26), le scroll a `contentInsetAdjustmentBehavior="automatic"`. Modales (pas de toolbar native) et autres plateformes : boutons flottants sur un dégradé vers le fond ; le scroll réserve `useFooterSpace()` |
+| `ScreenFooter` | actions de bas d'écran, une `primary` | iOS, écran poussé : toolbar native du bas (flou et fondu du système) portant nos propres `Button` en pleine largeur, le scroll a `contentInsetAdjustmentBehavior="automatic"`. Modales (pas de toolbar native) et autres plateformes : boutons flottants sur un dégradé vers le fond ; le scroll réserve `useFooterSpace()` |
 | `TimerPanel` | `compact` (au-dessus du log), `focus` (plein écran) ; phases §2.3 | Commandes `Back`, `Pause`, `Skip` ; barre de progression de l'étape ; ligne `Up next` |
 | `TimerLiveActivity` | écran verrouillé, Dynamic Island | Composants SwiftUI (`@expo/ui/swift-ui`), hors tokens RN : reprendre les couleurs de `timerPhases` |
 

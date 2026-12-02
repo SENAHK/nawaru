@@ -240,36 +240,30 @@ Exemple : arrêt d'un Repeaters pendant la rep 3 du set 4 → sets 1 à 3 avec `
 
 ## 8. Live Activity
 
-Quand l'app passe en arrière-plan ou que l'écran se verrouille avec un timer `running` ou `paused`, une Live Activity affiche le timer sur l'écran verrouillé et dans la Dynamic Island. Elle est réalisée avec `expo-widgets` (layouts en `@expo/ui/swift-ui`), qui demande un development build.
+Tant qu'un timer est `running` ou `paused`, une Live Activity l'affiche sur l'écran verrouillé et dans la Dynamic Island. Elle est réalisée avec `expo-widgets` (layout en `@expo/ui/swift-ui`, `src/features/timer/timer-activity.tsx`), pilotée par `live-activity.ts`. Elle demande un build natif qui inclut le module (version 1.1.0 et suivantes) ; sur un build plus ancien, sur web et sur Android, les appels ne font rien.
 
 | Zone | Contenu |
 | --- | --- |
-| Titre | Pastille de la couleur de phase + nom de la phase (`Rest`, `Hang`, `Get ready`) |
-| Ligne 2 | `Set 1 of 4` à gauche, `Up next: …` à droite |
+| Écran verrouillé, ligne 1 | Main et phase (`LEFT · HANG`, `REST`, `PAUSED`) à gauche, `Set 1/4 · Rep 2/6` à droite |
+| Écran verrouillé, ligne 2 | Nom de l'exercice, décompte en grand |
 | Progression | Barre d'avancement de l'étape |
-| Décompte | Temps restant, en grand |
-| Boutons | `Skip rest` (phase `rest` seulement) et `Pause` / `Resume` |
-| Dynamic Island compacte | Pastille de phase à gauche, décompte à droite |
+| Bas | `Up next: …` |
+| Fond | Couleur de la phase du thème courant (§2.3 de `design-system.md`), le repos entre les côtés comme un repos |
+| Dynamic Island compacte | Symbole de la phase à gauche, décompte à droite, en teinte claire (le fond de l'île est noir) |
+| Dynamic Island étendue | Main et phase, contexte, décompte, barre, `Up next` |
 
-Cycle de vie :
+Le décompte et la barre sont des vues natives (`Text` et `ProgressView` avec `timerInterval`) : ils avancent seuls, comme un minuteur système, à partir des instants de début et de fin de l'étape. En pause, `pauseTime` fige le texte et la barre affiche l'avancement au moment de la pause. Une étape manuelle (sans durée) compte vers le haut.
+
+Cycle de vie (`syncTimerActivity`, appelé à chaque transition du store) :
 
 | Moment | Appel |
 | --- | --- |
-| Démarrage du timer | `start(props)` |
-| Chaque transition (étape, pause, reprise, `+30s`) | `update(props)` avec la phase, les libellés et l'instant de fin de l'étape |
-| `done` | `update` vers l'état `Done`, puis `end` après quelques secondes |
-| `stopped` ou log enregistré | `end('immediate')` |
-| Lancement de l'app | `getInstances()` pour retrouver ou fermer une activité orpheline |
+| Démarrage du timer | `start(props, 'nawaru://log/<exerciseLogId>')` : un tap rouvre l'écran du log |
+| Chaque transition (étape, pause, reprise, `+30s`, sets ajoutés) | `update(props)` |
+| `done`, `stopped`, log enregistré ou fermé | `end('immediate')` |
+| Relance de l'app avec un timer restauré | `getInstances()` reprend l'activité laissée par le processus précédent |
 
-Les mises à jour n'ont lieu qu'aux transitions, jamais chaque seconde : le décompte doit donc avancer seul côté système, à partir de l'instant de fin transmis.
-
-**Points non couverts par la doc d'`expo-widgets`, à lever au prototype :**
-
-1. Un texte de décompte et une barre de progression qui avancent seuls dans une Live Activity. Sans cela, le décompte serait figé entre deux transitions, et il faudrait afficher l'heure de fin à la place.
-2. Des boutons interactifs dans une Live Activity. La doc ne les décrit que pour les widgets, et précise que les événements n'atteignent le JS que si le processus de l'app est vivant. C'est le cas tant que la boucle de silence tourne (§4.3), mais pas en pause : il faudra soit garder la boucle active en pause, soit retirer le bouton `Resume` de la Live Activity.
-3. `update()` appelé depuis l'app en arrière-plan.
-
-Si le point 2 échoue, la Live Activity reste utile en lecture seule ; un tap dessus ouvre S4.
+Pas de mise à jour à chaque seconde. Pas de boutons pour l'instant : les événements d'une Live Activity n'atteignent le JS que si l'app est vivante, ce qui n'est pas garanti en pause (§4.3).
 
 ## 9. Organisation du code
 
@@ -280,14 +274,17 @@ src/features/timer/
   machine.ts          # (state, événement, now) → state             (pur)
   cues.ts             # (state avant, state après, now) → sons      (pur)
   rows.ts             # lignes du log et remplissage par le timer   (pur)
+  labels.ts           # textes du timer : phase, main, Up next      (pur)
   audio.ts            # players expo-audio
   store.ts            # session en cours, boucle d'horloge, persistance
   timer-panel.tsx     # zone timer (vue partagée et mode focus)
   set-row.tsx         # ligne de set du log
+  timer-activity.tsx  # layout de la Live Activity (runtime widget)
+  live-activity.ts    # démarrage, mises à jour et fin de la Live Activity
 tests/timer/          # tests unitaires des fichiers purs (npm test)
 ```
 
-Les fichiers purs sont couverts par des tests unitaires (`npm test`, lanceur de tests de Node via `tsx`). La boucle de silence est dans `audio.ts` (`keepAwakeWithSilence`, `stopSilence`, fichier `assets/sounds/silence.wav`) : lancée quand le timer passe en `running` avec les sons activés, relancée à chaque `tick` si iOS l'a arrêtée, arrêtée en pause, à la fin et quand les sons sont coupés. La Live Activity (`live-activity.tsx`) viendra ensuite.
+Les fichiers purs sont couverts par des tests unitaires (`npm test`, lanceur de tests de Node via `tsx`). La boucle de silence est dans `audio.ts` (`keepAwakeWithSilence`, `stopSilence`, fichier `assets/sounds/silence.wav`) : lancée quand le timer passe en `running` avec les sons activés, relancée à chaque `tick` si iOS l'a arrêtée, arrêtée en pause, à la fin et quand les sons sont coupés. La Live Activity est dans `timer-activity.tsx` (layout) et `live-activity.ts` (cycle de vie) ; les textes partagés avec l'écran (phase, main, `Up next`, contexte) sont dans `labels.ts`.
 
 ## 10. À valider au prototype
 

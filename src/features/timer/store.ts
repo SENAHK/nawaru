@@ -19,6 +19,7 @@ import {
 import { keepAwakeWithSilence, loadSounds, playCue, stopSilence, unloadSounds } from './audio';
 import { buildSteps, setCount, withSetCount } from './build-steps';
 import { computeCues } from './cues';
+import { endTimerActivity, syncTimerActivity } from './live-activity';
 import * as machine from './machine';
 import { back, completeManual, pause, resume, skip, stop } from './machine';
 import {
@@ -116,6 +117,7 @@ export function restoreSession(): void {
     startLoop();
   }
   emit();
+  syncTimerActivity(session);
 }
 
 function persist() {
@@ -189,6 +191,7 @@ function commitTimer(
   };
   persist();
   emit();
+  syncTimerActivity(session);
 
   if (next.status === 'running') startLoop();
   else stopLoop();
@@ -336,6 +339,7 @@ export function saveSession(): SavedReference | null {
 /** Drops the session without saving (the exercise log itself stays). */
 export function closeSession(): void {
   stopLoop();
+  endTimerActivity();
   unloadSounds();
   clearActiveTimer();
   session = null;

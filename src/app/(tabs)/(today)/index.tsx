@@ -1,13 +1,9 @@
 import { router } from 'expo-router';
 import {
-  Check,
   ChevronDown,
   ChevronRight,
-  FlaskConical,
   Plus,
-  Repeat,
   Settings,
-  Weight,
 } from 'lucide-react-native';
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
@@ -16,13 +12,9 @@ import { AppText } from '@/components/app-text';
 import { Avatar } from '@/components/avatar';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
-import { Carousel } from '@/components/carousel';
-import { categoryIcons } from '@/components/category-icon';
 import { Enter } from '@/components/enter';
-import { TintGlow } from '@/components/tint-glow';
 import { IconButton } from '@/components/icon-button';
 import { Illustration } from '@/components/illustrations';
-import { InsightLine } from '@/components/insight-line';
 import { ListItem } from '@/components/list-item';
 import { Metric } from '@/components/metric';
 import { Screen } from '@/components/screen';
@@ -33,7 +25,7 @@ import { getCalendarSessions, getTodayData } from '@/db/queries/schedule';
 import { useDbQuery } from '@/db/use-db-version';
 import { openSession, SessionCard } from '@/features/session/session-card';
 import { useSession } from '@/features/timer/store';
-import { featuredSession, todayHero, weekRings } from '@/features/today/summary';
+import { todayHero, weekRings } from '@/features/today/summary';
 import { addDays, mondayOf, today } from '@/lib/dates';
 import { formatDate, formatGrip } from '@/lib/format';
 import { size, space, touch, useTheme } from '@/theme';
@@ -43,7 +35,7 @@ const ILLUSTRATION_SIZE = 140;
 
 // S1 Today (docs/screens.md).
 export default function TodayScreen() {
-  const { colors, categories, programTone } = useTheme();
+  const { colors, programTone } = useTheme();
   const date = today();
   const monday = mondayOf(date);
   const data = useDbQuery(() => getTodayData(date), date);
@@ -54,14 +46,10 @@ export default function TodayScreen() {
   const athleteName = useDbQuery(() => getAthlete()?.displayName ?? null, 'athlete-name');
   const activeSession = useSession();
   const [missedOpen, setMissedOpen] = useState(false);
-  const [centred, setCentred] = useState(0);
 
   const sessionsToday = [...data.sessions, ...data.freeSessions];
   const nothingToday = sessionsToday.length === 0;
   const hero = todayHero({ ...data, sessions: sessionsToday });
-  const featured = featuredSession(sessionsToday);
-  const item = featured?.items[Math.min(centred, featured.items.length - 1)] ?? null;
-  const tone = item ? categories[item.category] : null;
   const reference = data.lastReference;
 
   return (
@@ -88,42 +76,6 @@ export default function TodayScreen() {
           </AppText>
         ) : null}
       </Enter>
-
-      {featured && item && tone ? (
-        <Enter index={2} style={styles.featured}>
-          <View>
-            <TintGlow color={tone.fill[1]} />
-            <Carousel
-              key={featured.scheduledSessionId ?? featured.workoutId}
-              items={featured.items.map((exercise) => ({
-                key: exercise.key,
-                icon: categoryIcons[exercise.category],
-                tone: categories[exercise.category],
-                title: exercise.name,
-                value: exercise.loadLabel || undefined,
-                accessibilityLabel: [exercise.name, exercise.summary, exercise.loadLabel]
-                  .filter(Boolean)
-                  .join(', '),
-              }))}
-              onIndexChange={setCentred}
-              onPressItem={() => openSession(featured)}
-            />
-          </View>
-          {/* Insights of the centred exercise fade in when it changes. */}
-          <Enter key={item.key} rise={false} style={[styles.padded, styles.insights]}>
-            {item.summary ? (
-              <InsightLine icon={Repeat} text={item.summary} color={tone.text} />
-            ) : null}
-            {item.state === 'done' ? (
-              <InsightLine icon={Check} text="Done" color={colors.success} />
-            ) : item.isTest ? (
-              <InsightLine icon={FlaskConical} text="Test" color={colors.info} />
-            ) : item.loadLabel ? (
-              <InsightLine icon={Weight} text={item.loadLabel} color={colors.accentText} />
-            ) : null}
-          </Enter>
-        </Enter>
-      ) : null}
 
       {nothingToday ? (
         <Enter index={2} style={[styles.padded, styles.empty]}>
@@ -257,13 +209,10 @@ export default function TodayScreen() {
 }
 
 const styles = StyleSheet.create({
-  // The carousel runs edge to edge: padding is applied per block.
   screen: { paddingHorizontal: 0, gap: space[6], paddingTop: space[3] },
   padded: { paddingHorizontal: space[4] },
   centered: { textAlign: 'center' },
   hero: { gap: space[2], paddingTop: space[2] },
-  featured: { gap: space[4] },
-  insights: { gap: space[2] },
   empty: { alignItems: 'center', gap: space[4] },
   sections: { gap: space[3] },
   section: { gap: space[3] },
