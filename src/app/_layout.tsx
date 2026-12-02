@@ -21,6 +21,7 @@ import { db } from '@/db/client';
 import { DatabaseGate } from '@/db/provider';
 import { getAthlete } from '@/db/queries/profile';
 import { refreshDbQueries, useDbQuery } from '@/db/use-db-version';
+import { setActivityColors } from '@/features/timer/live-activity';
 import { restoreSession } from '@/features/timer/store';
 import { startSync, useSyncStatus } from '@/sync/controller';
 import { readSyncState } from '@/sync/engine';
@@ -76,7 +77,9 @@ function RootNavigator() {
   // the screen coming into view reflects changes made elsewhere.
   const pathname = usePathname();
   useEffect(() => refreshDbQueries(), [pathname]);
-  const { colors, scheme, setPreference, setName } = useTheme();
+  const { colors, scheme, setPreference, setName, timer: timerColors } = useTheme();
+  // The Live Activity draws the timer in the colours of the current theme.
+  useEffect(() => setActivityColors(timerColors), [timerColors]);
   const headerOptions = useStackHeaderOptions();
   // With a backend, sign-in comes first and lasts until this device holds the
   // signed-in account's data (docs/sync.md §3). Then, until the athlete

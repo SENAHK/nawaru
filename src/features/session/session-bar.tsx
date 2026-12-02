@@ -6,7 +6,8 @@ import { AppText } from '@/components/app-text';
 import type { ActiveWorkout } from '@/db/queries/schedule';
 import { currentStep, remainingMs } from '@/features/timer/machine';
 import type { Session } from '@/features/timer/store';
-import { phaseLabel, useNow } from '@/features/timer/timer-panel';
+import { phaseLabel } from '@/features/timer/labels';
+import { useNow } from '@/features/timer/timer-panel';
 import { formatCountdown } from '@/lib/format';
 import { space, useTheme } from '@/theme';
 
