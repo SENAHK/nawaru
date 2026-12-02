@@ -80,8 +80,3 @@ export function todayHero({ sessions, next, hasActiveProgram, week }: HeroInput)
   };
 }
 
-/** The session whose exercises fill the carousel: the first one left to do, else the first. */
-export function featuredSession(sessions: SessionSummary[]): SessionSummary | null {
-  const withItems = sessions.filter((session) => session.items.length > 0);
-  return withItems.find((session) => session.status !== 'done') ?? withItems[0] ?? null;
-}

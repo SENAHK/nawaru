@@ -1,11 +1,11 @@
 import { Stack } from 'expo-router';
-import { Fragment, useId } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { useId } from 'react';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { Button } from '@/components/button';
-import { space, touch, typography, useTheme } from '@/theme';
+import { space, touch, useTheme } from '@/theme';
 
 export type FooterAction = {
   title: string;
@@ -45,32 +45,36 @@ export function useFooterSpace(floating?: boolean) {
 /**
  * The actions at the bottom of a screen, floating over the content with a
  * fade, like the header. On iOS (pushed screens) they live in the native
- * bottom toolbar, with the system's blur (Liquid Glass from iOS 26); the
+ * bottom toolbar, with the system's blur and edge fade; the
  * screen's scroll view needs `contentInsetAdjustmentBehavior="automatic"`.
  * Elsewhere, and in modals, they sit over a gradient into the background.
  */
 export function ScreenFooter({ actions, floating, background }: Props) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const id = useId();
 
+  const buttons = actions.map((action) => (
+    <Button
+      key={action.title}
+      title={action.title}
+      size="lg"
+      variant={action.primary ? 'primary' : 'secondary'}
+      disabled={action.disabled}
+      onPress={action.onPress}
+      style={styles.button}
+    />
+  ));
+
   if (usesToolbar(floating)) {
+    // Native bar buttons size to their label: the app's own buttons go in a
+    // custom item instead, full width like the other main actions.
     return (
       <Stack.Toolbar>
-        <Stack.Toolbar.Spacer />
-        {actions.map((action) => (
-          <Fragment key={action.title}>
-            <Stack.Toolbar.Button
-              variant={action.primary ? 'prominent' : 'plain'}
-              tintColor={action.primary ? colors.prominent : colors.textPrimary}
-              disabled={action.disabled}
-              onPress={action.onPress}
-              style={styles.label}>
-              {action.title}
-            </Stack.Toolbar.Button>
-            <Stack.Toolbar.Spacer />
-          </Fragment>
-        ))}
+        <Stack.Toolbar.View hidesSharedBackground>
+          <View style={[styles.row, { width: width - space[4] * 2 }]}>{buttons}</View>
+        </Stack.Toolbar.View>
       </Stack.Toolbar>
     );
   }
@@ -90,17 +94,7 @@ export function ScreenFooter({ actions, floating, background }: Props) {
         </Defs>
         <Rect width="100%" height="100%" fill={`url(#${id})`} />
       </Svg>
-      {actions.map((action) => (
-        <Button
-          key={action.title}
-          title={action.title}
-          size="lg"
-          variant={action.primary ? 'primary' : 'secondary'}
-          disabled={action.disabled}
-          onPress={action.onPress}
-          style={styles.button}
-        />
-      ))}
+      {buttons}
     </View>
   );
 }
@@ -117,5 +111,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[4],
   },
   button: { flex: 1 },
-  label: { fontFamily: typography.bodyStrong.fontFamily, fontSize: typography.bodyStrong.fontSize },
+  row: { flexDirection: 'row', gap: space[3] },
 });

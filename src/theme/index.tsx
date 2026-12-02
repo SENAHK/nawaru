@@ -24,7 +24,7 @@ type ThemeContextValue = {
   categories: Record<CategoryKey, Tone>;
   /** Full-screen timer colours of the current theme. */
   timer: Record<TimerPhaseKey, TimerPhaseColors>;
-  /** Whether the current theme draws soft glows (screen halo, carousel, timer). */
+  /** Whether the current theme draws soft glows (screen halo, timer). */
   halo: boolean;
   /** Tone of a program from the value stored in `enrollment.color`. */
   programTone: (stored: string | null | undefined) => Tone;
