@@ -15,17 +15,27 @@ const sources: Record<Cue, number> = {
 let players: Record<Cue, AudioPlayer> | null = null;
 let silence: AudioPlayer | null = null;
 
+let audioModeSet = false;
+
+// Background playback needs a development build (the `audio` background
+// mode); in Expo Go, sounds play in the foreground only. Mixing keeps the
+// athlete's music playing under the beeps (docs/timer.md §4.2).
+function setAudioMode(): void {
+  if (audioModeSet) return;
+  audioModeSet = true;
+  setAudioModeAsync({
+    playsInSilentMode: true,
+    shouldPlayInBackground: true,
+    interruptionMode: 'mixWithOthers',
+  }).catch(() => {
+    audioModeSet = false;
+  });
+}
+
 /** Creates one player per sound. `volume` is 0–100. */
 export function loadSounds(volume: number): void {
+  setAudioMode();
   if (!players) {
-    // Background playback needs a development build (the `audio` background
-    // mode); in Expo Go, sounds play in the foreground only. Mixing keeps the
-    // athlete's music playing under the beeps (docs/timer.md §4.2).
-    setAudioModeAsync({
-      playsInSilentMode: true,
-      shouldPlayInBackground: true,
-      interruptionMode: 'mixWithOthers',
-    }).catch(() => {});
     players = Object.fromEntries(
       (Object.keys(sources) as Cue[]).map((cue) => [cue, createAudioPlayer(sources[cue])]),
     ) as Record<Cue, AudioPlayer>;
@@ -53,8 +63,13 @@ export function playCue(cue: Cue): void {
  * tick: it restarts the loop if iOS stopped it (headphones unplugged, call).
  */
 export function keepAwakeWithSilence(): void {
+  setAudioMode();
   if (!silence) {
-    silence = createAudioPlayer(require('@/assets/sounds/silence.wav'));
+    // Each beep asks iOS to release the audio session once it ends; as a
+    // keeper, the silence holds it, else the app could fall asleep.
+    silence = createAudioPlayer(require('@/assets/sounds/silence.wav'), {
+      keepAudioSessionActive: true,
+    });
     silence.loop = true;
   }
   if (!silence.playing) silence.play();
