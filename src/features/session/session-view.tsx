@@ -27,7 +27,7 @@ import {
 import { closeSession, getSession } from '@/features/timer/store';
 import { parseCalendarDate, toCalendarDate, today } from '@/lib/dates';
 import { formatDate } from '@/lib/format';
-import { border, radius, size, space, useTheme } from '@/theme';
+import { border, opacity, radius, size, space, useTheme } from '@/theme';
 
 import { ExerciseLine, SessionOrigin, StatusBadge } from './session-parts';
 
@@ -192,7 +192,8 @@ export function SessionView({ session }: { session: SessionSummary | null }) {
 
         {session.items.map((item, index) => (
           <Enter key={item.key} index={index}>
-          <Card>
+          {/* A finished exercise steps back, the ones left to do stand out. */}
+          <Card style={item.state === 'done' ? styles.done : undefined}>
             <ExerciseLine item={item} linked />
             {item.isTest ? <Badge variant="test" label="Test" /> : null}
             {item.note ? (
@@ -257,6 +258,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   state: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[1] },
   note: { fontStyle: 'italic' },
+  done: { opacity: opacity.muted },
   performed: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -128,7 +128,8 @@ const TimerActivity = (props: TimerActivityProps, environment: LiveActivityEnvir
     compactLeading: <Image systemName={symbol} color={islandTint} />,
     // A timer text takes all the width it can: hold it to the digits.
     compactTrailing: <VStack modifiers={[frame({ maxWidth: 52 })]}>{clock(15, islandTint)}</VStack>,
-    minimal: <Image systemName={symbol} color={islandTint} />,
+    // Shown when another app shares the island (music...): the time left, not an icon.
+    minimal: <VStack modifiers={[frame({ maxWidth: 40 })]}>{clock(12, islandTint)}</VStack>,
     expandedLeading: (
       <VStack alignment="leading" spacing={2} modifiers={[padding({ leading: 8, top: 4 })]}>
         <Text modifiers={[font({ size: 17, weight: 'bold' }), foregroundStyle(islandTint), lineLimit(1)]}>

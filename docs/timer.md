@@ -52,7 +52,7 @@ Libellé affiché pour `on` : `HANG` si l'exercice utilise un hangboard, sinon `
 | --- | --- |
 | `both` | `side = null` sur toutes les étapes |
 | `left` ou `right` | Même séquence, le côté est affiché sur chaque étape d'effort |
-| `alternate` | Chaque set devient : effort gauche → `switch` (`side_switch_rest_s`, 8 s par défaut) → effort droite → `rest`. Toujours gauche en premier. À l'écran, `switch` s'affiche comme un repos (`REST`, couleurs du repos, sans main) ; `Up next` annonce la main suivante |
+| `alternate` | Chaque set devient : effort gauche → `switch` (`side_switch_rest_s`, 8 s par défaut) → effort droite → `rest`. Pas de `switch` pour `reps` et `circuit` : l'effort est manuel (une coche le termine), on enchaîne directement l'autre côté. Toujours gauche en premier. À l'écran, `switch` s'affiche comme un repos (`REST`, couleurs du repos, sans main) ; `Up next` annonce la main suivante |
 
 Pour `intervals` en `alternate`, "effort" désigne tout le bloc de reps d'un côté : le dernier `off` du côté gauche est remplacé par `switch`, celui du côté droit par `rest`.
 
@@ -250,6 +250,7 @@ Tant qu'un timer est `running` ou `paused`, une Live Activity l'affiche sur l'é
 | Bas | `Up next: …` |
 | Fond | Couleur de la phase du thème courant (§2.3 de `design-system.md`), le repos entre les côtés comme un repos |
 | Dynamic Island compacte | Symbole de la phase à gauche, décompte à droite, en teinte claire (le fond de l'île est noir) |
+| Dynamic Island minimale (une autre app partage l'île, par exemple la musique) | Le décompte seul |
 | Dynamic Island étendue | Main et phase, contexte, décompte, barre, `Up next` |
 
 Le décompte et la barre sont des vues natives (`Text` et `ProgressView` avec `timerInterval`) : ils avancent seuls, comme un minuteur système, à partir des instants de début et de fin de l'étape. En pause, `pauseTime` fige le texte et la barre affiche l'avancement au moment de la pause. Une étape manuelle (sans durée) compte vers le haut.

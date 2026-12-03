@@ -85,6 +85,13 @@ describe('buildSteps', () => {
     assert.deepEqual(phases(dosage), ['prep', 'on:l', 'off:l', 'on:l', 'switch:r', 'on:r', 'off:r', 'on:r']);
   });
 
+  it('goes straight to the other side, with no switch rest, for reps', () => {
+    assert.deepEqual(
+      phases({ scheme: 'reps', side: 'alternate', sets: 2, reps: 8, restBetweenSetsS: 60 }),
+      ['prep', 'on:l', 'on:r', 'rest', 'on:l', 'on:r'],
+    );
+  });
+
   it('uses manual effort steps for reps and circuits', () => {
     const steps = buildSteps(
       { scheme: 'reps', side: 'both', sets: 2, reps: 5, restBetweenSetsS: 120 },

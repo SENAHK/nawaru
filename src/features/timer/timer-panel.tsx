@@ -1,3 +1,4 @@
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import {
   ArrowLeft,
   ArrowRight,
@@ -40,6 +41,8 @@ import { dispatch, toggleSounds, type Session } from './store';
 import type { TimerState } from './types';
 
 const REFRESH_MS = 100;
+// Liquid Glass exists from iOS 26; earlier, the panel stays opaque.
+const LIQUID_GLASS = isLiquidGlassAvailable();
 
 /** Re-renders on a short interval while the timer is running. */
 export function useNow(running: boolean): number {
@@ -90,19 +93,24 @@ export function TimerPanel({ session, timer, focus, onToggleFocus, onClose }: Ti
   // On one side at a time, the hand is the headline and the phase sits above
   // the countdown; during the rest between sides, no hand is shown.
   const sided = step?.side != null && phase !== 'switch';
+  const glass = !focus && LIQUID_GLASS;
 
   return (
     <Animated.View
       style={[
         styles.root,
-        focus && styles.focus,
+        focus ? styles.focus : styles.floating,
         {
           paddingTop: insets.top,
-          backgroundColor: palette.bg,
+          backgroundColor: glass ? 'transparent' : palette.bg,
           transitionProperty: 'backgroundColor',
           transitionDuration: motion.slow,
         },
       ]}>
+      {/* Above the log, the panel is tinted glass: the sets scroll under it. */}
+      {glass ? (
+        <GlassView style={StyleSheet.absoluteFill} glassEffectStyle="regular" tintColor={palette.bg} colorScheme="dark" />
+      ) : null}
       {halo ? <PhaseGlow color={palette.fg} /> : null}
       {paused ? <View pointerEvents="none" style={styles.pausedOverlay} /> : null}
 
@@ -367,6 +375,7 @@ function PanelButton({
 const styles = StyleSheet.create({
   root: { overflow: 'hidden' },
   focus: { flex: 1 },
+  floating: { borderBottomLeftRadius: radius.xl, borderBottomRightRadius: radius.xl, borderCurve: 'continuous' },
   pausedOverlay: { position: 'absolute', inset: 0, backgroundColor: timerPausedOverlay },
   glow: { position: 'absolute', inset: 0 },
   ring: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[5] },

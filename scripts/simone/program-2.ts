@@ -7,6 +7,8 @@
 //   Day 4: dumbbell lateral raise 3 × 12 after the wrist extensions
 //   Every day: wrist curls and wrist extensions in 2 sets; wrist supination
 //   2 × 12 after each wrist curl, wrist pronation 2 × 12 after each wrist extension
+//   No load anywhere: the loads of the first block were the athlete's own, not
+//   the coach's. Without one, the app proposes the athlete's last load.
 
 import { coach as firstCoach, sessions as firstSessions, type CoachPrescription, type CoachSession } from './program';
 
@@ -15,7 +17,7 @@ export const coach = firstCoach;
 export const program = {
   name: 'Finger rehab + S & C Block 2',
   description:
-    'Second block: antagonist and prehab strength, light finger work (slopers, half crimp finger lifts) and finger transfer on the board. Same sessions and loads every week.',
+    'Second block: antagonist and prehab strength, light finger work (slopers, half crimp finger lifts) and finger transfer on the board. Same sessions every week.',
   weeks: 6,
   startDate: '2026-11-30',
 };
@@ -71,7 +73,7 @@ export function edit(day: string, rx: CoachPrescription): CoachPrescription[] {
     case 'finger-lifts':
       return [rx.gripType === 'pinch' ? halfCrimp(rx) : rx];
     case 'hammer-curl':
-      // Same dosage and load as the hammer curl it replaces.
+      // Same dosage as the hammer curl it replaces.
       return [{ ...rx, exercise: 'incline-dumbbell-curl' }];
     case 'copenhagen-adduction':
       return day === 'Day 3' ? [rx, overheadPress] : [rx];
@@ -86,7 +88,10 @@ export function edit(day: string, rx: CoachPrescription): CoachPrescription[] {
   }
 }
 
+/** The athlete picks the load: the app then proposes the last one logged. */
+const withoutLoad = ({ loadMode: _mode, loadValue: _value, ...rx }: CoachPrescription): CoachPrescription => rx;
+
 export const sessions: CoachSession[] = firstSessions.map((session) => ({
   ...session,
-  prescriptions: session.prescriptions.flatMap((rx) => edit(session.name, rx)),
+  prescriptions: session.prescriptions.flatMap((rx) => edit(session.name, rx)).map(withoutLoad),
 }));

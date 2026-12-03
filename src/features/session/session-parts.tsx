@@ -1,16 +1,16 @@
 import { router } from 'expo-router';
-import { ChevronRight } from 'lucide-react-native';
+import { Info } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Badge } from '@/components/badge';
 import { categoryIcons } from '@/components/category-icon';
 import { IconCircle } from '@/components/icon-circle';
-import { PressableScale } from '@/components/pressable-scale';
+import { IconButton } from '@/components/icon-button';
 import type { SessionItem, SessionSummary } from '@/db/queries/schedule';
 import type { SessionStatus } from '@/features/schedule/schedule';
 import { today } from '@/lib/dates';
-import { radius, size, space, touch, useTheme } from '@/theme';
+import { radius, size, space, useTheme } from '@/theme';
 
 /** Dot in the colour of a program (value stored in `enrollment.color`). */
 export function ProgramDot({ color }: { color: string | null }) {
@@ -42,7 +42,7 @@ const LINE_ICON = 36;
 
 /**
  * One exercise line: category icon, name, dosage, load on the right. With
- * `linked`, a tap opens the exercise detail (how to do it, history).
+ * `linked`, an info button opens the exercise detail (how to do it, history).
  */
 export function ExerciseLine({ item, linked }: { item: SessionItem; linked?: boolean }) {
   const { categories, colors } = useTheme();
@@ -62,18 +62,23 @@ export function ExerciseLine({ item, linked }: { item: SessionItem; linked?: boo
           {item.loadLabel}
         </AppText>
       ) : null}
-      {linked ? <ChevronRight size={size.icon.sm} strokeWidth={size.iconStroke} color={colors.textTertiary} /> : null}
     </>
   );
-  if (!linked) return <View style={styles.line}>{body}</View>;
   return (
-    <PressableScale
-      accessibilityRole="link"
-      accessibilityLabel={`${item.name}, ${item.summary}. Show the exercise`}
-      onPress={() => router.push({ pathname: '/exercise/[exerciseId]', params: { exerciseId: item.exerciseId } })}
-      style={[styles.line, styles.linked]}>
+    <View style={styles.line}>
       {body}
-    </PressableScale>
+      {linked ? (
+        <IconButton
+          icon={Info}
+          label={`About ${item.name}`}
+          variant="plain"
+          color={colors.textSecondary}
+          onPress={() =>
+            router.push({ pathname: '/exercise/[exerciseId]', params: { exerciseId: item.exerciseId } })
+          }
+        />
+      ) : null}
+    </View>
   );
 }
 
@@ -82,6 +87,5 @@ const styles = StyleSheet.create({
   origin: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[2] },
   originText: { flex: 1 },
   line: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-  linked: { minHeight: touch.min },
   lineText: { flex: 1 },
 });
