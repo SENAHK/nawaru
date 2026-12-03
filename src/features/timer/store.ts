@@ -3,6 +3,7 @@
 
 import * as Haptics from 'expo-haptics';
 import { useSyncExternalStore } from 'react';
+import { AppState } from 'react-native';
 
 import {
   clearActiveTimer,
@@ -58,6 +59,12 @@ function subscribe(listener: () => void) {
     listeners.delete(listener);
   };
 }
+
+// Leaving or coming back to the app: bring the Live Activity up to date, in
+// case iOS held back an update while the app was in the background.
+AppState.addEventListener('change', (state) => {
+  if (state !== 'inactive') syncTimerActivity(session);
+});
 
 export function useSession(): Session | null {
   return useSyncExternalStore(subscribe, () => session);

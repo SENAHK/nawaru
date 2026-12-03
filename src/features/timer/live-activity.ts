@@ -55,6 +55,30 @@ function propsOf(session: Session): TimerActivityProps | null {
   };
 }
 
+// Calls to ActivityKit are queued: a quick run of transitions (skip, skip)
+// must not start two activities.
+let queue: Promise<void> = Promise.resolve();
+// Activities left by a previous process are ended once, then a fresh one starts.
+let cleaned = false;
+
+async function show(props: TimerActivityProps, url: string): Promise<void> {
+  if (!factory) return;
+  if (!cleaned) {
+    cleaned = true;
+    for (const activity of factory.getInstances()) await activity.end('immediate').catch(() => {});
+  }
+  if (instance) {
+    try {
+      await instance.update(props);
+      return;
+    } catch {
+      // Dismissed by the athlete, or ended by the system: start a new one.
+      instance = null;
+    }
+  }
+  instance = factory.start(props, url);
+}
+
 /**
  * Mirrors the timer after a transition: started with the timer, updated on
  * each step, pause and resume, ended when it stops. The countdown runs on its
@@ -66,22 +90,21 @@ export function syncTimerActivity(session: Session | null): void {
   if (!session || (status !== 'running' && status !== 'paused')) return endTimerActivity();
   const props = propsOf(session);
   if (!props) return;
-  try {
-    // After a relaunch, pick up the activity the previous process left.
-    instance ??= factory.getInstances()[0] ?? null;
-    if (instance) instance.update(props).catch(() => {});
-    else instance = factory.start(props, `nawaru://log/${session.exerciseLogId}`);
-  } catch {
+  const url = `nawaru://log/${session.exerciseLogId}`;
+  queue = queue
+    .then(() => show(props, url))
     // Live Activities turned off in Settings, or not supported: the timer works without.
-  }
+    .catch(() => {});
 }
 
 export function endTimerActivity(): void {
   if (!factory) return;
-  try {
-    for (const activity of factory.getInstances()) activity.end('immediate').catch(() => {});
-  } catch {
-    // Nothing to end.
-  }
+  const ending = instance;
   instance = null;
+  queue = queue
+    .then(async () => {
+      if (ending) await ending.end('immediate');
+      for (const activity of factory.getInstances()) await activity.end('immediate').catch(() => {});
+    })
+    .catch(() => {});
 }

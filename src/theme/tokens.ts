@@ -187,6 +187,9 @@ export const timerPhases: Record<TimerPhaseKey, TimerPhaseColors> = {
 
 export const timerPausedOverlay = 'rgba(18, 15, 26, 0.5)';
 
+/** Opacity of the phase colour tinting the glass timer panel: the log shows through. */
+export const timerGlassTint = 0.6;
+
 // ---------------------------------------------------------------------------
 // Sage theme: charcoal, cream and a greyed sage green, from a dark editorial
 // reference. Same shapes as the lavender theme, no halo.
