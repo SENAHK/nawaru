@@ -149,7 +149,7 @@ En bas de liste : `Add exercise` (S6, ajoute un exercice libre à ce workout).
 
 Modal plein écran. Le timer et le log partagent **un seul écran** : le timer en haut, les sets en dessous, pour corriger une valeur pendant un repos sans changer d'écran. La mécanique (machine à états, audio, reprise) est décrite dans `timer.md`.
 
-**Zone timer** (haut de l'écran, environ 40 % de la hauteur, fond de la couleur de la phase) :
+**Zone timer** (haut de l'écran, environ 40 % de la hauteur, fond de la couleur de la phase). Elle flotte au-dessus du log, coins bas arrondis : les sets défilent dessous. Dès iOS 26 son fond est du verre (Liquid Glass) teinté de la couleur de la phase ; avant, il reste opaque :
 
 | Élément | Contenu | Style |
 | --- | --- | --- |
@@ -164,7 +164,7 @@ Modal plein écran. Le timer et le log partagent **un seul écran** : le timer e
 - Le bouton son coupe ou rétablit les sons du timer (même réglage que `Sounds` dans S13).
 - **Mode focus** : un tap sur le décompte agrandit la zone timer en plein écran (décompte en `timer` 160 pt, phase et côté en `displayL`, contexte `Set 3/6 · Rep 2/5`, charge, prise, bord). Un nouveau tap revient à la vue partagée. C'est le mode à utiliser quand le téléphone est posé loin de la poutre.
 
-**Zone log** (bas de l'écran, défilante) : les mêmes blocs que S5 (en-tête d'exercice, paramètres, sets, effort, notes), avec ces particularités pendant que le timer tourne :
+**Zone log** (tout l'écran, défilante sous la zone timer) : les mêmes blocs que S5 (en-tête d'exercice, paramètres, sets, effort, notes), avec ces particularités pendant que le timer tourne :
 
 | Élément | Comportement |
 | --- | --- |

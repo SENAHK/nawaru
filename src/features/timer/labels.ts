@@ -35,8 +35,9 @@ export function upNext(timer: TimerState, usesHangboard: boolean): string {
   switch (next.phase) {
     case 'on': {
       const set = next.setIndex !== step.setIndex ? `Set ${next.setIndex} · ` : '';
-      // After the rest between sides, say which hand goes next.
-      const side = step.phase === 'switch' && next.side ? `${sideName(next.side)} · ` : '';
+      // Say which hand goes next when it changes, or after the rest between sides.
+      const changes = step.phase === 'switch' || next.side !== step.side;
+      const side = changes && next.side ? `${sideName(next.side)} · ` : '';
       return `Up next: ${set}${side}${phaseLabel(next, usesHangboard)}${duration}`;
     }
     case 'switch':

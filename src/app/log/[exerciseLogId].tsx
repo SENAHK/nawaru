@@ -63,6 +63,7 @@ export default function ExerciseLogScreen() {
   const footerSpace = useFooterSpace(true);
   const logged = useDbQuery(() => hasLoggedSets(exerciseLogId), `logged:${exerciseLogId}`);
   const [focus, setFocus] = useState(false);
+  const [panelHeight, setPanelHeight] = useState(0);
   const [gradeKey, setGradeKey] = useState<string | null>(null);
   const stored = useSession();
   const session = stored?.exerciseLogId === exerciseLogId ? stored : null;
@@ -134,16 +135,7 @@ export default function ExerciseLogScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
-      {timer ? (
-        <TimerPanel
-          session={session}
-          timer={timer}
-          focus={focus}
-          onToggleFocus={() => setFocus((value) => !value)}
-          // Closing leaves the timer running; the session bar brings it back.
-          onClose={() => router.back()}
-        />
-      ) : (
+      {timer ? null : (
         <View style={[styles.plainHeader, { paddingTop: insets.top }]}>
           <IconButton icon={X} label="Close" onPress={close} />
           {logged ? <IconButton icon={Trash2} label="Clear log" onPress={confirmClear} /> : null}
@@ -153,7 +145,11 @@ export default function ExerciseLogScreen() {
       {focus && timer ? null : (
         <>
           <ScrollView
-            contentContainerStyle={[styles.content, { paddingBottom: footerSpace }]}
+            contentContainerStyle={[
+              styles.content,
+              { paddingTop: timer ? panelHeight + space[4] : space[4], paddingBottom: footerSpace },
+            ]}
+            scrollIndicatorInsets={{ top: timer ? panelHeight : 0 }}
             automaticallyAdjustKeyboardInsets
             keyboardShouldPersistTaps="handled">
             <View style={styles.heading}>
@@ -247,6 +243,22 @@ export default function ExerciseLogScreen() {
         </>
       )}
 
+      {/* The timer floats over the log, which scrolls under it; in focus it fills the screen. */}
+      {timer ? (
+        <View
+          style={focus ? styles.focusPanel : styles.floatingPanel}
+          onLayout={(event) => setPanelHeight(event.nativeEvent.layout.height)}>
+          <TimerPanel
+            session={session}
+            timer={timer}
+            focus={focus}
+            onToggleFocus={() => setFocus((value) => !value)}
+            // Closing leaves the timer running; the session bar brings it back.
+            onClose={() => router.back()}
+          />
+        </View>
+      ) : null}
+
       <GradeSheet
         visible={gradeRow != null}
         system={session.gradeSystem}
@@ -271,6 +283,8 @@ function groupBySet(rows: LogRow[]): [number, LogRow[]][] {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  floatingPanel: { position: 'absolute', top: 0, left: 0, right: 0 },
+  focusPanel: { flex: 1 },
   plainHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',

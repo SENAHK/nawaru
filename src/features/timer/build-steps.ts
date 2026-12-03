@@ -34,6 +34,9 @@ export function buildSteps(dosage: TimerDosage, settings: TimerSettings): Step[]
   const total = setCount(dosage);
   const sides = sidesOf(dosage);
   const rest = dosage.restBetweenSetsS ?? 0;
+  // Reps and circuits are self-paced (a check ends each side): the athlete
+  // goes from one side to the other with no timed rest in between.
+  const manual = dosage.scheme === 'reps' || dosage.scheme === 'circuit';
 
   if (settings.prepCountdownS > 0) {
     steps.push({
@@ -50,7 +53,7 @@ export function buildSteps(dosage: TimerDosage, settings: TimerSettings): Step[]
       steps.push(...effortSteps(dosage, setIndex, side));
 
       const lastSide = sideIndex === sides.length - 1;
-      if (!lastSide && settings.sideSwitchRestS > 0) {
+      if (!lastSide && !manual && settings.sideSwitchRestS > 0) {
         steps.push({
           phase: 'switch',
           durationS: settings.sideSwitchRestS,
