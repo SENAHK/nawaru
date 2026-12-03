@@ -165,7 +165,9 @@ iOS suspend l'app, et donc la boucle JS, quelques secondes après le passage en 
 | `running` | Joue |
 | `paused` | Arrêtée : rien n'est attendu, l'app peut être suspendue |
 | `done`, `stopped` | Arrêtée, players libérés |
-| `running` avec sons désactivés | Non lancée : le timer se recale au retour au premier plan |
+| `running` avec sons désactivés | Joue aussi : la Live Activity (§8) n'est mise à jour que si l'app tourne |
+
+Le player de silence est créé avec `keepAudioSessionActive` : sans ça, chaque bip qui se termine demande à iOS de libérer la session audio, et la boucle de silence peut être coupée au passage. L'app s'endort alors, et la Live Activity reste figée sur l'étape en cours.
 
 **Risques, à lever au prototype sur appareil :**
 

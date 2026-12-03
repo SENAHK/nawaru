@@ -134,10 +134,9 @@ function persist() {
 
 function startLoop() {
   if (interval || !session) return;
-  if (session.settings.soundsEnabled) {
-    loadSounds(session.settings.volume);
-    keepAwakeWithSilence();
-  }
+  if (session.settings.soundsEnabled) loadSounds(session.settings.volume);
+  // Even without sounds: the Live Activity is only updated while the app runs.
+  keepAwakeWithSilence();
   lastTickAt = Date.now();
   interval = setInterval(onTick, TICK_MS);
 }
@@ -154,7 +153,7 @@ function onTick() {
   if (!timer || timer.status !== 'running') return stopLoop();
   const now = Date.now();
   // Restarts the silence loop if iOS stopped it (headphones unplugged, call).
-  if (session?.settings.soundsEnabled) keepAwakeWithSilence();
+  keepAwakeWithSilence();
   const next = machine.tick(timer, now);
   commitTimer(next, { prevNow: lastTickAt, now });
   lastTickAt = now;
@@ -323,12 +322,7 @@ export function toggleSounds(): void {
   const soundsEnabled = !session.settings.soundsEnabled;
   session = { ...session, settings: { ...session.settings, soundsEnabled } };
   setTimerSoundsEnabled(soundsEnabled);
-  if (soundsEnabled && session.timer?.status === 'running') {
-    loadSounds(session.settings.volume);
-    keepAwakeWithSilence();
-  }
-  // Without sounds the app may sleep: the timer catches up when it comes back.
-  if (!soundsEnabled) stopSilence();
+  if (soundsEnabled && session.timer?.status === 'running') loadSounds(session.settings.volume);
   persist();
   emit();
 }
