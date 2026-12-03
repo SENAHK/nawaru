@@ -1,9 +1,9 @@
 import { View } from 'react-native';
-import Svg, { Rect } from 'react-native-svg';
+import Svg, { Circle } from 'react-native-svg';
 
-// Dot-matrix figures drawn as squares, read from the Doto font (`pixelFont`)
-// so they match the key figures set in it. Doto's own colon is a pair of
-// crosses; here it is two dots, like the dots of the digits.
+// Dot-matrix figures drawn as round dots, read from the Doto font
+// (`pixelFont`) so they match the key figures set in it. Doto's own colon is a
+// pair of crosses; here it is two dots, like the dots of the digits.
 // Rows top to bottom, 5 columns.
 const GLYPHS: Record<string, readonly string[]> = {
   '0': ['..#..', '.#.#.', '#...#', '#...#', '#...#', '.#.#.', '..#..'],
@@ -48,7 +48,7 @@ type PixelDigitsProps = {
   color: string;
 };
 
-/** Digits and colons in square dots, laid out in a line box of `fontSize`. */
+/** Digits and colons in round dots, laid out in a line box of `fontSize`. */
 export function PixelDigits({ value, fontSize, color }: PixelDigitsProps) {
   const unit = fontSize / UNITS_PER_EM;
   const dots: { x: number; y: number }[] = [];
@@ -64,19 +64,11 @@ export function PixelDigits({ value, fontSize, color }: PixelDigitsProps) {
   // The trailing gap is not drawn: the row stays centred.
   const width = Math.max(0, left - 1) * unit;
   const height = ROWS * unit;
-  const inset = ((1 - DOT) / 2) * unit;
   return (
     <View style={{ height: fontSize, justifyContent: 'center' }}>
       <Svg width={width} height={height}>
         {dots.map(({ x, y }) => (
-          <Rect
-            key={`${x}-${y}`}
-            x={x * unit + inset}
-            y={y * unit + inset}
-            width={DOT * unit}
-            height={DOT * unit}
-            fill={color}
-          />
+          <Circle key={`${x}-${y}`} cx={(x + 0.5) * unit} cy={(y + 0.5) * unit} r={(DOT / 2) * unit} fill={color} />
         ))}
       </Svg>
     </View>

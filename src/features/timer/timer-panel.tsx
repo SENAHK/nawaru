@@ -320,7 +320,7 @@ type CountdownTextStyle = typeof typography.timer | typeof typography.timerCompa
  * Countdown digits at the token size, scaled down to fit the panel width.
  * Each character sits in a fixed-width cell of the theme's number font, so the
  * countdown does not shift sideways as digits change. Pixel themes draw it in
- * square dots (`PixelDigits`), with a colon that matches the digits.
+ * round dots (`PixelDigits`), with a colon that matches the digits.
  */
 function CountdownDigits({ value, textStyle, color }: { value: string; textStyle: CountdownTextStyle; color: string }) {
   const { digitCell, fontFamily, pixel } = useTheme();

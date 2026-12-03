@@ -1,4 +1,3 @@
-import { Doto_800ExtraBold } from '@expo-google-fonts/doto';
 import {
   Figtree_400Regular,
   Figtree_500Medium,
@@ -37,8 +36,9 @@ export default function RootLayout() {
     Figtree_500Medium,
     Figtree_600SemiBold,
     Figtree_700Bold,
-    // Dot-matrix figures of the Midnight theme (`pixelFont`).
-    Doto_800ExtraBold,
+    // Dot-matrix figures of the Midnight theme (`pixelFont`): Doto with round
+    // dots (ROND 100, weight 800), cut from the variable font.
+    DotoRound: require('@/assets/fonts/DotoRound-ExtraBold.ttf'),
   });
   if (!fontsLoaded && fontError == null) return null;
 
