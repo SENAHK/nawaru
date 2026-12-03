@@ -554,8 +554,8 @@ export const typography = {
  */
 export const digitCell = { digit: 0.65, narrow: 0.34, space: 0.3 } as const;
 
-/** Dot-matrix font of the `pixel` themes. Monospaced: every glyph is 0.6 em. */
-export const pixelFont = 'Doto_800ExtraBold';
+/** Dot-matrix font of the `pixel` themes, round dots. Monospaced: every glyph is 0.6 em. */
+export const pixelFont = 'DotoRound';
 export const pixelDigitCell = { digit: 0.6, narrow: 0.6, space: 0.6 } as const;
 export type DigitCell = { digit: number; narrow: number; space: number };
 

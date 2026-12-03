@@ -21,6 +21,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
 import { GlassFill, useGlass } from '@/components/glass-fill';
+import { canDrawPixels, PixelDigits, pixelDigitsEm } from '@/components/pixel-digits';
 import { formatCountdown } from '@/lib/format';
 import {
   border,
@@ -318,16 +319,18 @@ type CountdownTextStyle = typeof typography.timer | typeof typography.timerCompa
 /**
  * Countdown digits at the token size, scaled down to fit the panel width.
  * Each character sits in a fixed-width cell of the theme's number font, so the
- * countdown does not shift sideways as digits change.
+ * countdown does not shift sideways as digits change. Pixel themes draw it in
+ * round dots (`PixelDigits`), with a colon that matches the digits.
  */
 function CountdownDigits({ value, textStyle, color }: { value: string; textStyle: CountdownTextStyle; color: string }) {
-  const { digitCell, fontFamily } = useTheme();
+  const { digitCell, fontFamily, pixel } = useTheme();
   const [maxWidth, setMaxWidth] = useState<number | null>(null);
   const chars = [...value];
+  const dots = pixel && canDrawPixels(value);
   const digitEm = digitCell.digit;
   const colonEm = digitCell.narrow;
   const family = fontFamily(textStyle === typography.timer ? 'timer' : 'timerCompact');
-  const em = chars.reduce((sum, char) => sum + (char === ':' ? colonEm : digitEm), 0);
+  const em = dots ? pixelDigitsEm(value) : chars.reduce((sum, char) => sum + (char === ':' ? colonEm : digitEm), 0);
   const fontSize = maxWidth == null ? textStyle.fontSize : Math.min(textStyle.fontSize, Math.floor(maxWidth / em));
   return (
     <View
@@ -336,7 +339,8 @@ function CountdownDigits({ value, textStyle, color }: { value: string; textStyle
       onLayout={(event) => setMaxWidth(event.nativeEvent.layout.width)}
       style={[styles.digitsFrame, { opacity: maxWidth == null ? 0 : 1 }]}>
       <View style={styles.digitsRow}>
-        {chars.map((char, index) => (
+        {dots ? <PixelDigits value={value} fontSize={fontSize} color={color} /> : null}
+        {dots ? null : chars.map((char, index) => (
           <AppText
             key={index}
             maxFontSizeMultiplier={1}
