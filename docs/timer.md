@@ -262,9 +262,11 @@ Cycle de vie (`syncTimerActivity`, appelé à chaque transition du store) :
 | Démarrage du timer | `start(props, 'nawaru://log/<exerciseLogId>')` : un tap rouvre l'écran du log |
 | Chaque transition (étape, pause, reprise, `+30s`, sets ajoutés) | `update(props)` |
 | `done`, `stopped`, log enregistré ou fermé | `end('immediate')` |
-| Relance de l'app avec un timer restauré | `getInstances()` reprend l'activité laissée par le processus précédent |
+| Passage en arrière-plan ou retour dans l'app | `update(props)` à nouveau, au cas où une mise à jour aurait été retenue |
+| Mise à jour refusée (activité fermée par l'athlète ou par le système) | Une nouvelle activité démarre |
+| Premier appel après un lancement de l'app | Les activités laissées par le processus précédent sont fermées, une nouvelle démarre |
 
-Pas de mise à jour à chaque seconde. Pas de boutons pour l'instant : les événements d'une Live Activity n'atteignent le JS que si l'app est vivante, ce qui n'est pas garanti en pause (§4.3).
+Les appels à ActivityKit passent par une file : deux transitions rapprochées ne démarrent jamais deux activités. Pas de mise à jour à chaque seconde. Pas de boutons pour l'instant : les événements d'une Live Activity n'atteignent le JS que si l'app est vivante, ce qui n'est pas garanti en pause (§4.3).
 
 ## 9. Organisation du code
 

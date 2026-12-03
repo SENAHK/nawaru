@@ -23,6 +23,8 @@ export function useStackHeaderOptions() {
     headerTintColor: colors.textPrimary,
     headerTitleStyle: { fontFamily: typography.title3.fontFamily, color: colors.textPrimary },
     headerBlurEffect: Platform.OS === 'ios' && !HAS_SCROLL_EDGE_EFFECT ? 'systemChromeMaterial' : undefined,
+    // `automatic` turns into a hard bar with a divider in the tabs: ask for the fade.
+    scrollEdgeEffects: { top: 'soft', bottom: 'soft' },
     contentStyle: { backgroundColor: colors.bg },
   } as const;
 }

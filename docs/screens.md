@@ -149,7 +149,7 @@ En bas de liste : `Add exercise` (S6, ajoute un exercice libre à ce workout).
 
 Modal plein écran. Le timer et le log partagent **un seul écran** : le timer en haut, les sets en dessous, pour corriger une valeur pendant un repos sans changer d'écran. La mécanique (machine à états, audio, reprise) est décrite dans `timer.md`.
 
-**Zone timer** (haut de l'écran, environ 40 % de la hauteur, fond de la couleur de la phase). Elle flotte au-dessus du log, coins bas arrondis : les sets défilent dessous. Dès iOS 26 son fond est du verre (Liquid Glass) teinté de la couleur de la phase ; avant, il reste opaque :
+**Zone timer** (haut de l'écran, environ 40 % de la hauteur, fond de la couleur de la phase). Elle flotte au-dessus du log, coins bas arrondis : les sets défilent dessous. Dès iOS 26 son fond est du verre (Liquid Glass) teinté de la couleur de la phase à 60 % (`timerGlassTint`), pour deviner le log dessous ; avant, il reste opaque :
 
 | Élément | Contenu | Style |
 | --- | --- | --- |

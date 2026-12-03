@@ -29,6 +29,7 @@ import {
   radius,
   size,
   space,
+  timerGlassTint,
   timerPausedOverlay,
   touch,
   typography,
@@ -43,6 +44,10 @@ import type { TimerState } from './types';
 const REFRESH_MS = 100;
 // Liquid Glass exists from iOS 26; earlier, the panel stays opaque.
 const LIQUID_GLASS = isLiquidGlassAvailable();
+
+/** `#RRGGBB` at the given opacity, as `#RRGGBBAA`. */
+const withOpacity = (hex: string, value: number) =>
+  `${hex}${Math.round(value * 255).toString(16).padStart(2, '0')}`;
 
 /** Re-renders on a short interval while the timer is running. */
 export function useNow(running: boolean): number {
@@ -109,7 +114,13 @@ export function TimerPanel({ session, timer, focus, onToggleFocus, onClose }: Ti
       ]}>
       {/* Above the log, the panel is tinted glass: the sets scroll under it. */}
       {glass ? (
-        <GlassView style={StyleSheet.absoluteFill} glassEffectStyle="regular" tintColor={palette.bg} colorScheme="dark" />
+        <GlassView
+          style={StyleSheet.absoluteFill}
+          glassEffectStyle="regular"
+          // A see-through tint: an opaque one hides what scrolls under the panel.
+          tintColor={withOpacity(palette.bg, timerGlassTint)}
+          colorScheme="dark"
+        />
       ) : null}
       {halo ? <PhaseGlow color={palette.fg} /> : null}
       {paused ? <View pointerEvents="none" style={styles.pausedOverlay} /> : null}
