@@ -77,7 +77,9 @@ export function latestReferenceKg(reader: Reader, athleteId: string, key: GripKe
 
 /**
  * Best successful load of the last log of an exercise done with the same grip
- * and edge (docs/data-model.md §9, pre-filling the log).
+ * and fingers (docs/data-model.md §9, pre-filling the log): loads of a pinch
+ * and a half crimp have nothing in common. The edge only narrows the search
+ * when the prescription names one; otherwise the edge picked last time counts.
  */
 export function lastLoadKg(
   reader: Reader,
@@ -99,7 +101,7 @@ export function lastLoadKg(
         eq(exerciseLog.exerciseId, key.exerciseId),
         same(exerciseLog.gripType, key.gripType),
         same(exerciseLog.fingerCount, key.fingerCount),
-        same(exerciseLog.edgeMm, key.edgeMm),
+        key.edgeMm == null ? undefined : eq(exerciseLog.edgeMm, key.edgeMm),
       ),
     )
     .orderBy(desc(workout.performedOn), desc(exerciseLog.updatedAt))

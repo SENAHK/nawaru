@@ -20,6 +20,7 @@ import {
   getFreeWorkouts,
   getScheduledSessions,
   getTodayData,
+  lastLoadKg,
   setPerformedOn,
   startWorkout,
 } from '../../src/db/queries/schedule';
@@ -228,6 +229,25 @@ describe('database flow', () => {
     // It can be logged again.
     assert.ok(ensureWorkout(session.scheduledSessionId!, false));
   });
+  it('proposes the last load of the same grip, whatever edge was used', () => {
+    const [lifts] = db.select().from(schema.exercise).where(eq(schema.exercise.slug, 'finger-lifts')).all();
+    const athleteId = getAthlete()!.id;
+    const logWith = (gripType: 'pinch' | 'half_crimp', edgeMm: number | null, loadKg: number) => {
+      const id = addFreeExercise(null, getAddExerciseDraft(lifts.id)!);
+      const log = loadLogSession(id)!;
+      const rows = buildPlannedRows(log.dosage, loadKg).map((row) => ({ ...row, result: 'success' as const, done: true }));
+      saveLog(id, rows, { ...log.details, gripType, fingerCount: null, edgeMm }, log.gradeSystem);
+    };
+    logWith('pinch', null, 12);
+    logWith('half_crimp', 20, 20);
+    const key = { exerciseId: lifts.id, fingerCount: null, edgeMm: null };
+    // A prescription without an edge: the half crimp done on 20 mm counts, the pinch does not.
+    assert.equal(lastLoadKg(db, athleteId, { ...key, gripType: 'half_crimp' }), 20);
+    assert.equal(lastLoadKg(db, athleteId, { ...key, gripType: 'pinch' }), 12);
+    // An edge in the prescription narrows the search to it.
+    assert.equal(lastLoadKg(db, athleteId, { ...key, gripType: 'half_crimp', edgeMm: 15 }), null);
+  });
+
   it('clears the log of one exercise, the rest of the session kept', () => {
     const [press] = db.select().from(schema.exercise).where(eq(schema.exercise.slug, 'bench-press')).all();
     const exerciseLogId = addFreeExercise(null, getAddExerciseDraft(press.id)!);
