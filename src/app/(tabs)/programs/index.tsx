@@ -191,7 +191,7 @@ function ActiveCard({ row, onMenu }: { row: EnrollmentRow; onMenu: () => void })
             <View style={[styles.fill, { width: `${Math.round(progress * 100)}%`, backgroundColor: tone.main }]} />
           </View>
         </View>
-        <IconButton icon={Ellipsis} label={`${row.name} actions`} onPress={onMenu} />
+        <IconButton icon={Ellipsis} label={`${row.name} actions`} glass={false} onPress={onMenu} />
       </View>
     </Banner>
   );

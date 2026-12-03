@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
+import { GlassFill, useGlass } from '@/components/glass-fill';
 import { PressableScale } from '@/components/pressable-scale';
 import { haptic } from '@/lib/haptics';
 import { radius, space, touch, useTheme } from '@/theme';
@@ -13,8 +14,13 @@ type SegmentedControlProps<T extends string> = {
 
 export function SegmentedControl<T extends string>({ options, value, onChange }: SegmentedControlProps<T>) {
   const { colors } = useTheme();
+  // In glass themes the track is glass; the selected segment stays solid.
+  const glass = useGlass();
   return (
-    <View accessibilityRole="radiogroup" style={[styles.root, { backgroundColor: colors.track }]}>
+    <View
+      accessibilityRole="radiogroup"
+      style={[styles.root, glass ? styles.glass : { backgroundColor: colors.track }]}>
+      {glass ? <GlassFill tint={colors.track} /> : null}
       {options.map((option) => {
         const selected = option.value === value;
         return (
@@ -39,6 +45,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
 
 const styles = StyleSheet.create({
   root: { flexDirection: 'row', padding: space[1], borderRadius: radius.full },
+  glass: { overflow: 'hidden' },
   option: {
     flex: 1,
     minHeight: touch.min - space[1],

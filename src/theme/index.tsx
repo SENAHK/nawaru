@@ -2,9 +2,15 @@ import { createContext, use, useEffect, useMemo, useState, type ReactNode } from
 import { Appearance, useColorScheme } from 'react-native';
 
 import {
+  digitCell,
+  pixelDigitCell,
+  pixelFont,
+  pixelVariants,
   programTone,
+  typography,
   themes,
   type CategoryKey,
+  type DigitCell,
   type ColorTokens,
   type GradientTokens,
   type ThemeName,
@@ -26,6 +32,14 @@ type ThemeContextValue = {
   timer: Record<TimerPhaseKey, TimerPhaseColors>;
   /** Whether the current theme draws soft glows (screen halo, timer). */
   halo: boolean;
+  /** Whether key figures use the dot-matrix `pixelFont`. */
+  pixel: boolean;
+  /** Whether the main actions sit on Liquid Glass (see `GlassFill`). */
+  glass: boolean;
+  /** Cell widths of `Digits` in the current number font. */
+  digitCell: DigitCell;
+  /** Font family of a text variant in the current theme. */
+  fontFamily: (variant: keyof typeof typography) => string;
   /** Tone of a program from the value stored in `enrollment.color`. */
   programTone: (stored: string | null | undefined) => Tone;
   scheme: ThemeScheme;
@@ -40,7 +54,7 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 export const DEFAULT_THEME: ThemePreference = 'light';
 export const DEFAULT_THEME_NAME: ThemeName = 'sage';
 
-// Two settings: the theme (sage or lavender, `user_profile.palette`) and the
+// Two settings: the theme (sage, lavender or midnight, `user_profile.palette`) and the
 // mode (light, dark or system, `user_profile.theme`). Both live in the
 // profile; the root navigator syncs them here once the database is open.
 export function AppThemeProvider({ children }: { children: ReactNode }) {
@@ -63,6 +77,9 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
     return {
       ...set,
       programTone: (stored: string | null | undefined) => programTone(set.categories, stored),
+      digitCell: set.pixel ? pixelDigitCell : digitCell,
+      fontFamily: (variant: keyof typeof typography) =>
+        set.pixel && pixelVariants.has(variant) ? pixelFont : typography[variant].fontFamily,
       scheme,
       preference,
       setPreference,

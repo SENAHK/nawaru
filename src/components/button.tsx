@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react-native';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { AppText } from '@/components/app-text';
+import { GlassFill, useGlass } from '@/components/glass-fill';
 import { PressableScale } from '@/components/pressable-scale';
 import { linearGradient, opacity, radius, size, space, touch, useTheme, type ColorTokens } from '@/theme';
 
@@ -24,6 +25,8 @@ type ButtonProps = {
   disabled?: boolean;
   onPress?: () => void;
   accessibilityLabel?: string;
+  /** False in repeated elements (a card per session): no glass there. */
+  glass?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -35,9 +38,18 @@ export function Button({
   disabled,
   onPress,
   accessibilityLabel,
+  glass: glassWanted = true,
   style,
 }: ButtonProps) {
   const { colors, gradients } = useTheme();
+  // Ghost buttons stay plain text; the others sit on glass in glass themes.
+  const glass = useGlass(glassWanted && variant !== 'ghost');
+  const glassTint: Record<Variant, string | undefined> = {
+    primary: colors.accent,
+    secondary: colors.track,
+    ghost: undefined,
+    destructive: colors.dangerSubtle,
+  };
   return (
     <PressableScale
       accessibilityRole="button"
@@ -49,11 +61,13 @@ export function Button({
         styles.root,
         { minHeight: heights[height] },
         disabled && { opacity: opacity.disabled },
-        variant === 'primary' && { backgroundImage: linearGradient(gradients.accentFill) },
-        variant === 'secondary' && { backgroundColor: colors.track },
-        variant === 'destructive' && { backgroundColor: colors.dangerSubtle },
+        glass && styles.glass,
+        !glass && variant === 'primary' && { backgroundImage: linearGradient(gradients.accentFill) },
+        !glass && variant === 'secondary' && { backgroundColor: colors.track },
+        !glass && variant === 'destructive' && { backgroundColor: colors.dangerSubtle },
         style,
       ]}>
+      {glass ? <GlassFill tint={glassTint[variant]} /> : null}
       <View style={styles.content}>
         {Icon ? <Icon size={size.icon.md} strokeWidth={size.iconStroke} color={colors[textColors[variant]]} /> : null}
         <AppText variant="bodyStrong" color={textColors[variant]} numberOfLines={1}>
@@ -71,5 +85,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[5],
     borderRadius: radius.full,
   },
+  glass: { overflow: 'hidden' },
   content: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
 });

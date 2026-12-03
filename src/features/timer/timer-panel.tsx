@@ -20,10 +20,10 @@ import Svg, { Circle, Defs, RadialGradient, Rect, Stop } from 'react-native-svg'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
+import { GlassFill, useGlass } from '@/components/glass-fill';
 import { formatCountdown } from '@/lib/format';
 import {
   border,
-  digitCell,
   motion,
   opacity,
   radius,
@@ -200,6 +200,7 @@ export function TimerPanel({ session, timer, focus, onToggleFocus, onClose }: Ti
               label={session.dosage.scheme === 'circuit' ? 'Round done' : 'Set done'}
               color={palette.fg}
               large
+              onGlass={glass}
               onPress={() => dispatch('completeManual')}
             />
           ) : (
@@ -208,6 +209,7 @@ export function TimerPanel({ session, timer, focus, onToggleFocus, onClose }: Ti
               label={paused ? 'Resume' : 'Pause'}
               color={palette.fg}
               large
+              onGlass={glass}
               onPress={() => dispatch(paused ? 'resume' : 'pause')}
             />
           )}
@@ -248,11 +250,6 @@ export function TimerPanel({ session, timer, focus, onToggleFocus, onClose }: Ti
   );
 }
 
-// Maven Pro has no tabular figures, so each character sits in a fixed-width
-// cell (widest digit and colon advances, in em) and the countdown does not
-// shift sideways as digits change.
-const DIGIT_EM = digitCell.digit;
-const COLON_EM = digitCell.narrow;
 const SIDE_ARROW_STROKE = 2.5;
 const RING_STROKE = 10;
 const RING_MAX = 420;
@@ -318,11 +315,19 @@ function ProgressRing({ show, ratio, color, track, children }: ProgressRingProps
 
 type CountdownTextStyle = typeof typography.timer | typeof typography.timerCompact;
 
-/** Countdown digits at the token size, scaled down to fit the panel width. */
+/**
+ * Countdown digits at the token size, scaled down to fit the panel width.
+ * Each character sits in a fixed-width cell of the theme's number font, so the
+ * countdown does not shift sideways as digits change.
+ */
 function CountdownDigits({ value, textStyle, color }: { value: string; textStyle: CountdownTextStyle; color: string }) {
+  const { digitCell, fontFamily } = useTheme();
   const [maxWidth, setMaxWidth] = useState<number | null>(null);
   const chars = [...value];
-  const em = chars.reduce((sum, char) => sum + (char === ':' ? COLON_EM : DIGIT_EM), 0);
+  const digitEm = digitCell.digit;
+  const colonEm = digitCell.narrow;
+  const family = fontFamily(textStyle === typography.timer ? 'timer' : 'timerCompact');
+  const em = chars.reduce((sum, char) => sum + (char === ':' ? colonEm : digitEm), 0);
   const fontSize = maxWidth == null ? textStyle.fontSize : Math.min(textStyle.fontSize, Math.floor(maxWidth / em));
   return (
     <View
@@ -338,9 +343,10 @@ function CountdownDigits({ value, textStyle, color }: { value: string; textStyle
             style={[
               textStyle,
               {
+                fontFamily: family,
                 fontSize,
                 lineHeight: fontSize,
-                width: fontSize * (char === ':' ? COLON_EM : DIGIT_EM),
+                width: fontSize * (char === ':' ? colonEm : digitEm),
                 textAlign: 'center',
                 color,
               },
@@ -358,15 +364,19 @@ function PanelButton({
   label,
   color,
   large,
+  onGlass,
   onPress,
 }: {
   icon: LucideIcon;
   label: string;
   color: string;
   large?: boolean;
+  /** The panel itself is glass: no glass button on top of it. */
+  onGlass?: boolean;
   onPress: () => void;
 }) {
   const { timer: timerColors } = useTheme();
+  const glass = useGlass(!!large && !onGlass);
   const dimension = large ? touch.timer : touch.min;
   return (
     <Pressable
@@ -376,8 +386,9 @@ function PanelButton({
       style={({ pressed }) => [
         styles.panelButton,
         { width: dimension, height: dimension, opacity: pressed ? opacity.pressed : 1 },
-        large && { backgroundColor: timerColors.on.track },
+        large && (glass ? styles.panelButtonGlass : { backgroundColor: timerColors.on.track }),
       ]}>
+      {glass ? <GlassFill colorScheme="dark" /> : null}
       <Icon size={large ? space[8] : size.icon.lg} strokeWidth={size.iconStroke} color={color} />
     </Pressable>
   );
@@ -412,6 +423,7 @@ const styles = StyleSheet.create({
     paddingBottom: space[4],
   },
   panelButton: { alignItems: 'center', justifyContent: 'center', borderRadius: radius.full },
+  panelButtonGlass: { overflow: 'hidden' },
   textButton: {
     minHeight: touch.min,
     justifyContent: 'center',

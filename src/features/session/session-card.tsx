@@ -48,6 +48,7 @@ export function SessionCard({ session, highlighted }: { session: SessionSummary;
       <Button
         title={actionLabels[session.status]}
         variant={session.status === 'done' ? 'secondary' : 'primary'}
+        glass={false}
         onPress={() => openSession(session)}
       />
     </Card>
