@@ -1,7 +1,7 @@
 import { PixelRatio, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { AppText, MAX_FONT_SIZE_MULTIPLIER } from '@/components/app-text';
-import { digitCell, typography, useTheme, type ColorTokens } from '@/theme';
+import { digitCell, typography, useTheme, type ColorTokens, type DigitCell } from '@/theme';
 
 type DigitsProps = {
   value: string;
@@ -18,15 +18,15 @@ type DigitsProps = {
 
 const isDigit = (char: string) => char >= '0' && char <= '9';
 
-function cellEm(char: string): number {
-  if (isDigit(char)) return digitCell.digit;
-  if (char === ' ') return digitCell.space;
-  return digitCell.narrow;
+function cellEm(char: string, cell: DigitCell): number {
+  if (isDigit(char)) return cell.digit;
+  if (char === ' ') return cell.space;
+  return cell.narrow;
 }
 
-/** Width in em of a value laid out by `Digits`. */
-export function digitsEm(value: string): number {
-  return [...value].reduce((sum, char) => sum + cellEm(char), 0);
+/** Width in em of a value laid out by `Digits`, in the given cells (`useTheme().digitCell`). */
+export function digitsEm(value: string, cell: DigitCell = digitCell): number {
+  return [...value].reduce((sum, char) => sum + cellEm(char, cell), 0);
 }
 
 /**
@@ -35,7 +35,7 @@ export function digitsEm(value: string): number {
  * layout does not shift from one value to the next.
  */
 export function Digits({ value, variant = 'bodyStrong', color = 'textPrimary', rawColor, fontSize, scales = true, style }: DigitsProps) {
-  const { colors } = useTheme();
+  const { colors, digitCell: cell } = useTheme();
   const base = fontSize ?? typography[variant].fontSize;
   const scale = scales ? Math.min(PixelRatio.getFontScale(), MAX_FONT_SIZE_MULTIPLIER) : 1;
   const lineHeight = fontSize ?? typography[variant].lineHeight;
@@ -50,7 +50,7 @@ export function Digits({ value, variant = 'bodyStrong', color = 'textPrimary', r
             fontSize: base,
             lineHeight,
             // Letters and signs keep their own width; digits and separators get a cell.
-            width: isDigit(char) || char === ':' || char === ' ' ? base * scale * cellEm(char) : undefined,
+            width: isDigit(char) || char === ':' || char === ' ' ? base * scale * cellEm(char, cell) : undefined,
             textAlign: 'center',
             color: rawColor ?? colors[color],
           }}>

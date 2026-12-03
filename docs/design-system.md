@@ -14,18 +14,21 @@
 
 ## 2. Couleurs
 
-### 2.0 Deux thèmes, deux modes
+### 2.0 Trois thèmes, deux modes
 
 Deux réglages indépendants dans Settings > Appearance, tous deux dans le profil (synchronisés) :
 
 | Réglage | Valeurs | Colonne |
 | --- | --- | --- |
-| `Theme` | **Sage** (défaut), Lavender | `user_profile.palette` (null = défaut, pour les profils écrits par une app plus ancienne) |
+| `Theme` | **Sage** (défaut), Lavender, Midnight | `user_profile.palette` (null = défaut, pour les profils écrits par une app plus ancienne) |
 | `Mode` | Light, Dark, System | `user_profile.theme` |
 
 - **Sage** : charbon, crème et vert sauge grisé, tiré d'une référence éditoriale sombre ; pas de jaune. Mêmes formes que Lavender (arrondis, pills), **sans halo** (ni écran, ni timer).
 - **Lavender** : le thème décrit ci-dessous (lavande, rose poudré, halo).
-- Chaque combinaison thème × mode a ses couleurs, dégradés, teintes de catégories et couleurs de timer (`themes` dans `src/theme/tokens.ts`) ; `tests/theme/contrast.test.ts` vérifie le contraste AA des quatre.
+- **Midnight** : noir pur `#000000` en sombre, blanc pur `#FFFFFF` en clair, accent bleu pervenche (`midnight.blue`, d'une tuile lumineuse bleu nuit), sans halo. Deux traits propres, portés par des drapeaux de `ThemeSet` :
+  - `pixel` : les chiffres clés (variantes `timer`, `timerCompact`, `metric`) sont en police matricielle **Doto** (`pixelFont`, monospace 0,6 em, cellules `pixelDigitCell`). Les libellés restent en Figtree. La Live Activity garde la police système.
+  - `glass` : les actions principales sont posées sur du Liquid Glass natif (`GlassFill`, `expo-glass-effect`, iOS 26+) : `Button` (primary teinté accent, secondary, destructive), `IconButton` rond, piste du `SegmentedControl`, bouton play/pause du timer en plein écran. Jamais sur un élément répété (carte de séance, ligne de liste, chips, steppers des séries) : ceux-ci passent `glass={false}` ou n'en ont pas. Android, iOS < 26 et web gardent le fond plein.
+- Chaque combinaison thème × mode a ses couleurs, dégradés, teintes de catégories et couleurs de timer (`themes` dans `src/theme/tokens.ts`) ; `tests/theme/contrast.test.ts` vérifie le contraste AA des six.
 
 ### 2.1 Palettes de base
 
@@ -201,7 +204,7 @@ Bordures : 1 pt (`border`), 2 pt pour l'état sélectionné ou focus (`accent`).
 - **Sombre** : aucune ombre ; `bg` < `surface` < `surfaceRaised`.
 - **Clair** : une seule ombre douce pour `surfaceRaised` (`0 4 16`, noir à 8 %).
 - Bottom sheet : voile `#000` à 50 % derrière.
-- **Effet verre** (`expo-glass-effect`, iOS) : réservé aux éléments de navigation flottants (`TabBar`, barre de séance en cours). Jamais sur les cartes, les listes ni le timer, qui restent en surfaces pleines pour la lisibilité.
+- **Effet verre** (`expo-glass-effect`, iOS) : éléments de navigation flottants (`TabBar`, barre de séance en cours) et panneau compact du timer. Dans le thème Midnight, aussi les actions principales (§2.0). Jamais sur les cartes ni les listes, ni en verre sur verre.
 
 ## 6. Iconographie
 

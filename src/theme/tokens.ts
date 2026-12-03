@@ -309,6 +309,129 @@ export const sageTimerPhases: Record<TimerPhaseKey, TimerPhaseColors> = {
 };
 
 // ---------------------------------------------------------------------------
+// Midnight theme: pure black (dark) or pure white (light) and the periwinkle
+// blue of a glowing night-sky tile. Numbers in dot-matrix figures, actions in
+// glass, no halo.
+
+export const midnight = {
+  blue: {
+    50: '#EEF0FF', 100: '#E1E4FF', 200: '#C5CAFF', 300: '#A6ACF7', 400: '#878DEF',
+    500: '#6A6FE2', 600: '#5154C9', 700: '#3F40A8', 800: '#2B2A78', 900: '#16154A', 950: '#0B0A24',
+  },
+  black: { 0: '#000000', 50: '#0B0B0F', 100: '#141419', 200: '#1E1E25', 300: '#2C2C36' },
+  white: { 0: '#FFFFFF', 50: '#F5F5F9', 100: '#EEEEF4', 200: '#E3E3EC', 300: '#CFD0DE' },
+  grey: { light: '#565668', mid: '#7A7A8E', soft: '#A3A3B5', text: '#F4F4F8', ink: '#0A0A12' },
+} as const;
+
+const m = midnight;
+
+export const midnightLightColors: ColorTokens = {
+  bg: m.white[0],
+  surface: m.white[0],
+  card: m.white[50],
+  cardTranslucent: 'rgba(255, 255, 255, 0.72)',
+  border: m.white[200],
+  track: m.white[100],
+  trackStrong: m.white[300],
+  textPrimary: m.grey.ink,
+  textSecondary: m.grey.light,
+  textTertiary: '#86869A',
+  textInverse: m.white[0],
+  accent: m.blue[600],
+  accentText: m.blue[700],
+  onAccent: '#FFFFFF',
+  accentSubtle: 'rgba(81, 84, 201, 0.12)',
+  success: '#1F7A52',
+  successSubtle: 'rgba(31, 122, 82, 0.12)',
+  danger: '#C23B31',
+  dangerSubtle: 'rgba(194, 59, 49, 0.10)',
+  info: '#2468B0',
+  infoSubtle: 'rgba(36, 104, 176, 0.12)',
+  missed: '#86869A',
+  missedSubtle: m.white[200],
+  scrim: 'rgba(10, 10, 18, 0.35)',
+  shadow: 'rgba(22, 21, 74, 0.12)',
+};
+
+export const midnightDarkColors: ColorTokens = {
+  bg: m.black[0],
+  surface: m.black[50],
+  card: m.black[100],
+  cardTranslucent: 'rgba(20, 20, 25, 0.8)',
+  border: m.black[200],
+  track: m.black[200],
+  trackStrong: m.black[300],
+  textPrimary: m.grey.text,
+  textSecondary: m.grey.soft,
+  textTertiary: m.grey.mid,
+  textInverse: m.black[0],
+  accent: m.blue[400],
+  accentText: m.blue[300],
+  onAccent: m.black[0],
+  accentSubtle: 'rgba(135, 141, 239, 0.18)',
+  success: '#6FD3A0',
+  successSubtle: 'rgba(111, 211, 160, 0.14)',
+  danger: '#FF8F86',
+  dangerSubtle: 'rgba(255, 143, 134, 0.14)',
+  info: '#7CC0F5',
+  infoSubtle: 'rgba(124, 192, 245, 0.14)',
+  missed: m.grey.mid,
+  missedSubtle: m.black[200],
+  scrim: 'rgba(0, 0, 0, 0.6)',
+  shadow: 'rgba(0, 0, 0, 0.5)',
+};
+
+// No halo in this theme: the halo values are never painted.
+export const midnightLightGradients: GradientTokens = {
+  accent: [m.blue[300], m.blue[600]],
+  accentFill: [m.blue[600], m.blue[700]],
+  glow: [m.blue[100], m.blue[50]],
+  glowText: m.grey.ink,
+  haloViolet: m.blue[200],
+  haloRose: m.blue[100],
+  haloOpacity: 0,
+};
+
+// The glowing tile: night blue at its heart, periwinkle at the rim.
+export const midnightDarkGradients: GradientTokens = {
+  accent: [m.blue[200], m.blue[400]],
+  accentFill: [m.blue[300], m.blue[400]],
+  glow: [m.blue[800], m.blue[950]],
+  glowText: m.grey.text,
+  haloViolet: m.blue[800],
+  haloRose: m.blue[900],
+  haloOpacity: 0,
+};
+
+// Cool, clear tones around the blue: still one hue per category.
+export const midnightLightCategories: Record<CategoryKey, Tone> = {
+  fingers: lightTone('#5154C9', '#E1E4FF', '#3F40A8', '#B5BAFA'),
+  strength: lightTone('#B4508F', '#F8E0EF', '#923A72', '#EDB3D7'),
+  climbing: lightTone('#2F7BC0', '#DDEBF8', '#22609A', '#A9CDEE'),
+  mobility: lightTone('#2C8A8A', '#D8EFEF', '#1F6C6C', '#A2D6D6'),
+  conditioning: lightTone('#B86A3C', '#F8E4D8', '#8F4E28', '#F0C2A4'),
+  warmup: lightTone('#727287', '#E8E8EF', '#565668', '#C9C9D6'),
+};
+
+export const midnightDarkCategories: Record<CategoryKey, Tone> = {
+  fingers: darkTone('#959AF2', '#1D1C4A', '#A6ACF7', m.black[0]),
+  strength: darkTone('#E79AC9', '#3D1A31', '#F0B2D7', m.black[0]),
+  climbing: darkTone('#8CC2F2', '#14283D', '#A8D2F6', m.black[0]),
+  mobility: darkTone('#86D1D1', '#123333', '#A2DEDE', m.black[0]),
+  conditioning: darkTone('#EDB08C', '#3A2416', '#F2C4A8', m.black[0]),
+  warmup: darkTone('#A3A3B5', '#1E1E25', '#BCBCCB', m.black[0]),
+};
+
+export const midnightTimerPhases: Record<TimerPhaseKey, TimerPhaseColors> = {
+  prep: { bg: '#0B0A24', gradient: ['#16154A', '#000000'], fg: '#C5CAFF', track: 'rgba(197, 202, 255, 0.18)' },
+  on: { bg: '#3F40A8', gradient: ['#4A4CBC', '#2B2A78'], fg: '#FFFFFF', track: 'rgba(255, 255, 255, 0.22)' },
+  off: { bg: '#176B70', gradient: ['#1A767B', '#115257'], fg: '#FFFFFF', track: 'rgba(255, 255, 255, 0.22)' },
+  rest: { bg: '#1D4F8C', gradient: ['#215899', '#173E6E'], fg: '#FFFFFF', track: 'rgba(255, 255, 255, 0.22)' },
+  switch: { bg: '#8A2E72', gradient: ['#98367E', '#70245C'], fg: '#FFFFFF', track: 'rgba(255, 255, 255, 0.22)' },
+  done: { bg: '#1B7552', gradient: ['#1E8058', '#14614A'], fg: '#FFFFFF', track: 'rgba(255, 255, 255, 0.22)' },
+};
+
+// ---------------------------------------------------------------------------
 // Themes: a name (stored in `user_profile.palette`) and a mode (light, dark).
 
 export { themePalettes as themeNames } from '../db/enums';
@@ -322,16 +445,40 @@ export type ThemeSet = {
   timer: Record<TimerPhaseKey, TimerPhaseColors>;
   /** Soft glows behind screens and the timer. */
   halo: boolean;
+  /** Key figures and the countdown in dot-matrix figures (`pixelFont`). */
+  pixel: boolean;
+  /** Liquid Glass behind the main actions (iOS 26+; plain fill elsewhere). */
+  glass: boolean;
 };
 
 export const themes: Record<ThemeName, Record<ThemeMode, ThemeSet>> = {
   sage: {
-    light: { colors: sageLightColors, gradients: sageLightGradients, categories: sageLightCategories, timer: sageTimerPhases, halo: false },
-    dark: { colors: sageDarkColors, gradients: sageDarkGradients, categories: sageDarkCategories, timer: sageTimerPhases, halo: false },
+    light: { colors: sageLightColors, gradients: sageLightGradients, categories: sageLightCategories, timer: sageTimerPhases, halo: false, pixel: false, glass: false },
+    dark: { colors: sageDarkColors, gradients: sageDarkGradients, categories: sageDarkCategories, timer: sageTimerPhases, halo: false, pixel: false, glass: false },
   },
   lavender: {
-    light: { colors: lightColors, gradients: lightGradients, categories: lightCategories, timer: timerPhases, halo: true },
-    dark: { colors: darkColors, gradients: darkGradients, categories: darkCategories, timer: timerPhases, halo: true },
+    light: { colors: lightColors, gradients: lightGradients, categories: lightCategories, timer: timerPhases, halo: true, pixel: false, glass: false },
+    dark: { colors: darkColors, gradients: darkGradients, categories: darkCategories, timer: timerPhases, halo: true, pixel: false, glass: false },
+  },
+  midnight: {
+    light: {
+      colors: midnightLightColors,
+      gradients: midnightLightGradients,
+      categories: midnightLightCategories,
+      timer: midnightTimerPhases,
+      halo: false,
+      pixel: true,
+      glass: true,
+    },
+    dark: {
+      colors: midnightDarkColors,
+      gradients: midnightDarkGradients,
+      categories: midnightDarkCategories,
+      timer: midnightTimerPhases,
+      halo: false,
+      pixel: true,
+      glass: true,
+    },
   },
 };
 
@@ -406,6 +553,14 @@ export const typography = {
  * features. Widths in em: the widest Figtree digit and colon, bold.
  */
 export const digitCell = { digit: 0.65, narrow: 0.34, space: 0.3 } as const;
+
+/** Dot-matrix font of the `pixel` themes. Monospaced: every glyph is 0.6 em. */
+export const pixelFont = 'Doto_800ExtraBold';
+export const pixelDigitCell = { digit: 0.6, narrow: 0.6, space: 0.6 } as const;
+export type DigitCell = { digit: number; narrow: number; space: number };
+
+/** Variants drawn in `pixelFont` when the theme has `pixel`: the key figures. */
+export const pixelVariants: ReadonlySet<keyof typeof typography> = new Set(['timer', 'timerCompact', 'metric']);
 
 /** CSS gradient for the `experimental_backgroundImage` style. */
 export function linearGradient(stops: readonly string[], angle = 135): string {

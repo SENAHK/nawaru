@@ -157,6 +157,7 @@ export default function SettingsScreen() {
             options={[
               { value: 'sage', label: 'Sage' },
               { value: 'lavender', label: 'Lavender' },
+              { value: 'midnight', label: 'Midnight' },
             ]}
             value={athlete.palette ?? DEFAULT_THEME_NAME}
             onChange={(palette) => updateProfile({ palette })}
