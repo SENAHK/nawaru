@@ -34,7 +34,7 @@ import {
   summarize,
   weeklyConsistency,
 } from '@/features/progress/stats';
-import { today } from '@/lib/dates';
+import { useToday } from '@/lib/use-today';
 import { formatAddedLoad, formatLoad, formatShortDate } from '@/lib/format';
 import { opacity, radius, size, space, touch, useTheme } from '@/theme';
 
@@ -47,7 +47,7 @@ const MAX_STAGGER = 6;
 // S12 Progress (docs/screens.md): max hangs, exercise history, consistency.
 export default function ProgressScreen() {
   const params = useLocalSearchParams<{ exerciseId?: string }>();
-  const date = today();
+  const date = useToday();
 
   return (
     <Screen scroll title="Progress" style={styles.content}>

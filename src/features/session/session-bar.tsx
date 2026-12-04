@@ -3,26 +3,53 @@ import { router } from 'expo-router';
 import { StyleSheet, View, Pressable } from 'react-native';
 
 import { AppText } from '@/components/app-text';
+import { GlassFill, useGlass } from '@/components/glass-fill';
 import type { ActiveWorkout } from '@/db/queries/schedule';
 import { currentStep, remainingMs } from '@/features/timer/machine';
 import type { Session } from '@/features/timer/store';
 import { phaseLabel } from '@/features/timer/labels';
 import { useNow } from '@/features/timer/timer-panel';
 import { formatCountdown } from '@/lib/format';
-import { space, useTheme } from '@/theme';
+import { border, radius, space, touch, useTheme } from '@/theme';
 
 type SessionBarProps = {
   session: Session | null;
   workout: ActiveWorkout | null;
+  /** `inline` when iOS shrinks the bar beside the tab bar. */
+  placement?: 'regular' | 'inline';
 };
+
+/** The bar above the tab bar: reads its placement from the accessory. */
+export function SessionBarAccessory(props: Omit<SessionBarProps, 'placement'>) {
+  const placement = NativeTabs.BottomAccessory.usePlacement();
+  return <SessionBarContent {...props} placement={placement} />;
+}
+
+/**
+ * The same bar on screens pushed over the tabs (a session, a free workout),
+ * where the tab bar and its accessory are hidden.
+ */
+export function FloatingSessionBar(props: Omit<SessionBarProps, 'placement'>) {
+  const { colors } = useTheme();
+  const glass = useGlass();
+  return (
+    <View
+      style={[
+        styles.floating,
+        !glass && { backgroundColor: colors.card, borderColor: colors.border, borderWidth: border.hairline },
+      ]}>
+      {glass ? <GlassFill /> : null}
+      <SessionBarContent {...props} placement="regular" />
+    </View>
+  );
+}
 
 /**
  * Content of the bar above the tab bar (docs/screens.md §1.3): the running
  * timer, or the workout in progress. Rendered twice by iOS (regular and
  * inline placements), so it keeps no state of its own.
  */
-export function SessionBarContent({ session, workout }: SessionBarProps) {
-  const placement = NativeTabs.BottomAccessory.usePlacement();
+export function SessionBarContent({ session, workout, placement = 'regular' }: SessionBarProps) {
   const { colors, timer: timerColors } = useTheme();
   const timer = session?.timer ?? null;
   const running = timer?.status === 'running';
@@ -104,6 +131,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space[2],
     paddingHorizontal: space[4],
+  },
+  floating: {
+    height: touch.workout,
+    borderRadius: radius.full,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
   },
   dot: { width: space[3], height: space[3], borderRadius: space[2] },
   title: { flex: 1 },

@@ -2,7 +2,7 @@ import { NativeTabs } from 'expo-router/native-tabs';
 
 import { getActiveWorkout } from '@/db/queries/schedule';
 import { useDbQuery } from '@/db/use-db-version';
-import { SessionBarContent } from '@/features/session/session-bar';
+import { SessionBarAccessory } from '@/features/session/session-bar';
 import { useSession } from '@/features/timer/store';
 import { useTheme } from '@/theme';
 
@@ -17,7 +17,7 @@ export default function TabsLayout() {
     <NativeTabs tintColor={colors.accent}>
       {showBar ? (
         <NativeTabs.BottomAccessory>
-          <SessionBarContent session={session} workout={workout} />
+          <SessionBarAccessory session={session} workout={workout} />
         </NativeTabs.BottomAccessory>
       ) : null}
 

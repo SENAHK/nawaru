@@ -2,7 +2,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import type { SessionSummary } from '@/db/queries/schedule';
-import { addDays, diffDays, today } from '@/lib/dates';
+import { addDays, diffDays } from '@/lib/dates';
+import { useToday } from '@/lib/use-today';
 import { border, linearGradient, opacity, radius, size, space, touch, useTheme } from '@/theme';
 
 const MAX_DOTS = 3;
@@ -23,7 +24,7 @@ type MonthViewProps = {
  */
 export function MonthView({ from, to, month, sessions, onPressDay }: MonthViewProps) {
   const { colors, gradients, programTone } = useTheme();
-  const now = today();
+  const now = useToday();
   const weeks = Math.round((diffDays(from, to) + 1) / 7);
 
   return (

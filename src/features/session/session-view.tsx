@@ -19,12 +19,15 @@ import {
   ensureWorkout,
   findExerciseLog,
   finishWorkout,
+  getActiveWorkout,
   setPerformedOn,
   startWorkout,
   type SessionItem,
   type SessionSummary,
 } from '@/db/queries/schedule';
-import { closeSession, getSession } from '@/features/timer/store';
+import { useDbQuery } from '@/db/use-db-version';
+import { FloatingSessionBar } from '@/features/session/session-bar';
+import { closeSession, getSession, useSession } from '@/features/timer/store';
 import { parseCalendarDate, toCalendarDate, today } from '@/lib/dates';
 import { formatDate } from '@/lib/format';
 import { border, opacity, radius, size, space, useTheme } from '@/theme';
@@ -41,7 +44,14 @@ const confirm = (title: string, action: string, onConfirm: () => void) =>
 // (docs/screens.md).
 export function SessionView({ session }: { session: SessionSummary | null }) {
   const { colors, scheme } = useTheme();
-  const footerSpace = useFooterSpace();
+  // The tab bar's session bar is hidden here: show the running timer, or
+  // another workout in progress, above the footer.
+  const timerSession = useSession();
+  const activeWorkout = useDbQuery(getActiveWorkout, 'active-workout');
+  const barWorkout = activeWorkout?.workoutId !== session?.workoutId ? activeWorkout : null;
+  const hasBar = timerSession?.timer != null || barWorkout != null;
+  const hasActions = session?.status !== 'done';
+  const footerSpace = useFooterSpace(hasBar, (hasBar ? 1 : 0) + (hasActions ? 1 : 0));
   const headerPadding = useManualHeaderPadding();
 
   if (!session) {
@@ -151,7 +161,7 @@ export function SessionView({ session }: { session: SessionSummary | null }) {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: headerPadding, paddingBottom: status === 'done' ? 0 : footerSpace }}>
+        contentContainerStyle={{ paddingTop: headerPadding, paddingBottom: footerSpace }}>
         <ScreenHalo />
         <View style={styles.content}>
         <View style={styles.heading}>
@@ -204,15 +214,20 @@ export function SessionView({ session }: { session: SessionSummary | null }) {
             <View style={styles.row}>
               <View style={styles.state}>
                 {item.state === 'done' ? (
-                  <Check size={size.icon.md} strokeWidth={size.iconStroke} color={colors.success} />
+                  <>
+                    <Check size={size.icon.md} strokeWidth={size.iconStroke} color={colors.success} />
+                    <AppText variant="bodyStrong" color="success">
+                      Done
+                    </AppText>
+                  </>
                 ) : item.state === 'partial' ? (
-                  <CircleDashed size={size.icon.md} strokeWidth={size.iconStroke} color={colors.info} />
+                  <>
+                    <CircleDashed size={size.icon.md} strokeWidth={size.iconStroke} color={colors.info} />
+                    <AppText variant="bodyStrong" color="info">
+                      Partial
+                    </AppText>
+                  </>
                 ) : null}
-                <AppText
-                  variant="bodyStrong"
-                  color={item.state === 'done' ? 'success' : item.state === 'partial' ? 'info' : 'textSecondary'}>
-                  {item.state === 'done' ? 'Done' : item.state === 'partial' ? 'Partial' : 'To do'}
-                </AppText>
               </View>
               {item.state === 'todo' ? (
                 <>
@@ -237,15 +252,22 @@ export function SessionView({ session }: { session: SessionSummary | null }) {
         </View>
       </ScrollView>
 
-      {status === 'done' ? null : (
+      {hasActions || hasBar ? (
         <ScreenFooter
-          actions={[
-            status === 'in_progress'
-              ? { title: 'Finish session', onPress: finish, primary: true }
-              : { title: 'Start session', onPress: start, primary: true },
-          ]}
+          accessory={
+            hasBar ? <FloatingSessionBar session={timerSession} workout={barWorkout} /> : undefined
+          }
+          actions={
+            !hasActions
+              ? []
+              : [
+                  status === 'in_progress'
+                    ? { title: 'Finish session', onPress: finish, primary: true }
+                    : { title: 'Start session', onPress: start, primary: true },
+                ]
+          }
         />
-      )}
+      ) : null}
     </Screen>
   );
 }

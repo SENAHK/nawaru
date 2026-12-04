@@ -256,7 +256,7 @@ Liste fermée pour la V1. Chaque composant consomme uniquement des tokens.
 | `GripPicker` | Une feuille : combinaisons récentes en tête (un tap choisit et ferme), puis type de prise et doigts. La main vient du côté de la prescription | Résumé compact : "4F HC", "3F Drag", "L 2FM Pocket" |
 | `EffortPicker` | `rpe` (1 à 10, pas 0.5), `rir` (0 à 5), `feel` (Easy / Moderate / Hard / Very hard / Max) | Une rangée de pastilles, une seule sélection |
 | `SetRow` | à faire, réussi (numéro sur pastille `success`), échoué, en cours (bordure 2 pt `accent`) | Valeurs pré-remplies en `textSecondary`, modifiées en `textPrimary` |
-| `DosageSummary` | texte compact | `6 × 5 × 7s:3s · 20 mm · 4F HC · +5 kg` |
+| `DosageSummary` | texte compact | `6 sets × 5 reps × 7s:3s · 20 mm · 4F HC · +5 kg` |
 | `ProgramDot` | 6 couleurs | Distinction des programmes |
 | `BottomSheet` | hauteur auto, plein écran | Ajout d'exercice, filtres, sélecteurs |
 | `TabBar` | 5 onglets (`Today`, `Calendar`, `Programs`, `Library`, `Progress`) | Icône + libellé, actif en `accent` |
@@ -279,7 +279,7 @@ Liste fermée pour la V1. Chaque composant consomme uniquement des tokens.
 | --- | --- |
 | Charge | `+12.5 kg`, `−10 kg` (délestage), `BW` si nulle ; lbs arrondis à 0.5 |
 | Pourcentage | `80% ref` |
-| Dosage | Sets d'abord : `3 × 15` (sets × reps), `6 × 10s`, `6 × 5 × 7s:3s` (sets × reps × ON:OFF), `4 rounds × 4`, `20 × 3:00` |
+| Dosage | Sets d'abord, avec les unités : `3 sets × 15 reps`, `6 sets × 10s`, `6 sets × 5 reps × 7s:3s` (sets × reps × ON:OFF), `4 rounds × 4`, `20 sets × 3:00` |
 | Durée | `3:00`, `45s`, `1:00:00` |
 | Bord | `20 mm` |
 | Cotation | Selon le système choisi : `7A`, `V6`, `7b+`, `5.12a` |
