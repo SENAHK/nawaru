@@ -1,5 +1,5 @@
 import { Stack } from 'expo-router';
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
@@ -25,6 +25,8 @@ type Props = {
   floating?: boolean;
   /** Colour the floating footer fades into; the screen background. */
   background?: string;
+  /** Drawn above the actions, such as the running timer's bar. Forces `floating`. */
+  accessory?: ReactNode;
 };
 
 function usesToolbar(floating: boolean | undefined) {
@@ -36,10 +38,10 @@ function usesToolbar(floating: boolean | undefined) {
  * footer. Zero with the native toolbar: `contentInsetAdjustmentBehavior`
  * handles it.
  */
-export function useFooterSpace(floating?: boolean) {
+export function useFooterSpace(floating?: boolean, rows = 1) {
   const insets = useSafeAreaInsets();
-  if (usesToolbar(floating)) return 0;
-  return touch.workout + space[3] * 2 + insets.bottom;
+  if (usesToolbar(floating) || rows === 0) return 0;
+  return touch.workout * rows + space[3] * (rows + 1) + insets.bottom;
 }
 
 /**
@@ -49,7 +51,7 @@ export function useFooterSpace(floating?: boolean) {
  * screen's scroll view needs `contentInsetAdjustmentBehavior="automatic"`.
  * Elsewhere, and in modals, they sit over a gradient into the background.
  */
-export function ScreenFooter({ actions, floating, background }: Props) {
+export function ScreenFooter({ actions, floating, background, accessory }: Props) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -67,7 +69,7 @@ export function ScreenFooter({ actions, floating, background }: Props) {
     />
   ));
 
-  if (usesToolbar(floating)) {
+  if (accessory == null && usesToolbar(floating)) {
     // Native bar buttons size to their label: the app's own buttons go in a
     // custom item instead, full width like the other main actions.
     return (
@@ -94,7 +96,8 @@ export function ScreenFooter({ actions, floating, background }: Props) {
         </Defs>
         <Rect width="100%" height="100%" fill={`url(#${id})`} />
       </Svg>
-      {buttons}
+      {accessory}
+      {buttons.length > 0 ? <View style={styles.row}>{buttons}</View> : null}
     </View>
   );
 }
@@ -105,7 +108,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    flexDirection: 'row',
     gap: space[3],
     paddingTop: space[3] * 2,
     paddingHorizontal: space[4],

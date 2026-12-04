@@ -6,7 +6,8 @@ import { PressableScale } from '@/components/pressable-scale';
 import type { SessionSummary } from '@/db/queries/schedule';
 import { openSession } from '@/features/session/session-card';
 import { ProgramDot, StatusBadge } from '@/features/session/session-parts';
-import { addDays, today } from '@/lib/dates';
+import { addDays } from '@/lib/dates';
+import { useToday } from '@/lib/use-today';
 import { border, linearGradient, radius, space, touch, useTheme } from '@/theme';
 
 const dayFormat = new Intl.DateTimeFormat('en-GB', { weekday: 'short' });
@@ -14,7 +15,7 @@ const dayFormat = new Intl.DateTimeFormat('en-GB', { weekday: 'short' });
 /** Seven cards, Monday first; each lists that day's sessions (docs/screens.md S2). */
 export function WeekView({ monday, sessions }: { monday: string; sessions: SessionSummary[] }) {
   const { colors, gradients } = useTheme();
-  const now = today();
+  const now = useToday();
 
   return (
     <View style={styles.root}>

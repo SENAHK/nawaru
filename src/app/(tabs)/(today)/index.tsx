@@ -26,7 +26,8 @@ import { useDbQuery } from '@/db/use-db-version';
 import { openSession, SessionCard } from '@/features/session/session-card';
 import { useSession } from '@/features/timer/store';
 import { todayHero, weekRings } from '@/features/today/summary';
-import { addDays, mondayOf, today } from '@/lib/dates';
+import { addDays, mondayOf } from '@/lib/dates';
+import { useToday } from '@/lib/use-today';
 import { formatDate, formatGrip } from '@/lib/format';
 import { size, space, touch, useTheme } from '@/theme';
 
@@ -36,7 +37,7 @@ const ILLUSTRATION_SIZE = 140;
 // S1 Today (docs/screens.md).
 export default function TodayScreen() {
   const { colors, programTone } = useTheme();
-  const date = today();
+  const date = useToday();
   const monday = mondayOf(date);
   const data = useDbQuery(() => getTodayData(date), date);
   const weekSessions = useDbQuery(

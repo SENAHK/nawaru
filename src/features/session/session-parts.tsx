@@ -9,7 +9,7 @@ import { IconCircle } from '@/components/icon-circle';
 import { IconButton } from '@/components/icon-button';
 import type { SessionItem, SessionSummary } from '@/db/queries/schedule';
 import type { SessionStatus } from '@/features/schedule/schedule';
-import { today } from '@/lib/dates';
+import { useToday } from '@/lib/use-today';
 import { radius, size, space, useTheme } from '@/theme';
 
 /** Dot in the colour of a program (value stored in `enrollment.color`). */
@@ -19,10 +19,11 @@ export function ProgramDot({ color }: { color: string | null }) {
 }
 
 export function StatusBadge({ status, date }: { status: SessionStatus; date: string }) {
+  const now = useToday();
   if (status === 'in_progress') return <Badge variant="in_progress" label="In progress" />;
   if (status === 'done') return <Badge variant="done" label="Done" />;
   if (status === 'missed') return <Badge variant="missed" label="Missed" />;
-  return date === today() ? <Badge variant="today" label="Today" /> : null;
+  return date === now ? <Badge variant="today" label="Today" /> : null;
 }
 
 /** "Week 3 · Day 2 · Finger strength block", or "Free session". */

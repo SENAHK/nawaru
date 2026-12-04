@@ -88,9 +88,9 @@ describe('database flow', () => {
     assert.deepEqual(
       session.items.map((item) => [item.name, item.summary, item.loadLabel]),
       [
-        ['Progressive finger warm-up', '5 × 10s · 20 mm · 4F HC', ''],
-        ['Max hangs', '5 × 10s · 20 mm · 4F HC', '85% ref · no test yet'],
-        ['Weighted pull-ups', '4 × 5', ''],
+        ['Progressive finger warm-up', '5 sets × 10s · 20 mm · 4F HC', ''],
+        ['Max hangs', '5 sets × 10s · 20 mm · 4F HC', '85% ref · no test yet'],
+        ['Weighted pull-ups', '4 sets × 5 reps', ''],
       ],
     );
   });
@@ -178,7 +178,7 @@ describe('database flow', () => {
 
     const free = getFreeWorkouts({ from: today(), to: today() });
     assert.equal(free.length, 1);
-    assert.deepEqual(free[0].items.map((item) => item.summary), ['3 × 5', '3 × 5']);
+    assert.deepEqual(free[0].items.map((item) => item.summary), ['3 sets × 5 reps', '3 sets × 5 reps']);
   });
 
   it('logs climbs with grades on a free duration exercise', () => {
