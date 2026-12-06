@@ -5,6 +5,8 @@
 //   Day 3: incline dumbbell curl instead of kettlebell hammer curl;
 //          barbell overhead press 3 × 6 RIR 1 after the Copenhagen adduction
 //   Day 4: dumbbell lateral raise 3 × 12 after the wrist extensions
+//   Day 1 and Day 3: no finger transfer
+//   Day 4: finger transfer in 4 rounds instead of boulder skill practice
 //   Every day: wrist curls and wrist extensions in 2 sets; wrist supination
 //   2 × 12 after each wrist curl, wrist pronation 2 × 12 after each wrist extension
 //   No load anywhere: the loads of the first block were the athlete's own, not
@@ -17,7 +19,7 @@ export const coach = firstCoach;
 export const program = {
   name: 'Finger rehab + S & C Block 2',
   description:
-    'Second block: antagonist and prehab strength, light finger work (slopers, half crimp finger lifts) and finger transfer on the board. Same sessions every week.',
+    'Second block: antagonist and prehab strength, light finger work (slopers, half crimp finger lifts) and finger transfer on the board on Day 4. Same sessions every week.',
   weeks: 6,
   startDate: '2026-11-30',
 };
@@ -58,6 +60,17 @@ const wristSupination: CoachPrescription = {
 
 const wristPronation: CoachPrescription = { ...wristSupination, exercise: 'wrist-pronation' };
 
+/** Same boulders as the first block, each one climbed 4 times. */
+const fingerTransfer4Rounds = (rx: CoachPrescription): CoachPrescription => ({
+  exercise: 'finger-transfer',
+  rounds: 4,
+  itemsPerRound: 3,
+  restBetweenSetsS: 3 * MIN,
+  notes: (rx.notes ?? '').replace('Climb each one 3 times', 'Climb each one 4 times'),
+});
+
+const firstTransfer = firstSessions[0].prescriptions.find((rx) => rx.exercise === 'finger-transfer')!;
+
 /** Same lift, half crimp instead of pinch. */
 const halfCrimp = (rx: CoachPrescription): CoachPrescription => ({
   ...rx,
@@ -77,6 +90,10 @@ export function edit(day: string, rx: CoachPrescription): CoachPrescription[] {
       return [{ ...rx, exercise: 'incline-dumbbell-curl' }];
     case 'copenhagen-adduction':
       return day === 'Day 3' ? [rx, overheadPress] : [rx];
+    case 'finger-transfer':
+      return day === 'Day 1' || day === 'Day 3' ? [] : [rx];
+    case 'boulder-skill-practice':
+      return day === 'Day 4' ? [fingerTransfer4Rounds(firstTransfer)] : [rx];
     case 'wrist-curls':
       return [{ ...rx, sets: 2 }, wristSupination];
     case 'wrist-extensions':
