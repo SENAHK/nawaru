@@ -80,7 +80,13 @@ export function applyTimerResults(
   const lastStartedSet = results.reduce((max, result) => Math.max(max, result.setIndex), 0);
 
   const updated = rows.map((row): LogRow => {
-    const own = results.filter((r) => r.setIndex === row.setIndex && r.side === row.side);
+    const own = results.filter(
+      (r) =>
+        r.setIndex === row.setIndex &&
+        r.side === row.side &&
+        // A climb checked on its own only fills its own row.
+        (dosage.scheme !== 'circuit' || r.repIndex == null || r.repIndex === row.itemIndex),
+    );
     if (own.length === 0) return row;
 
     switch (dosage.scheme) {

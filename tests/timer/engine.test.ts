@@ -17,6 +17,7 @@ import {
   stop,
   tick,
 } from '../../src/features/timer/machine';
+import { timerContext, upNext } from '../../src/features/timer/labels';
 import { applyTimerResults, buildPlannedRows } from '../../src/features/timer/rows';
 import type { Cue, TimerDosage, TimerState } from '../../src/features/timer/types';
 
@@ -346,5 +347,75 @@ describe('log rows', () => {
     );
     const circuit: TimerDosage = { scheme: 'circuit', side: null, rounds: 4, itemsPerRound: 4 };
     assert.equal(buildPlannedRows(circuit, null).length, 16);
+  });
+});
+
+describe('boulder climbed several times', () => {
+  // Finger transfer: 2 boulders, each climbed 3 times, 3 min rest after every climb.
+  const transfer: TimerDosage = {
+    scheme: 'circuit',
+    side: null,
+    rounds: 2,
+    itemsPerRound: 3,
+    offS: 180,
+    restBetweenSetsS: 180,
+  };
+
+  it('checks each climb and rests after every one', () => {
+    assert.deepEqual(
+      buildSteps(transfer, settings).map((s) => [s.phase, s.durationS, s.setIndex, s.repIndex]),
+      [
+        ['prep', 10, 0, null],
+        ['on', null, 1, 1],
+        ['rest', 180, 1, 1],
+        ['on', null, 1, 2],
+        ['rest', 180, 1, 2],
+        ['on', null, 1, 3],
+        ['rest', 180, 1, null],
+        ['on', null, 2, 1],
+        ['rest', 180, 2, 1],
+        ['on', null, 2, 2],
+        ['rest', 180, 2, 2],
+        ['on', null, 2, 3],
+      ],
+    );
+  });
+
+  it('keeps one check per round without a rest between climbs', () => {
+    const fourByFour: TimerDosage = { scheme: 'circuit', side: null, rounds: 2, itemsPerRound: 4, restBetweenSetsS: 240 };
+    assert.deepEqual(
+      buildSteps(fourByFour, settings).map((s) => [s.phase, s.repIndex]),
+      [
+        ['prep', null],
+        ['on', null],
+        ['rest', null],
+        ['on', null],
+      ],
+    );
+  });
+
+  it('fills only the climbs done', () => {
+    let state = tick(start(buildSteps(transfer, settings), T0), T0 + 10_000);
+    state = completeManual(state, T0 + 40_000);
+    assert.equal(upNext(state, false, transfer), 'Up next: Climb 2 · GO');
+    assert.equal(
+      timerContext({ dosage: transfer, targetLoadKg: null, loadOnBodyweight: false }, currentStep(state)),
+      'Boulder 1/2 · Climb 1/3',
+    );
+    state = tick(state, T0 + 220_000);
+    assert.equal(
+      timerContext({ dosage: transfer, targetLoadKg: null, loadOnBodyweight: false }, currentStep(state)),
+      'Boulder 1/2 · Climb 2/3',
+    );
+    state = stop(state, T0 + 230_000);
+
+    const rows = applyTimerResults(buildPlannedRows(transfer, null), transfer, state.results, true);
+    assert.deepEqual(
+      rows.map((row) => [row.setIndex, row.itemIndex, row.result]),
+      [
+        [1, 1, 'success'],
+        [1, 2, 'fail'],
+      ],
+    );
   });
 });

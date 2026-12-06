@@ -9,7 +9,7 @@ export type Step = {
   durationS: number | null;
   /** 1-based set, round (circuit) or slot number; 0 for the prep step. */
   setIndex: number;
-  /** 1-based rep number, intervals only. */
+  /** 1-based rep number (intervals) or climb number (circuit with a rest between climbs). */
   repIndex: number | null;
   side: StepSide | null;
 };

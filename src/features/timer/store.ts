@@ -18,7 +18,7 @@ import {
 } from '@/db/queries/log';
 
 import { keepAwakeWithSilence, loadSounds, playCue, stopSilence, unloadSounds } from './audio';
-import { buildSteps, setCount, withSetCount } from './build-steps';
+import { buildSteps, climbRestS, setCount, withSetCount } from './build-steps';
 import { computeCues } from './cues';
 import { endTimerActivity, syncTimerActivity } from './live-activity';
 import * as machine from './machine';
@@ -239,6 +239,29 @@ export function editRow(key: string, values: RowValues): void {
   session = {
     ...session,
     rows: session.rows.map((row) => (row.key === key ? { ...row, ...values, edited: true } : row)),
+    dirty: true,
+  };
+  persist();
+  emit();
+}
+
+/**
+ * Grade of a climb. On a boulder climbed several times, the other climbs of the
+ * round take it too, unless they were given another one; they are not marked
+ * edited, so a climb never done is still dropped when the timer stops.
+ */
+export function setClimbGrade(key: string, grade: string | null): void {
+  if (!session) return;
+  const picked = session.rows.find((row) => row.key === key);
+  if (!picked) return;
+  const sameBoulder = climbRestS(session.dosage) != null;
+  session = {
+    ...session,
+    rows: session.rows.map((row) => {
+      if (row.key === key) return { ...row, grade, edited: true };
+      const sibling = sameBoulder && row.setIndex === picked.setIndex && row.side === picked.side;
+      return sibling && (row.grade == null || row.grade === picked.grade) ? { ...row, grade } : row;
+    }),
     dirty: true,
   };
   persist();

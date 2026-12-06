@@ -2,7 +2,7 @@
 
 import { formatDuration, formatLoad } from '@/lib/format';
 
-import { setCount } from './build-steps';
+import { climbRestS, setCount } from './build-steps';
 import { currentStep, nextStep } from './machine';
 import type { Step, TimerDosage, TimerState } from './types';
 
@@ -26,7 +26,13 @@ export function phaseLabel(step: Step | null, usesHangboard: boolean): string {
 
 export const sideName = (side: Step['side']) => (side === 'left' ? 'LEFT' : 'RIGHT');
 
-export function upNext(timer: TimerState, usesHangboard: boolean): string {
+/** What a set is called: a boulder repeated, a circuit round, or a set. */
+export function setUnit(dosage: TimerDosage): 'Boulder' | 'Round' | 'Set' {
+  if (climbRestS(dosage) != null) return 'Boulder';
+  return dosage.scheme === 'circuit' ? 'Round' : 'Set';
+}
+
+export function upNext(timer: TimerState, usesHangboard: boolean, dosage: TimerDosage): string {
   const step = currentStep(timer);
   const next = nextStep(timer);
   if (!step) return '';
@@ -34,7 +40,13 @@ export function upNext(timer: TimerState, usesHangboard: boolean): string {
   const duration = next.durationS == null ? '' : ` ${formatDuration(next.durationS)}`;
   switch (next.phase) {
     case 'on': {
-      const set = next.setIndex !== step.setIndex ? `Set ${next.setIndex} · ` : '';
+      const climbs = climbRestS(dosage) != null;
+      const set =
+        next.setIndex !== step.setIndex
+          ? `${setUnit(dosage)} ${next.setIndex} · `
+          : climbs && next.repIndex != null
+            ? `Climb ${next.repIndex} · `
+            : '';
       // Say which hand goes next when it changes, or after the rest between sides.
       const changes = step.phase === 'switch' || next.side !== step.side;
       const side = changes && next.side ? `${sideName(next.side)} · ` : '';
@@ -49,15 +61,18 @@ export function upNext(timer: TimerState, usesHangboard: boolean): string {
   }
 }
 
-/** "Set 2/4 · Rep 3/6 · +10 kg": where the athlete is in the exercise. */
+/** "Set 2/4 · Rep 3/6 · +10 kg", "Boulder 2/4 · Climb 1/3": where the athlete is in the exercise. */
 export function timerContext(
   session: { dosage: TimerDosage; targetLoadKg: number | null; loadOnBodyweight: boolean },
   step: Step | null,
 ): string {
   const total = setCount(session.dosage);
   return [
-    step && step.setIndex > 0 ? `Set ${step.setIndex}/${total}` : null,
+    step && step.setIndex > 0 ? `${setUnit(session.dosage)} ${step.setIndex}/${total}` : null,
     step?.repIndex != null && session.dosage.reps ? `Rep ${step.repIndex}/${session.dosage.reps}` : null,
+    step?.repIndex != null && climbRestS(session.dosage) != null
+      ? `Climb ${step.repIndex}/${session.dosage.itemsPerRound}`
+      : null,
     session.targetLoadKg != null ? formatLoad(session.targetLoadKg, session.loadOnBodyweight) : null,
   ]
     .filter(Boolean)

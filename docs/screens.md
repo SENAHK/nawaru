@@ -203,7 +203,7 @@ Même écran et même route que S4, sans la zone timer : c'est l'état de S4 qua
 | `reps` | Une `SetRow` par set : reps (Stepper), charge (Stepper), résultat (toggle ✓ / ✗) |
 | `isometric` | Une `SetRow` par set : durée tenue (Stepper s), charge, résultat |
 | `intervals` | Une `SetRow` par set : reps réussies sur la cible (`5/5`, Stepper), charge, résultat |
-| `circuit` | Grille tours × blocs : chaque case = cotation (sélecteur) + ✓ / ✗ ; bouton `Add round` |
+| `circuit` | Grille tours × blocs : chaque case = cotation (sélecteur) + ✓ / ✗ ; bouton `Add round`. Avec un repos entre les montées (`off_s`), un tour est un même bloc : titre `Boulder N`, montées `Climb 1..N`, une cotation pour tout le bloc, bouton `Add boulder` |
 | `slots` | Une ligne par créneau : cotation + ✓ / ✗ ; boutons `Skip slot` / `Add slot` |
 | `free_duration` | Durée totale (Stepper min) ; liste facultative de blocs réussis (cotation), bouton `Add climb`, pas de limite. Un bloc se retire depuis sa feuille de cotation (`Remove climb`) |
 

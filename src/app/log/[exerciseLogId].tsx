@@ -20,6 +20,7 @@ import { EffortPicker } from '@/features/log/effort-picker';
 import { GradeSheet } from '@/features/log/grade-sheet';
 import { LogParams } from '@/features/log/log-params';
 import { setCount } from '@/features/timer/build-steps';
+import { setUnit } from '@/features/timer/labels';
 import { currentRowKey, type LogRow } from '@/features/timer/rows';
 import { SetRow } from '@/features/timer/set-row';
 import {
@@ -31,6 +32,7 @@ import {
   openSession,
   removeClimb,
   saveSession,
+  setClimbGrade,
   skipLastSet,
   startTimer,
   useSession,
@@ -167,7 +169,7 @@ export default function ExerciseLogScreen() {
               <View key={setIndex} style={styles.set}>
                 {dosage.scheme === 'circuit' ? (
                   <AppText variant="bodyStrong" color="textSecondary">
-                    Round {setIndex}
+                    {setUnit(dosage)} {setIndex}
                   </AppText>
                 ) : null}
                 {setRows.map((row) => (
@@ -198,14 +200,14 @@ export default function ExerciseLogScreen() {
             ) : (
               <View style={styles.setActions}>
                 <Button
-                  title={dosage.scheme === 'slots' ? 'Skip slot' : 'Skip set'}
+                  title={dosage.scheme === 'slots' ? 'Skip slot' : `Skip ${setUnit(dosage).toLowerCase()}`}
                   variant="ghost"
                   disabled={setCount(dosage) <= 1}
                   onPress={() => skipLastSet()}
                   style={styles.setAction}
                 />
                 <Button
-                  title={dosage.scheme === 'slots' ? 'Add slot' : dosage.scheme === 'circuit' ? 'Add round' : 'Add set'}
+                  title={dosage.scheme === 'slots' ? 'Add slot' : dosage.scheme === 'circuit' ? `Add ${setUnit(dosage).toLowerCase()}` : 'Add set'}
                   variant="ghost"
                   onPress={addSet}
                   style={styles.setAction}
@@ -263,7 +265,7 @@ export default function ExerciseLogScreen() {
         visible={gradeRow != null}
         system={session.gradeSystem}
         value={gradeRow?.grade ?? null}
-        onChange={(grade) => gradeRow && editRow(gradeRow.key, { grade })}
+        onChange={(grade) => gradeRow && setClimbGrade(gradeRow.key, grade)}
         onRemove={
           freeDuration && gradeRow && gradeRow.setIndex > 1 ? () => removeClimb(gradeRow.key) : undefined
         }
