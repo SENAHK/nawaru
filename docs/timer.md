@@ -22,7 +22,7 @@ type Step = {
   phase: Phase;
   durationS: number | null;   // null = étape manuelle (pas de chrono, fin par bouton)
   setIndex: number;           // 1..N : set, tour (circuit) ou créneau (slots)
-  repIndex: number | null;    // intervalles seulement
+  repIndex: number | null;    // rep (intervalles) ou montée (circuit avec `off_s`)
   side: 'left' | 'right' | null;
 };
 ```
@@ -38,7 +38,7 @@ La phase `done` n'est pas une étape : c'est l'état atteint après la dernière
 | `reps` | `P`, puis par set : `on` manuel → `rest` | Manuelle : nombre de reps affiché, coche `Set done` |
 | `isometric` | `P`, puis par set : `on` (`duration_s`) → `rest` | Chronométrée |
 | `intervals` | `P`, puis par set : (`on` `on_s` → `off` `off_s`) × `reps`, le dernier `off` du set étant remplacé par `rest` | Chronométrée |
-| `circuit` | `P`, puis par tour : `on` manuel → `rest` | Manuelle : nombre de blocs affiché, coche `Round done` |
+| `circuit` | `P`, puis par tour : `on` manuel → `rest`. Avec `off_s` (un même bloc répété) : par tour, `items_per_round` × (`on` manuel, `repIndex` = montée) séparés par un `rest` de `off_s`, puis `rest` | Manuelle : nombre de blocs affiché, coche `Round done`. Avec `off_s` : numéro de la montée (`2` `OF 3`), coche `Climb done` ; le tour s'appelle `Boulder` |
 | `slots` | `P`, puis `sets` × `on` (`slot_duration_s`), enchaînés sans pause | Chronométrée |
 | `free_duration` | `P`, puis un seul `on` (`total_duration_s`) | Chronométrée |
 
@@ -215,7 +215,7 @@ Une valeur modifiée à la main par l'athlète n'est plus écrasée par le timer
 | `reps` | Set terminé (`Set done`) | `reps_done` = reps prescrites, `success` |
 | `isometric` | Set commencé | `duration_s` = temps tenu ; `success` si complet, sinon `fail` |
 | `intervals` | Set commencé | `reps_done` = nombre de `on` complets ; `success` si toutes les reps, sinon `fail` |
-| `circuit` | Bloc de chaque tour terminé | `items_per_round` lignes par tour, `success`, cotation vide |
+| `circuit` | Bloc de chaque tour terminé (avec `off_s` : chaque montée cochée) | `items_per_round` lignes par tour, `success`, cotation vide. Avec `off_s`, la cotation choisie sur une montée remplit les autres montées du bloc |
 | `slots` | Créneau commencé | `success`, cotation vide |
 | `free_duration` | (aucune) | La durée écoulée pré-remplit la durée totale ; la liste de blocs reste vide |
 

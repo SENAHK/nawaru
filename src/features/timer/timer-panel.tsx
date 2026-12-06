@@ -37,6 +37,7 @@ import {
   useTheme,
 } from '@/theme';
 
+import { climbRestS } from './build-steps';
 import { phaseLabel, sideName, timerContext, upNext } from './labels';
 import { currentStep, progress, remainingMs } from './machine';
 import { dispatch, toggleSounds, type Session } from './store';
@@ -85,8 +86,11 @@ export function TimerPanel({ session, timer, focus, onToggleFocus, onClose }: Ti
   const manual = step != null && step.durationS == null;
   const active = running || paused;
   // A manual step has no clock: it shows what to do, and a check ends it.
-  const manualTarget =
-    session.dosage.scheme === 'circuit'
+  // A boulder climbed several times is checked climb by climb: "2 OF 3".
+  const byClimb = climbRestS(session.dosage) != null && step?.repIndex != null;
+  const manualTarget = byClimb
+    ? { count: step?.repIndex ?? 0, unit: `OF ${session.dosage.itemsPerRound ?? 0}` }
+    : session.dosage.scheme === 'circuit'
       ? { count: session.dosage.itemsPerRound ?? 0, unit: 'CLIMBS' }
       : { count: session.dosage.reps ?? 0, unit: 'REPS' };
   const ratio = progress(timer, now);
@@ -198,7 +202,7 @@ export function TimerPanel({ session, timer, focus, onToggleFocus, onClose }: Ti
           {manual && !paused ? (
             <PanelButton
               icon={Check}
-              label={session.dosage.scheme === 'circuit' ? 'Round done' : 'Set done'}
+              label={byClimb ? 'Climb done' : session.dosage.scheme === 'circuit' ? 'Round done' : 'Set done'}
               color={palette.fg}
               large
               onGlass={glass}
@@ -244,7 +248,7 @@ export function TimerPanel({ session, timer, focus, onToggleFocus, onClose }: Ti
 
       <View style={[styles.upNext, focus && { paddingBottom: insets.bottom + space[3] }]}>
         <AppText variant={focus ? 'title3' : 'bodySm'} style={{ color: palette.fg }}>
-          {active ? upNext(timer, session.usesHangboard) : 'Check your sets, then save'}
+          {active ? upNext(timer, session.usesHangboard, session.dosage) : 'Check your sets, then save'}
         </AppText>
       </View>
     </Animated.View>

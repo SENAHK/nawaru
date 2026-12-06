@@ -21,7 +21,10 @@ export function dosageSummary(dosage: TimerDosage): string {
     case 'intervals':
       return `${sets(dosage.sets)} × ${reps(dosage.reps)} × ${dosage.onS}s:${dosage.offS}s`;
     case 'circuit':
-      return `${count(dosage.rounds, 'round')} × ${dosage.itemsPerRound}`;
+      // A rest between climbs: each round is one boulder climbed several times.
+      return dosage.offS
+        ? `${count(dosage.rounds, 'boulder')} × ${count(dosage.itemsPerRound, 'climb')}`
+        : `${count(dosage.rounds, 'round')} × ${dosage.itemsPerRound}`;
     case 'slots':
       return `${sets(dosage.sets)} × ${formatDuration(dosage.slotDurationS ?? 0)}`;
     case 'free_duration':

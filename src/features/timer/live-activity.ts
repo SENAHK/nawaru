@@ -46,7 +46,7 @@ function propsOf(session: Session): TimerActivityProps | null {
     phase,
     exercise: session.exerciseName,
     context: timerContext(session, step),
-    upNext: upNext(timer, session.usesHangboard),
+    upNext: upNext(timer, session.usesHangboard, session.dosage),
     background: palette.bg,
     foreground: palette.fg,
     startedAt: timer.stepStartedAt,

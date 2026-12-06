@@ -6,9 +6,8 @@
 //          barbell overhead press 3 × 6 RIR 1 after the Copenhagen adduction
 //   Day 4: dumbbell lateral raise 3 × 12 after the wrist extensions
 //   Day 1 and Day 3: no finger transfer
-//   Day 4: finger transfer in 4 rounds instead of boulder skill practice, with
-//   3 min rest after every climb: 12 rounds of one climb, as the timer only
-//   rests between rounds
+//   Day 4: finger transfer in 4 rounds instead of boulder skill practice: a
+//   round is one boulder climbed 3 times, with 3 min rest after every climb
 //   Every day: wrist curls and wrist extensions in 2 sets; wrist supination
 //   2 × 12 after each wrist curl, wrist pronation 2 × 12 after each wrist extension
 //   No load anywhere: the loads of the first block were the athlete's own, not
@@ -62,16 +61,16 @@ const wristSupination: CoachPrescription = {
 
 const wristPronation: CoachPrescription = { ...wristSupination, exercise: 'wrist-pronation' };
 
-/** Same 3 boulders as the first block, each one climbed 4 times, 3 min rest after every climb. */
+/** 4 boulders, each one climbed 3 times, 3 min rest after every climb. */
 const fingerTransfer4Rounds = (rx: CoachPrescription): CoachPrescription => ({
   exercise: 'finger-transfer',
-  rounds: 12,
-  itemsPerRound: 1,
+  rounds: 4,
+  itemsPerRound: 3,
+  offS: 3 * MIN,
   restBetweenSetsS: 3 * MIN,
-  notes: (rx.notes ?? '').replace(
-    'Climb each one 3 times with 3 min rest in between.',
-    'Climb each one 4 times (4 rounds of the 3 problems), with 3 min rest after every climb.',
-  ),
+  notes: (rx.notes ?? '')
+    .replace('Pick 3 different', 'Pick 4 different')
+    .replace('Climb each one 3 times with 3 min rest in between.', 'Climb each one 3 times, with 3 min rest after every climb.'),
 });
 
 const firstTransfer = firstSessions[0].prescriptions.find((rx) => rx.exercise === 'finger-transfer')!;

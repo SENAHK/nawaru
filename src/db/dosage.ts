@@ -17,7 +17,8 @@ export const dosageSchemas = {
     offS: seconds,
     restBetweenSetsS: rest,
   }),
-  circuit: z.object({ rounds: count, itemsPerRound: count, restBetweenSetsS: rest }),
+  // `offS`: rest between the climbs of a round, when a round is one boulder repeated.
+  circuit: z.object({ rounds: count, itemsPerRound: count, offS: rest, restBetweenSetsS: rest }),
   slots: z.object({ sets: count, slotDurationS: seconds }),
   free_duration: z.object({ totalDurationS: seconds }),
 } as const satisfies Record<DosageScheme, z.ZodType>;

@@ -269,7 +269,7 @@ Une prescription `percent_reference` utilise la référence la plus récente qui
 | `reps` | `sets`, `reps`, `rest_between_sets_s` | 4 × 5, 3 min |
 | `isometric` | `sets`, `duration_s`, `rest_between_sets_s` | Max hang 6 × 10s, 3 min |
 | `intervals` | `sets`, `reps`, `on_s`, `off_s`, `rest_between_sets_s` | Repeaters 6 × 5 × 7s:7s, 3 min |
-| `circuit` | `rounds`, `items_per_round`, `rest_between_sets_s` | 4x4, 4 min |
+| `circuit` | `rounds`, `items_per_round`, `rest_between_sets_s` ; `off_s` facultatif : repos entre les blocs d'un tour, quand un tour est un même bloc répété | 4x4, 4 min ; finger transfer 4 blocs × 3 montées, 3 min après chaque montée |
 | `slots` | `sets`, `slot_duration_s` | Volume boulder 20 × 3 min |
 | `free_duration` | `total_duration_s` | Max effort climbing 60 min |
 

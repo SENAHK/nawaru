@@ -12,6 +12,15 @@ export function setCount(dosage: TimerDosage): number {
   }
 }
 
+/**
+ * Circuit whose climbs are timed one by one, with `offS` of rest between the
+ * climbs of a round: each round is one boulder repeated (finger transfer).
+ * Null for a 4x4-style circuit, where a round is linked with no rest.
+ */
+export function climbRestS(dosage: TimerDosage): number | null {
+  return dosage.scheme === 'circuit' && (dosage.offS ?? 0) > 0 ? (dosage.offS ?? null) : null;
+}
+
 /** Same dosage with a different number of sets, rounds or slots. */
 export function withSetCount(dosage: TimerDosage, count: number): TimerDosage {
   if (dosage.scheme === 'free_duration') return dosage;
@@ -76,8 +85,19 @@ export function buildSteps(dosage: TimerDosage, settings: TimerSettings): Step[]
 function effortSteps(dosage: TimerDosage, setIndex: number, side: StepSide | null): Step[] {
   switch (dosage.scheme) {
     case 'reps':
-    case 'circuit':
       return [{ phase: 'on', durationS: null, setIndex, repIndex: null, side }];
+    case 'circuit': {
+      const climbRest = climbRestS(dosage);
+      if (climbRest == null) return [{ phase: 'on', durationS: null, setIndex, repIndex: null, side }];
+      // One check per climb, a rest between the climbs of the boulder.
+      const steps: Step[] = [];
+      const climbs = dosage.itemsPerRound ?? 0;
+      for (let repIndex = 1; repIndex <= climbs; repIndex++) {
+        steps.push({ phase: 'on', durationS: null, setIndex, repIndex, side });
+        if (repIndex < climbs) steps.push({ phase: 'rest', durationS: climbRest, setIndex, repIndex, side });
+      }
+      return steps;
+    }
     case 'isometric':
       return [{ phase: 'on', durationS: dosage.durationS ?? 0, setIndex, repIndex: null, side }];
     case 'slots':
