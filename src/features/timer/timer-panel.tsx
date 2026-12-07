@@ -42,6 +42,7 @@ import { phaseLabel, sideName, timerContext, upNext } from './labels';
 import { currentStep, progress, remainingMs } from './machine';
 import { dispatch, toggleSounds, type Session } from './store';
 import type { TimerState } from './types';
+import { useStepSlide } from './use-step-slide';
 
 const REFRESH_MS = 100;
 // Liquid Glass exists from iOS 26; earlier, the panel stays opaque.
@@ -104,6 +105,8 @@ export function TimerPanel({ session, timer, focus, onToggleFocus, onClose }: Ti
   // the countdown; during the rest between sides, no hand is shown.
   const sided = step?.side != null && phase !== 'switch';
   const glass = !focus && LIQUID_GLASS;
+  // The phase, countdown and up next slide in the direction the timer moves.
+  const slide = useStepSlide(timer);
 
   return (
     <Animated.View
@@ -132,28 +135,30 @@ export function TimerPanel({ session, timer, focus, onToggleFocus, onClose }: Ti
 
       <View style={styles.topBar}>
         <PanelButton icon={ChevronDown} label="Close" color={palette.fg} onPress={onClose} />
-        {sided ? (
-          <View accessible accessibilityLabel={`${sideName(step?.side ?? null)} hand`} style={[styles.side, styles.phase]}>
-            <SideArrow size={focus ? space[12] : space[6]} strokeWidth={SIDE_ARROW_STROKE} color={palette.fg} />
+        <Animated.View style={[styles.phase, slide]}>
+          {sided ? (
+            <View accessible accessibilityLabel={`${sideName(step?.side ?? null)} hand`} style={[styles.side, styles.phase]}>
+              <SideArrow size={focus ? space[12] : space[6]} strokeWidth={SIDE_ARROW_STROKE} color={palette.fg} />
+              <AppText
+                variant={focus ? 'displayL' : 'title2'}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.5}
+                style={{ color: palette.fg }}>
+                {sideName(step?.side ?? null)}
+              </AppText>
+            </View>
+          ) : (
             <AppText
               variant={focus ? 'displayL' : 'title2'}
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.5}
-              style={{ color: palette.fg }}>
-              {sideName(step?.side ?? null)}
+              style={[styles.phase, styles.phaseText, { color: palette.fg }]}>
+              {label}
             </AppText>
-          </View>
-        ) : (
-          <AppText
-            variant={focus ? 'displayL' : 'title2'}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.5}
-            style={[styles.phase, styles.phaseText, { color: palette.fg }]}>
-            {label}
-          </AppText>
-        )}
+          )}
+        </Animated.View>
         <PanelButton
           icon={soundsEnabled ? Volume2 : VolumeX}
           label={soundsEnabled ? 'Mute sounds' : 'Unmute sounds'}
@@ -167,33 +172,35 @@ export function TimerPanel({ session, timer, focus, onToggleFocus, onClose }: Ti
         accessibilityLabel={focus ? 'Show the log' : 'Enlarge the timer'}
         onPress={onToggleFocus}
         style={[styles.countdown, focus && styles.countdownFocus]}>
-        {sided ? (
-          <AppText
-            variant={focus ? 'displayL' : 'displayM'}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.5}
-            style={{ color: palette.fg }}>
-            {label}
-          </AppText>
-        ) : null}
-        <ProgressRing show={focus} ratio={ratio} color={palette.fg} track={palette.track}>
-          <CountdownDigits
-            value={phase === 'done' ? '✓' : manual ? String(manualTarget.count) : formatCountdown(remaining ?? 0)}
-            textStyle={countdownStyle}
-            color={palette.fg}
-          />
-          {manual ? (
-            <AppText variant={focus ? 'displayM' : 'title2'} style={{ color: palette.fg }}>
-              {manualTarget.unit}
+        <Animated.View style={[styles.countdownContent, focus && styles.countdownContentFocus, slide]}>
+          {sided ? (
+            <AppText
+              variant={focus ? 'displayL' : 'displayM'}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.5}
+              style={{ color: palette.fg }}>
+              {label}
             </AppText>
           ) : null}
-        </ProgressRing>
-        {focus && context ? (
-          <AppText variant="title2" style={{ color: palette.fg }}>
-            {context}
-          </AppText>
-        ) : null}
+          <ProgressRing show={focus} ratio={ratio} color={palette.fg} track={palette.track}>
+            <CountdownDigits
+              value={phase === 'done' ? '✓' : manual ? String(manualTarget.count) : formatCountdown(remaining ?? 0)}
+              textStyle={countdownStyle}
+              color={palette.fg}
+            />
+            {manual ? (
+              <AppText variant={focus ? 'displayM' : 'title2'} style={{ color: palette.fg }}>
+                {manualTarget.unit}
+              </AppText>
+            ) : null}
+          </ProgressRing>
+          {focus && context ? (
+            <AppText variant="title2" style={{ color: palette.fg }}>
+              {context}
+            </AppText>
+          ) : null}
+        </Animated.View>
       </Pressable>
 
       {active ? (
@@ -246,11 +253,11 @@ export function TimerPanel({ session, timer, focus, onToggleFocus, onClose }: Ti
         </View>
       )}
 
-      <View style={[styles.upNext, focus && { paddingBottom: insets.bottom + space[3] }]}>
+      <Animated.View style={[styles.upNext, focus && { paddingBottom: insets.bottom + space[3] }, slide]}>
         <AppText variant={focus ? 'title3' : 'bodySm'} style={{ color: palette.fg }}>
           {active ? upNext(timer, session.usesHangboard, session.dosage) : 'Check your sets, then save'}
         </AppText>
-      </View>
+      </Animated.View>
     </Animated.View>
   );
 }
@@ -416,8 +423,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: space[2],
   },
-  countdown: { alignItems: 'center', paddingVertical: space[2], gap: space[1] },
-  countdownFocus: { flex: 1, justifyContent: 'center', gap: space[4] },
+  countdown: { alignItems: 'center', paddingVertical: space[2] },
+  countdownFocus: { flex: 1, justifyContent: 'center' },
+  countdownContent: { alignSelf: 'stretch', alignItems: 'center', gap: space[1] },
+  countdownContentFocus: { gap: space[4] },
   side: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   phase: { flexShrink: 1, justifyContent: 'center' },
   phaseText: { textAlign: 'center' },

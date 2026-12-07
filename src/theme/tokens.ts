@@ -499,6 +499,8 @@ export const motion = {
   stagger: 60,
   /** Distance travelled by an entering card. */
   enterOffset: 12,
+  /** Distance travelled by the timer content when it moves to another step. */
+  stepOffset: 48,
   pressScale: 0.97,
   spring: { damping: 18, stiffness: 180, mass: 1 },
 } as const;
