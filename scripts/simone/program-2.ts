@@ -10,6 +10,7 @@
 //   round is one boulder climbed 3 times, with 3 min rest after every climb
 //   Every day: wrist curls and wrist extensions in 2 sets; wrist supination
 //   2 × 12 after each wrist curl, wrist pronation 2 × 12 after each wrist extension
+//   Day 1 and Day 3: no max hangs on slopers (removed from 2026-12-08)
 //   No load anywhere: the loads of the first block were the athlete's own, not
 //   the coach's. Without one, the app proposes the athlete's last load.
 
@@ -20,7 +21,7 @@ export const coach = firstCoach;
 export const program = {
   name: 'Finger rehab + S & C Block 2',
   description:
-    'Second block: antagonist and prehab strength, light finger work (slopers, half crimp finger lifts) and finger transfer on the board on Day 4. Same sessions every week.',
+    'Second block: antagonist and prehab strength, light finger work (half crimp finger lifts) and finger transfer on the board on Day 4. Same sessions every week.',
   weeks: 6,
   startDate: '2026-11-30',
 };
@@ -94,6 +95,8 @@ export function edit(day: string, rx: CoachPrescription): CoachPrescription[] {
       return [{ ...rx, exercise: 'incline-dumbbell-curl' }];
     case 'copenhagen-adduction':
       return day === 'Day 3' ? [rx, overheadPress] : [rx];
+    case 'max-hang':
+      return [];
     case 'finger-transfer':
       return day === 'Day 1' || day === 'Day 3' ? [] : [rx];
     case 'boulder-skill-practice':
