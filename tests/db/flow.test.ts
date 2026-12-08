@@ -23,6 +23,7 @@ import {
   lastLoadKg,
   setPerformedOn,
   startWorkout,
+  startWorkoutOfLog,
 } from '../../src/db/queries/schedule';
 import {
   enrollInProgram,
@@ -155,6 +156,24 @@ describe('database flow', () => {
     assert.equal(withWorkout.items[1].loadLabel, '+20.5 kg (85% ref)');
     // A workout created without "Start session" and nothing logged keeps the planned status.
     assert.notEqual(withWorkout.status, 'in_progress');
+  });
+
+  it('starts the session when an exercise timer starts, not once finished', () => {
+    const date = addDays(monday, 21);
+    const [session] = getScheduledSessions({ from: date, to: date });
+    const workoutId = ensureWorkout(session.scheduledSessionId!, false);
+    const logId = findExerciseLog(workoutId, session.items[0].key)!;
+
+    startWorkoutOfLog(logId);
+    let [after] = getScheduledSessions({ scheduledSessionId: session.scheduledSessionId! });
+    assert.equal(after.status, 'in_progress');
+
+    finishWorkout(workoutId);
+    startWorkoutOfLog(logId);
+    [after] = getScheduledSessions({ scheduledSessionId: session.scheduledSessionId! });
+    assert.equal(after.status, 'done');
+
+    deleteWorkout(workoutId);
   });
 
   it('adds a free exercise to today, pre-filled from the last time', () => {

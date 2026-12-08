@@ -51,7 +51,7 @@ export function SessionView({ session }: { session: SessionSummary | null }) {
   const barWorkout = activeWorkout?.workoutId !== session?.workoutId ? activeWorkout : null;
   const hasBar = timerSession?.timer != null || barWorkout != null;
   const hasActions = session?.status !== 'done';
-  const footerSpace = useFooterSpace(hasBar, (hasBar ? 1 : 0) + (hasActions ? 1 : 0));
+  const footerSpace = useFooterSpace(false, hasActions ? 1 : 0, hasBar);
   const headerPadding = useManualHeaderPadding();
 
   if (!session) {

@@ -1,7 +1,7 @@
 import { Stack } from 'expo-router';
 import { useId, type ReactNode } from 'react';
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { Button } from '@/components/button';
@@ -25,7 +25,7 @@ type Props = {
   floating?: boolean;
   /** Colour the floating footer fades into; the screen background. */
   background?: string;
-  /** Drawn above the actions, such as the running timer's bar. Forces `floating`. */
+  /** Drawn above the actions, such as the running timer's bar. */
   accessory?: ReactNode;
 };
 
@@ -34,14 +34,17 @@ function usesToolbar(floating: boolean | undefined) {
 }
 
 /**
- * Bottom space a scroll view must leave so its last rows clear a floating
- * footer. Zero with the native toolbar: `contentInsetAdjustmentBehavior`
- * handles it.
+ * Bottom space a scroll view must leave so its last rows clear the footer:
+ * `rows` of actions, plus the accessory when there is one. With the native
+ * toolbar, `contentInsetAdjustmentBehavior` already clears the actions.
  */
-export function useFooterSpace(floating?: boolean, rows = 1) {
+export function useFooterSpace(floating?: boolean, rows = 1, accessory = false) {
   const insets = useSafeAreaInsets();
-  if (usesToolbar(floating) || rows === 0) return 0;
-  return touch.workout * rows + space[3] * (rows + 1) + insets.bottom;
+  const accessoryRows = accessory ? 1 : 0;
+  if (usesToolbar(floating) && rows > 0) return touch.workout * accessoryRows + space[3] * accessoryRows;
+  const all = rows + accessoryRows;
+  if (all === 0) return 0;
+  return touch.workout * all + space[3] * (all + 1) + insets.bottom;
 }
 
 /**
@@ -69,15 +72,25 @@ export function ScreenFooter({ actions, floating, background, accessory }: Props
     />
   ));
 
-  if (accessory == null && usesToolbar(floating)) {
+  if (usesToolbar(floating) && buttons.length > 0) {
     // Native bar buttons size to their label: the app's own buttons go in a
-    // custom item instead, full width like the other main actions.
+    // custom item instead, full width like the other main actions. The
+    // toolbar stays mounted when the accessory comes and goes: removing it
+    // while the screen is covered left its button drawn at the top.
     return (
-      <Stack.Toolbar>
-        <Stack.Toolbar.View hidesSharedBackground>
-          <View style={[styles.row, { width: width - space[4] * 2 }]}>{buttons}</View>
-        </Stack.Toolbar.View>
-      </Stack.Toolbar>
+      <>
+        <Stack.Toolbar>
+          <Stack.Toolbar.View hidesSharedBackground>
+            <View style={[styles.row, { width: width - space[4] * 2 }]}>{buttons}</View>
+          </Stack.Toolbar.View>
+        </Stack.Toolbar>
+        {accessory != null ? (
+          // A provider of its own reads the screen's insets, which include the toolbar.
+          <SafeAreaProvider style={StyleSheet.absoluteFill} pointerEvents="box-none">
+            <AboveToolbar>{accessory}</AboveToolbar>
+          </SafeAreaProvider>
+        ) : null}
+      </>
     );
   }
 
@@ -102,7 +115,17 @@ export function ScreenFooter({ actions, floating, background, accessory }: Props
   );
 }
 
+function AboveToolbar({ children }: { children: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View pointerEvents="box-none" style={[styles.aboveToolbar, { bottom: insets.bottom + space[3] }]}>
+      {children}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  aboveToolbar: { position: 'absolute', left: space[4], right: space[4] },
   floating: {
     position: 'absolute',
     left: 0,

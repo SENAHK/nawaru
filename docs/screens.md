@@ -139,6 +139,7 @@ En bas de liste : `Add exercise` (S6, ajoute un exercice libre à ce workout).
 | Situation | Comportement |
 | --- | --- |
 | Logguer un exercice sans avoir appuyé sur `Start session` | Le workout est créé automatiquement, sans `started_at` (la séance passe directement à `done`) |
+| Lancer le timer d'un exercice sans avoir appuyé sur `Start session` | La séance démarre (`started_at = now` si absent et workout non terminé) ; le bouton principal devient `Finish session` |
 | Séance passée (manquée) | Loguable normalement ; `performed_on` = aujourd'hui, modifiable ; la séance reste à sa date prévue dans le calendrier |
 | Séance future | Loguable aussi ; confirmation `Log this session early?` |
 | `Finish session` avec des exercices non faits | Confirmation `2 exercises not logged. Finish anyway?` ; les exercices non faits restent `To do` |
