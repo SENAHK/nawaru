@@ -51,7 +51,9 @@ export function SessionView({ session }: { session: SessionSummary | null }) {
   const barWorkout = activeWorkout?.workoutId !== session?.workoutId ? activeWorkout : null;
   const hasBar = timerSession?.timer != null || barWorkout != null;
   const hasActions = session?.status !== 'done';
-  const footerSpace = useFooterSpace(hasBar, (hasBar ? 1 : 0) + (hasActions ? 1 : 0));
+  // Always floating: switching from the native toolbar to the floating
+  // footer when the bar appears left the button stuck at the top on iOS.
+  const footerSpace = useFooterSpace(true, (hasBar ? 1 : 0) + (hasActions ? 1 : 0));
   const headerPadding = useManualHeaderPadding();
 
   if (!session) {
@@ -254,6 +256,7 @@ export function SessionView({ session }: { session: SessionSummary | null }) {
 
       {hasActions || hasBar ? (
         <ScreenFooter
+          floating
           accessory={
             hasBar ? <FloatingSessionBar session={timerSession} workout={barWorkout} /> : undefined
           }
