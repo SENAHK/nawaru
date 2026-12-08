@@ -485,6 +485,21 @@ export function startWorkout(workoutId: string): void {
     .run();
 }
 
+/** Starts the workout of an exercise log when its timer starts; a finished one stays finished. */
+export function startWorkoutOfLog(exerciseLogId: string): void {
+  const [row] = db
+    .select({ workoutId: exerciseLog.workoutId })
+    .from(exerciseLog)
+    .where(eq(exerciseLog.id, exerciseLogId))
+    .limit(1)
+    .all();
+  if (!row) return;
+  db.update(workout)
+    .set({ startedAt: Date.now() })
+    .where(and(eq(workout.id, row.workoutId), isNull(workout.startedAt), isNull(workout.endedAt)))
+    .run();
+}
+
 export function finishWorkout(workoutId: string): void {
   const now = Date.now();
   db.update(workout)
