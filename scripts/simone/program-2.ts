@@ -2,8 +2,8 @@
 // 2027-01-10. Built from the first block (./program.ts) with these changes:
 //   Day 1: static front lunge 3 × 4 RIR 1 instead of deep side lunges
 //   Day 2 and Day 4: finger lifts in half crimp instead of pinch
-//   Day 3: incline dumbbell curl instead of kettlebell hammer curl;
-//          barbell overhead press 3 × 6 RIR 1 after the Copenhagen adduction
+//   Day 3: incline dumbbell curl 3 × 8 instead of kettlebell hammer curl;
+//          barbell overhead press 3 × 6 RIR 1, 3 min rest, after the Copenhagen adduction
 //   Day 4: dumbbell lateral raise 3 × 12 after the wrist extensions
 //   Day 1 and Day 3: no finger transfer
 //   Day 4: finger transfer in 4 rounds instead of boulder skill practice: a
@@ -41,7 +41,7 @@ const overheadPress: CoachPrescription = {
   exercise: 'barbell-overhead-press',
   sets: 3,
   reps: 6,
-  restBetweenSetsS: 2 * MIN,
+  restBetweenSetsS: 3 * MIN,
   targetEffort: 1,
 };
 
@@ -91,8 +91,8 @@ export function edit(day: string, rx: CoachPrescription): CoachPrescription[] {
     case 'finger-lifts':
       return [rx.gripType === 'pinch' ? halfCrimp(rx) : rx];
     case 'hammer-curl':
-      // Same dosage as the hammer curl it replaces.
-      return [{ ...rx, exercise: 'incline-dumbbell-curl' }];
+      // Same dosage as the hammer curl it replaces, but 8 reps.
+      return [{ ...rx, exercise: 'incline-dumbbell-curl', reps: 8 }];
     case 'copenhagen-adduction':
       return day === 'Day 3' ? [rx, overheadPress] : [rx];
     case 'max-hang':
