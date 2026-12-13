@@ -22,6 +22,7 @@ import {
   getTodayData,
   lastLoadKg,
   setPerformedOn,
+  setSessionRpe,
   startWorkout,
   startWorkoutOfLog,
 } from '../../src/db/queries/schedule';
@@ -42,6 +43,7 @@ import {
   getHangSeries,
   getLastLoggedExercise,
 } from '../../src/db/queries/progress';
+import { getGlobalStats, getProgramStats, getProgramStatsHeader } from '../../src/db/queries/stats';
 import { BackupError, exportBackup, importBackup, validateBackup } from '../../src/db/backup';
 import { updateProfile } from '../../src/db/queries/profile';
 import { seedDatabase, syncCatalog } from '../../src/db/seed';
@@ -408,6 +410,50 @@ describe('progress', () => {
     const sessions = getConsistencySessions(today());
     assert.ok(sessions.length > 0);
     assert.ok(sessions.every((session) => session.scheduledDate <= addDays(mondayOf(today()), 6)));
+  });
+});
+
+describe('training stats', () => {
+  it('stores the session effort and turns it into session load', () => {
+    const [done] = getScheduledSessions({ from: addDays(monday, -7), to: addDays(monday, 90) }).filter(
+      (session) => session.status === 'done' && session.workoutId,
+    );
+    setSessionRpe(done.workoutId!, 8);
+    assert.equal(getScheduledSessions({ scheduledSessionId: done.scheduledSessionId! })[0].sessionRpe, 8);
+
+    const stats = getGlobalStats(today());
+    assert.equal(stats.hasData, true);
+    assert.equal(stats.weeks.length, 8);
+    assert.ok(stats.totals.sessions.load > 0);
+    assert.ok(stats.totals.fingers.hangSeconds > 0);
+    assert.ok(stats.muscles.some((item) => item.label === 'Forearm flexors'));
+    assert.deepEqual(stats.grips.grips.map((item) => item.key).includes('half_crimp'), true);
+    // The test session had one failed set.
+    assert.ok(stats.failures.fails >= 1);
+    // Less than three weeks of history: no ratio yet.
+    assert.equal(stats.ratio.ratio, null);
+  });
+
+  it('gives the stats of each following of a program, and its plan', () => {
+    const { programId } = getProgramsOverview().active[0];
+    const header = getProgramStatsHeader(programId)!;
+    assert.equal(header.totalWeeks, 4);
+    assert.equal(header.enrollments.length, 2);
+    const stopped = header.enrollments.find((item) => item.status === 'archived')!;
+
+    const followed = getProgramStats(programId, stopped.id, today())!;
+    assert.equal(followed.weeks.length, 4);
+    assert.ok(followed.planVsDone!.sessions.done >= 1);
+    assert.ok(followed.planVsDone!.volume.done > 0);
+    assert.ok(followed.weeks[0].plannedSets! > 0);
+    assert.ok(followed.weeks.some((week) => week.sessions > 0));
+
+    const plan = getProgramStats(programId, null, today())!;
+    assert.equal(plan.planVsDone, null);
+    assert.equal(plan.enrollment, null);
+    assert.ok(plan.weeks.every((week) => week.plannedSets != null));
+    assert.ok(plan.muscles.length > 0);
+    assert.equal(plan.weeks.reduce((sum, week) => sum + week.sessions, 0), 0);
   });
 });
 

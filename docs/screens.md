@@ -37,6 +37,7 @@ src/app/
   program/[programId]/index.tsx      # S8 Program detail
   program/[programId]/edit.tsx       # S9 Program editor
   program/[programId]/grid.tsx       # S9b Grid view
+  program/[programId]/stats.tsx      # S8b Program stats
   exercise/[exerciseId].tsx          # S11b Exercise detail
   add-exercise.tsx                   # S6 Add exercise (modal)
   settings.tsx                       # S13
@@ -133,6 +134,8 @@ Même écran pour une séance prévue (`scheduled_session`) et pour un workout l
 En bas de liste : `Add exercise` (S6, ajoute un exercice libre à ce workout).
 
 **Bouton principal** : `Start session` (crée le workout, `started_at = now`), puis `Finish session` une fois commencé (`ended_at = now`, retour à l'écran précédent, toast `Session saved`).
+
+**Effort de séance** : dès que le workout existe, une carte `Session effort (RPE)` (pastilles 1 à 10 par demi-points) sous `Add exercise` enregistre `workout.session_rpe` ; un tap sur la pastille choisie l'efface. `Finish session` sans effort renseigné ouvre d'abord une feuille `How hard was this session?` avec les mêmes pastilles : un tap enregistre et termine la séance, `Done` (ou glisser vers le bas) termine sans effort. Cet effort sert à la charge de séance (§3.5).
 
 **Règles :**
 
@@ -246,9 +249,9 @@ Trois sections :
 
 | Section | Contenu | Actions par ligne |
 | --- | --- | --- |
-| `Active` | Inscriptions actives : `ProgramDot`, nom, auteur (`by Coach Alex` ou `by you`), progression `Week 3 of 8` (semaine prévue de la dernière séance passée, donc juste après un décalage ; `Starts Mon 23 Nov` avant le début), barre de progression | Bouton `…` : feuille d'actions native `Shift weeks`, `Pause` (ou `Resume` si en pause, avec un badge `PAUSED`), `Stop` (confirmé) |
-| `My programs` | Programmes dont je suis l'auteur, sans inscription active | `Enroll`, `Edit`, `Duplicate`, `Delete` |
-| `Archived` | Inscriptions arrêtées ou terminées (repliée) | `Enroll again` |
+| `Active` | Inscriptions actives : `ProgramDot`, nom, auteur (`by Coach Alex` ou `by you`), progression `Week 3 of 8` (semaine prévue de la dernière séance passée, donc juste après un décalage ; `Starts Mon 23 Nov` avant le début), barre de progression | Icône `chart-column` : S8b de cette inscription. Bouton `…` : feuille d'actions native `Shift weeks`, `Pause` (ou `Resume` si en pause, avec un badge `PAUSED`), `Stop` (confirmé) |
+| `My programs` | Programmes dont je suis l'auteur, sans inscription active | Icône `chart-column` (S8b), `Enroll`, `Edit`, `Duplicate`, `Delete` |
+| `Archived` | Inscriptions arrêtées ou terminées (repliée) | Icône `chart-column` (S8b de cette inscription), `Enroll again` |
 
 Bouton principal : `New program` (ouvre S9 sur un programme vide d'une semaine). Il arrive avec l'éditeur de programme, comme `Edit`, `Duplicate` et `Delete` dans `My programs`, et l'ouverture de S8 au tap sur une ligne.
 
@@ -267,6 +270,20 @@ Bouton principal : `New program` (ouvre S9 sur un programme vide d'une semaine).
 - **Semaines** : liste repliable (`Week 1` à `Week N`). Dépliée, une semaine affiche ses 7 jours ; chaque jour liste ses séances avec leurs exercices (`DosageSummary`).
 - **Actions** : `Edit` (S9, si je suis l'auteur), `Grid view` (S9b), `Enroll` (si non inscrit).
 - **Programme d'un coach** : lecture seule pour l'athlète, sans bouton `Edit` ; `Duplicate` permet d'en faire une copie personnelle.
+
+### S8b Program stats
+
+Ouvert depuis S7 (icône `chart-column`). Titre : nom du programme. Calculs : §3.5.
+
+- **Sélecteur** (si le programme a été suivi) : une pastille par inscription (`From 2 Nov 2026`, point de la couleur du programme), plus récente en premier, puis `Plan`. Par défaut : l'inscription ouverte depuis S7, sinon la plus récente, sinon `Plan`. Sous le sélecteur : `2 Nov 2026 to 29 Nov 2026` (première et dernière séance) ou `What the program plans, week by week.`
+- **Planned vs done** (inscription seulement), tuiles :
+  - `Sessions` : faites / total, détail `2 missed · 5 to come` (ou `All done`). Mêmes règles de pause que le calendrier.
+  - `Volume` : sets effectifs faits / prescrits pour les séances déjà dues ou loguées, en %, détail `42 of 50 planned sets so far`.
+  - `Target loads` (si des exercices ont une charge visée) : part des exercices où un set réussi atteint la charge visée, détail `12 of 15 reached · avg −0.5 kg` (écart moyen meilleure charge − charge visée).
+- **Week by week** : `WeeklyChart` des semaines 1 à N du programme, les séances rattachées par leur semaine prévue (donc justes après un décalage). Les phases sont dessinées en bande sous les barres (phase test en `accentSubtle`). Métriques `Sets` / `Load` / `Effort` / `Fails` (seulement `Sets` pour le plan). Semaine en cours sélectionnée par défaut.
+- **Volume and intensity** (`Planned volume` pour le plan) : `FamilyTiles`. Sans rien de logué : `Nothing logged yet in this program.`
+- **Before and after** (inscription seulement) : pour chaque combinaison testée (exercice × prise × bord × durée × côté), premier et dernier résultat entre 4 semaines avant le début et 2 semaines après la fin : `+20 kg → +26 kg`, écart `+6 kg` (`· +9% BW` si poids de corps), vert si positif, rouge sinon. Sans paire : `Log a test at the start and at the end of the program to compare.`
+- **Muscles**, **Grips**, **Failed sets** : `DistributionSections` (voir S12) ; pour le plan, pas d'échecs.
 
 ### S9 Program editor
 
@@ -348,13 +365,22 @@ Sections dynamiques :
 
 ### S12 Progress
 
+Avant les max hangs, si au moins un set a été logué sur les 8 dernières semaines (calculs : §3.5) :
+
+- **Training load** : `LoadRatioCard`, carte lumineuse. Ratio charge aiguë / chronique (`1.12`), zone avec icône et mot (`Low`, `Optimal`, `Caution`, `High risk`, jamais la couleur seule), jauge à quatre zones et marqueur, phrase d'explication. Ligne de bas de carte : `Last 7 days 1,240 · weekly average over 4 weeks 1,050`, et `2 sessions without effort count as RPE 6.` si besoin. Moins de trois semaines d'historique : `Not enough history`.
+- **Last 8 weeks** : `WeeklyChart` des 8 semaines calendaires (lundi à dimanche), métriques `Sets` / `Load` / `Effort` / `Fails`, puis `FamilyTiles`.
+
 1. **Max hangs** (premier bloc, toujours visible)
    - Sélecteur de combinaison : prise × bord × durée (par défaut, la plus utilisée), en pastilles ; une seule combinaison s'affiche en texte. La durée est celle de la prescription (`exercise_log.duration_s`).
    - Graphique en courbe : charge dans le temps (tous les sets réussis des exercices isométriques de cette combinaison, meilleur set par jour), avec les références marquées par un losange. Un tap (ou un glissé) sur le graphique affiche le jour le plus proche : date, valeur, et la référence de ce jour s'il y en a une ; la lecture reste jusqu'au tap suivant. Légende sous le graphique.
    - Toggle `kg` / `% BW` (visible seulement si le poids de corps est renseigné). `% BW` = (poids de corps + charge ajoutée) / poids de corps.
    - Sous le graphique, deux tuiles : `Best` (valeur et date) et `Last 8 weeks` (dernier point moins le premier point des 8 dernières semaines ; `Not enough data` avec moins de deux points).
 2. **Exercise history** : sélecteur d'exercice (la liste de S11 dans une feuille), par défaut le dernier exercice logué ou celui ouvert depuis `See all` dans S11b. Liste de toutes ses réalisations avec au moins un set (plus récentes en premier) : date, dosage, nombre de sets et d'échecs, meilleure charge réussie, badge `PR` sur la première fois où la meilleure charge a été atteinte. Un tap ouvre le log (S5).
-3. **Consistency** : barres hebdomadaires sur les 8 dernières semaines : séances prévues en contour, faites en plein. Un tap sur une semaine affiche `Week of 16 Nov: 2 / 3 sessions` (semaine en cours par défaut). Masqué s'il n'y a aucune séance prévue sur la période.
+3. **Muscles**, **Grips**, **Failed sets** (`DistributionSections`, 8 dernières semaines) :
+   - `Muscles` : barres horizontales des sets effectifs par muscle (primaire = 1, secondaire = 0,5), les 6 premiers puis `Show all N`.
+   - `Grips` : temps sous tension par type de prise, puis par nombre de doigts (si plus d'un).
+   - `Failed sets` : `8% of sets failed (12 / 150)`, puis les exercices qui ont des échecs, par taux décroissant (`Max hang · 3 / 18`). Les durées libres ne comptent pas.
+4. **Consistency** : barres hebdomadaires sur les 8 dernières semaines : séances prévues en contour, faites en plein. Un tap sur une semaine affiche `Week of 16 Nov: 2 / 3 sessions` (semaine en cours par défaut). Masqué s'il n'y a aucune séance prévue sur la période.
 
 Les graphiques sont dessinés avec `react-native-svg` (courbe) et des vues (barres), sans bibliothèque de graphiques.
 
@@ -412,6 +438,27 @@ Les séances masquées par une pause (S7) n'ont aucun statut tant que l'inscript
 | `circuit` | 4 tours × 4 blocs, repos 4:00 |
 | `slots` | 10 × 3:00 |
 | `free_duration` | 60:00 |
+
+### 3.5 Calcul des statistiques
+
+Le code est dans `src/features/stats/metrics.ts` (pur) et `src/db/queries/stats.ts`.
+
+| Notion | Calcul |
+| --- | --- |
+| Set effectif | Unité commune de volume : un set (les deux côtés d'un set alterné comptent une fois), un tour de circuit, un créneau ; une durée libre compte 1 par 10 min. Les sets échoués comptent |
+| Temps sous tension | `isometric` : somme des durées tenues (ou prescrites) ; `intervals` : reps × `on_s` |
+| Tonnage | Exercices de force à reps : reps × charge déplacée. Charge déplacée = poids de corps + charge si `load_on_bodyweight` (inconnue sans poids de corps), sinon la charge |
+| Effort en RPE | RPE tel quel ; RIR → 10 − RIR (borné 1 à 10) ; Feel 1 à 5 → 5, 6.5, 8, 9, 10. Effort d'un exercice : effort global, sinon moyenne des sets |
+| Effort de séance | `session_rpe`, sinon moyenne des efforts de ses exercices, sinon RPE 6 supposé (signalé dans `LoadRatioCard`) |
+| Durée de séance | `ended_at − started_at` si entre 5 min et 4 h ; sinon estimée depuis ce qui a été logué (travail + repos de chaque set fait, 1 min par bloc de circuit, durée du créneau) |
+| Charge de séance | Durée (min) × effort de séance (méthode de Foster) |
+| Ratio aigu / chronique | Charge des 7 derniers jours ÷ (charge des 28 derniers jours ÷ 4). Zones : < 0,8 `Low`, 0,8 à 1,3 `Optimal`, 1,3 à 1,5 `Caution`, > 1,5 `High risk`. Affiché à partir de 21 jours depuis le premier set logué |
+| Cotations | Moyenne et maximum des blocs réussis (`circuit`, `slots` des exercices `climbing`) ; V-scale converti en Font pour comparer, affiché dans le système de l'athlète |
+| Volume prévu | Chaque prescription devient les sets qu'elle demande (tous réussis, charge en kg si `absolute`, `added` ou `assisted`) et suit les mêmes calculs |
+
+**WeeklyChart** : barres par semaine ; tap = lecture (`Week 3: 24 / 28 sets` puis le détail par catégorie). `Sets` : barres empilées par catégorie dans l'ordre Fingers, Strength, Climbing, Conditioning, Other (mobilité et échauffement réunis, pour garder cinq couleurs distinctes), 2 pt d'écart entre segments, sets prévus en contour ; légende sous le graphique. `Load`, `Effort` (RPE moyen, échelle 0 à 10), `Fails` (% de sets échoués) : une barre par semaine, la semaine sélectionnée en dégradé `accent`.
+
+**FamilyTiles** (n'affiche que les familles présentes) : `Session load` (total, détail séances · durée · RPE moyen), `Hang time` (temps sous tension des exercices `fingers`, détail sets · charge ajoutée moyenne des suspensions réussies · % BW), `Strength reps` (détail sets · tonnage · RPE moyen), `Climbs` (détail réussis · cotation moyenne · max).
 
 ### 3.4 Toasts standard
 

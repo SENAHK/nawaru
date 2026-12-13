@@ -429,6 +429,8 @@ export const workout = sqliteTable(
     performedOn: text('performed_on').notNull(),
     startedAt: integer('started_at'),
     endedAt: integer('ended_at'),
+    /** Effort of the whole session, RPE 1 to 10, asked at the end. Null if not given. */
+    sessionRpe: real('session_rpe'),
     notes: text('notes').notNull().default(''),
   },
   (t) => [index('workout_performed_on_idx').on(t.athleteId, t.performedOn)],

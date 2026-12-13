@@ -1,6 +1,7 @@
 import { DatePicker, Host } from '@expo/ui/swift-ui';
 import { router } from 'expo-router';
 import { Check, CircleDashed, Plus, Trash2 } from 'lucide-react-native';
+import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
@@ -13,6 +14,7 @@ import { Enter } from '@/components/enter';
 import { IconButton } from '@/components/icon-button';
 import { Screen, ScreenHalo, useManualHeaderPadding } from '@/components/screen';
 import { ScreenFooter, useFooterSpace } from '@/components/screen-footer';
+import { Sheet } from '@/components/sheet';
 import { showToast } from '@/components/toast';
 import {
   deleteWorkout,
@@ -21,11 +23,13 @@ import {
   finishWorkout,
   getActiveWorkout,
   setPerformedOn,
+  setSessionRpe,
   startWorkout,
   type SessionItem,
   type SessionSummary,
 } from '@/db/queries/schedule';
 import { useDbQuery } from '@/db/use-db-version';
+import { EffortPicker } from '@/features/log/effort-picker';
 import { FloatingSessionBar } from '@/features/session/session-bar';
 import { closeSession, getSession, useSession } from '@/features/timer/store';
 import { parseCalendarDate, toCalendarDate, today } from '@/lib/dates';
@@ -53,6 +57,8 @@ export function SessionView({ session }: { session: SessionSummary | null }) {
   const hasActions = session?.status !== 'done';
   const footerSpace = useFooterSpace(false, hasActions ? 1 : 0, hasBar);
   const headerPadding = useManualHeaderPadding();
+  // Finishing asks for the session effort first, unless it is already given.
+  const [effortAsked, setEffortAsked] = useState(false);
 
   if (!session) {
     return (
@@ -95,21 +101,23 @@ export function SessionView({ session }: { session: SessionSummary | null }) {
     else begin();
   };
 
+  const end = () => {
+    const id = workoutId(false);
+    if (id) finishWorkout(id);
+    router.back();
+    showToast('Session saved');
+    celebrate();
+  };
+
   const finish = () => {
-    const end = () => {
-      const id = workoutId(false);
-      if (id) finishWorkout(id);
-      router.back();
-      showToast('Session saved');
-      celebrate();
-    };
+    const ask = () => (session.sessionRpe == null ? setEffortAsked(true) : end());
     if (notLogged > 0) {
       confirm(
         `${notLogged} ${notLogged === 1 ? 'exercise' : 'exercises'} not logged. Finish anyway?`,
         'Finish',
-        end,
+        ask,
       );
-    } else end();
+    } else ask();
   };
 
   const addExercise = () => {
@@ -249,8 +257,41 @@ export function SessionView({ session }: { session: SessionSummary | null }) {
         ) : null}
 
         <Button title="Add exercise" variant="secondary" icon={Plus} onPress={addExercise} />
+
+        {session.workoutId ? (
+          <Card>
+            <EffortPicker
+              scale="rpe"
+              title="Session effort (RPE)"
+              value={session.sessionRpe}
+              onChange={(value) => {
+                if (session.workoutId) setSessionRpe(session.workoutId, value);
+              }}
+            />
+          </Card>
+        ) : null}
         </View>
       </ScrollView>
+
+      <Sheet
+        visible={effortAsked}
+        title="How hard was this session?"
+        onClose={() => setEffortAsked(false)}
+        onDismiss={end}>
+        <AppText color="textSecondary">
+          Rate the whole session, from 1 (very easy) to 10 (max). It feeds your training load in Progress. Tap Done to skip.
+        </AppText>
+        <EffortPicker
+          scale="rpe"
+          title="Session effort (RPE)"
+          value={session.sessionRpe}
+          onChange={(value) => {
+            if (session.workoutId) setSessionRpe(session.workoutId, value);
+            // One tap answers; closing without a choice finishes all the same.
+            if (value != null) setEffortAsked(false);
+          }}
+        />
+      </Sheet>
 
       {hasActions || hasBar ? (
         <ScreenFooter

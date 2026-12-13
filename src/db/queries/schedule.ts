@@ -39,6 +39,8 @@ export type SessionSummary = {
   isTest: boolean;
   scheduledDate: string;
   performedOn: string | null;
+  /** Effort of the whole session (RPE), null if not given or no workout yet. */
+  sessionRpe: number | null;
   status: SessionStatus;
   program: { id: string; name: string; color: string | null; author: string; week: number; day: number } | null;
   items: SessionItem[];
@@ -283,6 +285,7 @@ export function getScheduledSessions(filter: Filter): SessionSummary[] {
       isTest: row.planned.isTest,
       scheduledDate: row.scheduled.scheduledDate,
       performedOn: row.workout?.performedOn ?? null,
+      sessionRpe: row.workout?.sessionRpe ?? null,
       status: sessionStatus(
         row.scheduled.scheduledDate,
         now,
@@ -335,6 +338,7 @@ export function getFreeWorkouts(filter: { from: string; to: string } | { workout
       isTest: false,
       scheduledDate: row.performedOn,
       performedOn: row.performedOn,
+      sessionRpe: row.sessionRpe,
       status: sessionStatus(row.performedOn, now, {
         startedAt: row.startedAt,
         endedAt: row.endedAt,
@@ -523,6 +527,11 @@ export function findExerciseLog(workoutId: string, prescriptionId: string): stri
     .limit(1)
     .all();
   return row?.id ?? null;
+}
+
+/** Sets the effort of the whole session (RPE 1 to 10), or clears it. */
+export function setSessionRpe(workoutId: string, rpe: number | null): void {
+  db.update(workout).set({ sessionRpe: rpe }).where(eq(workout.id, workoutId)).run();
 }
 
 /** Changes the date a workout was performed on (the session keeps its planned date). */

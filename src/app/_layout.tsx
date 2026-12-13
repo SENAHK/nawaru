@@ -136,6 +136,7 @@ function RootNavigator() {
           <Stack.Screen name="program/[programId]/index" options={{ title: 'Program' }} />
           <Stack.Screen name="program/[programId]/edit" options={{ title: 'Edit program' }} />
           <Stack.Screen name="program/[programId]/grid" options={{ title: 'Grid view' }} />
+          <Stack.Screen name="program/[programId]/stats" options={{ title: 'Stats' }} />
           <Stack.Screen name="exercise/[exerciseId]" options={{ title: 'Exercise' }} />
           {/* The sheet draws its own header: the native one overlaps the content in a page sheet. */}
           <Stack.Screen name="add-exercise" options={{ presentation: 'modal', headerShown: false }} />
