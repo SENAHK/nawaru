@@ -158,7 +158,9 @@ const programId = db.transaction((tx) => {
 const enrollmentId = enrollInProgram(programId, program.startDate, nextProgramColor());
 
 // --- Log the first weeks as done, exactly as prescribed ---
-const transferGrade = athlete.boulderGradeSystem === 'font' ? '6B' : 'V4';
+// Simone prescribed 6B, but those were too hard in open drag: the athlete
+// climbed 6A boulders.
+const transferGrade = athlete.boulderGradeSystem === 'font' ? '6A' : 'V3';
 const lastLoggedDay = addDays(program.startDate, program.loggedWeeks * 7 - 1);
 const toLog = getScheduledSessions({ from: program.startDate, to: lastLoggedDay });
 
