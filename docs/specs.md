@@ -242,6 +242,7 @@ La seule stat impérative en V1 est la progression des max hangs. Les autres son
 | Répartition | Volume par muscle, temps sous tension par prise et par nombre de doigts | V1 (Progress, stats d'un programme) |
 | Intensité | Charge moyenne des suspensions (kg, % BW), tonnage et RPE en force, cotations des blocs | V1 (Progress, stats d'un programme) |
 | Échecs | Part des sets échoués, par exercice | V1 (Progress, stats d'un programme) |
+| Pyramide de blocs | Réussites par cotation sous la cote max (règle du doublement, 4 étages), diagnostic et pyramide suivante, sur 3 ou 12 mois | V1 (Progress) |
 | Bilan d'un programme | Séances, volume et charges visées : prévu contre fait ; tests avant / après | V1 (stats d'un programme) |
 | Évolution de l'effort | Effort moyen ressenti sur un exercice à charge égale | Plus tard |
 

@@ -1,7 +1,7 @@
 // Training statistics, global and per program (docs/screens.md S12, S8b).
 // Reads the logs; the calculations live in src/features/stats/metrics.ts.
 
-import { and, asc, eq, gte, inArray, isNull, lte } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNotNull, isNull, lte } from 'drizzle-orm';
 
 import { comboKey, formatCombo } from '@/features/progress/stats';
 import { programWeekOf, sessionStatus, type SessionStatus } from '@/features/schedule/schedule';
@@ -28,6 +28,7 @@ import {
   type StatWorkout,
   type WeekStats,
 } from '@/features/stats/metrics';
+import { buildPyramid, climbsOfLog, type Pyramid } from '@/features/stats/pyramid';
 import { addDays, mondayOf } from '@/lib/dates';
 import type { BoulderGradeSystem } from '@/lib/grades';
 
@@ -449,4 +450,50 @@ export function getProgramStats(programId: string, enrollmentId: string | null, 
     bodyweightKg: athlete.bodyweightKg,
     gradeSystem: athlete.boulderGradeSystem,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Boulder pyramid
+
+export type PyramidPeriod = '3m' | '12m';
+
+const periodDays: Record<PyramidPeriod, number> = { '3m': 91, '12m': 365 };
+
+export type PyramidData = { pyramid: Pyramid | null; gradeSystem: BoulderGradeSystem };
+
+/** Pyramid of the boulders logged with a grade over the period (docs/screens.md S12, "Pyramid"). */
+export function getPyramid(today: string, period: PyramidPeriod): PyramidData {
+  const athlete = requireAthlete();
+  const rows = db
+    .select({
+      logId: exerciseLog.id,
+      scheme: exercise.dosageScheme,
+      offS: exerciseLog.offS,
+      setIndex: setLog.setIndex,
+      roundIndex: setLog.roundIndex,
+      itemIndex: setLog.itemIndex,
+      grade: setLog.grade,
+      result: setLog.result,
+    })
+    .from(setLog)
+    .innerJoin(exerciseLog, eq(exerciseLog.id, setLog.exerciseLogId))
+    .innerJoin(exercise, eq(exercise.id, exerciseLog.exerciseId))
+    .innerJoin(workout, eq(workout.id, exerciseLog.workoutId))
+    .where(
+      and(
+        eq(workout.athleteId, athlete.id),
+        isNull(workout.deletedAt),
+        isNull(exerciseLog.deletedAt),
+        isNull(setLog.deletedAt),
+        isNotNull(setLog.grade),
+        gte(workout.performedOn, addDays(today, -periodDays[period])),
+        lte(workout.performedOn, today),
+      ),
+    )
+    .all();
+
+  const byLog = new Map<string, typeof rows>();
+  for (const row of rows) byLog.set(row.logId, [...(byLog.get(row.logId) ?? []), row]);
+  const climbs = [...byLog.values()].flatMap((sets) => climbsOfLog(sets[0].scheme, sets[0].offS, sets));
+  return { pyramid: buildPyramid(climbs, athlete.boulderGradeSystem), gradeSystem: athlete.boulderGradeSystem };
 }
