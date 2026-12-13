@@ -24,7 +24,7 @@ import {
   getHangSeries,
   getLastLoggedExercise,
 } from '@/db/queries/progress';
-import { getGlobalStats, GLOBAL_WEEKS, type GlobalStats } from '@/db/queries/stats';
+import { getGlobalStats, getPyramid, GLOBAL_WEEKS, type GlobalStats, type PyramidPeriod } from '@/db/queries/stats';
 import { useDbQuery } from '@/db/use-db-version';
 import { LibraryList } from '@/features/library/library-list';
 import { ConsistencyChart } from '@/features/progress/consistency-chart';
@@ -34,6 +34,7 @@ import {
   FamilyTiles,
   LoadRatioCard,
 } from '@/features/stats/stat-blocks';
+import { PyramidCard } from '@/features/stats/pyramid-view';
 import { WeeklyChart } from '@/features/stats/weekly-chart';
 import {
   formatCombo,
@@ -51,8 +52,8 @@ const TREND_HEIGHT = 44;
 // Entries beyond this one appear together.
 const MAX_STAGGER = 6;
 
-// S12 Progress (docs/screens.md): training load, weeks, max hangs, exercise
-// history, muscles, grips, failures, consistency.
+// S12 Progress (docs/screens.md): training load, weeks, max hangs, boulder
+// pyramid, exercise history, muscles, grips, failures, consistency.
 export default function ProgressScreen() {
   const params = useLocalSearchParams<{ exerciseId?: string }>();
   const date = useToday();
@@ -66,6 +67,7 @@ export default function ProgressScreen() {
     <Screen scroll title="Progress" style={styles.content}>
       <Training stats={stats} selectedWeek={selectedWeek} onSelectWeek={setSelectedWeek} />
       <MaxHangs date={date} />
+      <BoulderPyramid date={date} />
       <ExerciseHistory requestedId={params.exerciseId ?? null} />
       {stats.hasData ? (
         <DistributionSections
@@ -120,6 +122,40 @@ function Training({
         <FamilyTiles data={stats} bodyweightKg={stats.bodyweightKg} gradeSystem={stats.gradeSystem} showSessions />
       </Section>
     </>
+  );
+}
+
+/** Boulders sent per grade under the max (docs/screens.md S12, "Pyramid"). */
+function BoulderPyramid({ date }: { date: string }) {
+  const [period, setPeriod] = useState<PyramidPeriod>('12m');
+  const { pyramid } = useDbQuery(() => getPyramid(date, period), `pyramid:${date}:${period}`);
+  return (
+    <Section title="Pyramid">
+      <SegmentedControl
+        options={[
+          { value: '3m', label: '3 months' },
+          { value: '12m', label: '12 months' },
+        ]}
+        value={period}
+        onChange={setPeriod}
+      />
+      {pyramid ? (
+        <>
+          <PyramidCard pyramid={pyramid} />
+          <AppText variant="caption" color="textSecondary" style={styles.centered}>
+            Boulders sent, each level twice the one above. A boulder repeated in a circuit counts once.
+          </AppText>
+        </>
+      ) : (
+        <Card>
+          <EmptyState
+            illustration="mountain"
+            title="No graded boulders yet"
+            text="Log grades in your climbing sessions to build your pyramid."
+          />
+        </Card>
+      )}
+    </Section>
   );
 }
 

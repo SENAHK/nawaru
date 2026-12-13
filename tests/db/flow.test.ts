@@ -42,7 +42,7 @@ import {
   getHangSeries,
   getLastLoggedExercise,
 } from '../../src/db/queries/progress';
-import { getGlobalStats, getProgramStats, getProgramStatsHeader } from '../../src/db/queries/stats';
+import { getGlobalStats, getProgramStats, getProgramStatsHeader, getPyramid } from '../../src/db/queries/stats';
 import { BackupError, exportBackup, importBackup, validateBackup } from '../../src/db/backup';
 import { updateProfile } from '../../src/db/queries/profile';
 import { seedDatabase, syncCatalog } from '../../src/db/seed';
@@ -456,6 +456,39 @@ describe('training stats', () => {
     assert.equal(plan.elapsedWeeks, 4);
     assert.ok(plan.weeks[0].muscles.length > 0);
     assert.equal(plan.weeks.reduce((sum, week) => sum + week.sessions, 0), 0);
+  });
+});
+
+describe('boulder pyramid', () => {
+  it('builds the pyramid from the graded boulders sent, ignoring unknown grades', () => {
+    // So far only climbs graded "7A1" and "7A2": not grades of the scale.
+    assert.equal(getPyramid(today(), '12m').pyramid, null);
+
+    const [bouldering] = db
+      .select()
+      .from(schema.exercise)
+      .where(eq(schema.exercise.dosageScheme, 'free_duration'))
+      .all();
+    const exerciseLogId = addFreeExercise(null, getAddExerciseDraft(bouldering.id)!);
+    const log = loadLogSession(exerciseLogId)!;
+    const grades = [null, '6C', '6B+', '6B+', '7A'];
+    const rows = addClimbRow(addClimbRow(addClimbRow(addClimbRow(buildPlannedRows(log.dosage, null))))).map(
+      (row, index) => ({ ...row, grade: grades[index], result: index === 4 ? ('fail' as const) : ('success' as const) }),
+    );
+    saveLog(exerciseLogId, rows, log.details, log.gradeSystem);
+
+    const { pyramid } = getPyramid(today(), '3m');
+    assert.deepEqual(
+      pyramid!.tiers.map((tier) => [tier.label, tier.sent]),
+      [
+        ['6C', 1],
+        ['6B+', 2],
+        ['6B', 0],
+        ['6A+', 0],
+      ],
+    );
+    assert.equal(pyramid!.attemptsAbove, 1);
+    assert.equal(pyramid!.next[0].label, '6C+');
   });
 });
 
