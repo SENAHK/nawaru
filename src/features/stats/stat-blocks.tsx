@@ -6,6 +6,7 @@ import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { SectionTitle } from '@/components/section-title';
+import { SegmentedControl } from '@/components/segmented-control';
 import type { Distribution } from '@/db/queries/stats';
 import type { FingerCount, GripType } from '@/db/enums';
 import { formatAddedLoad, formatShortDate } from '@/lib/format';
@@ -14,7 +15,16 @@ import { fingerCountLabels, gripTypeLabels } from '@/lib/labels';
 import { radius, size, space, useTheme } from '@/theme';
 
 import { formatHangTime, formatMinutes, formatNumber, formatPercent, formatTonnage } from './format';
-import { DEFAULT_RPE, gradeLabel, type LoadRatio, type LoadZone, type ReferenceChange, type Share } from './metrics';
+import {
+  DEFAULT_RPE,
+  gradeLabel,
+  perWeek,
+  type LoadRatio,
+  type LoadZone,
+  type ReferenceChange,
+  type Share,
+  type WeekStats,
+} from './metrics';
 
 export function StatSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -257,33 +267,94 @@ export function FamilyTiles({ data, bodyweightKg, gradeSystem, showSessions }: T
   return <TileGrid>{tiles}</TileGrid>;
 }
 
-/** Muscles, grips and failures: the distribution blocks shared by Progress and a program. */
+export type DistributionPeriod = 'average' | 'week' | 'total';
+
+/**
+ * Muscles, grips and failures: the distribution blocks shared by Progress and
+ * a program. Muscles and grips read as a weekly average, the week selected in
+ * the weekly chart, or the total; failures are always the total.
+ */
 export function DistributionSections({
   data,
   planned,
+  weeks,
+  selectedWeek,
+  weekLabel,
+  elapsedWeeks,
 }: {
   data: Distribution;
   /** Figures of a plan: no failures. */
   planned: boolean;
+  weeks: WeekStats[];
+  /** Index of the week selected in the weekly chart. */
+  selectedWeek: number;
+  /** Short name of that week: "W3", "7 Dec". */
+  weekLabel: string;
+  /** Weeks the total covers, for the average. */
+  elapsedWeeks: number;
 }) {
   const { categories } = useTheme();
-  const { grips, fingers } = data.grips;
+  const [period, setPeriod] = useState<DistributionPeriod>('average');
+  const week = weeks[Math.max(0, Math.min(selectedWeek, weeks.length - 1))];
+  const source =
+    period === 'week' && week
+      ? { muscles: week.muscles, grips: week.grips }
+      : period === 'average'
+        ? {
+            muscles: perWeek(data.muscles, elapsedWeeks),
+            grips: { grips: perWeek(data.grips.grips, elapsedWeeks), fingers: perWeek(data.grips.fingers, elapsedWeeks) },
+          }
+        : { muscles: data.muscles, grips: data.grips };
+  const { grips, fingers } = source.grips;
+  const hasMuscles = data.muscles.length > 0;
+  const hasGrips = data.grips.grips.length > 0 || data.grips.fingers.length > 0;
+  const periodText =
+    period === 'average'
+      ? `Weekly average over ${elapsedWeeks} ${elapsedWeeks === 1 ? 'week' : 'weeks'}`
+      : period === 'week'
+        ? `${weekLabel}: the week selected in the chart`
+        : `Total over ${elapsedWeeks} ${elapsedWeeks === 1 ? 'week' : 'weeks'}`;
+  const selector =
+    hasMuscles || hasGrips ? (
+      <SegmentedControl
+        options={[
+          { value: 'average', label: 'Per week' },
+          { value: 'week', label: weekLabel },
+          { value: 'total', label: 'Total' },
+        ]}
+        value={period}
+        onChange={setPeriod}
+      />
+    ) : null;
+  const nothing = (
+    <AppText color="textSecondary" style={styles.centered}>
+      Nothing that week.
+    </AppText>
+  );
+
   return (
     <>
-      {data.muscles.length > 0 ? (
+      {hasMuscles ? (
         <StatSection title="Muscles">
+          {selector}
           <Card>
-            <BarList items={data.muscles} format={(value) => `${formatNumber(value)} sets`} />
+            {source.muscles.length > 0 ? (
+              <BarList items={source.muscles} format={(value) => `${formatNumber(value)} sets`} />
+            ) : (
+              nothing
+            )}
           </Card>
           <AppText variant="caption" color="textSecondary" style={styles.centered}>
-            Effective sets: a main muscle counts the whole set, a secondary one half.
+            {periodText}. Effective sets: a main muscle counts the whole set, a secondary one half.
           </AppText>
         </StatSection>
       ) : null}
 
-      {grips.length > 0 || fingers.length > 0 ? (
+      {hasGrips ? (
         <StatSection title="Grips">
+          {hasMuscles ? null : selector}
           <Card style={styles.cardGap}>
+            {grips.length === 0 && fingers.length === 0 ? nothing : null}
             {grips.length > 0 ? (
               <BarList
                 items={grips.map((item) => ({ ...item, label: gripTypeLabels[item.key as GripType] ?? item.key }))}
@@ -300,7 +371,7 @@ export function DistributionSections({
             ) : null}
           </Card>
           <AppText variant="caption" color="textSecondary" style={styles.centered}>
-            Time under tension per grip{fingers.length > 1 ? ' and per finger count' : ''}.
+            {periodText}. Time under tension per grip{fingers.length > 1 ? ' and per finger count' : ''}.
           </AppText>
         </StatSection>
       ) : null}

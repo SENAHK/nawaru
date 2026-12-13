@@ -72,7 +72,8 @@ export default function ProgramStatsScreen() {
           : 'What the program plans, week by week.'}
       </AppText>
 
-      <Body header={header} stats={stats} date={date} />
+      {/* A new following starts on its own current week. */}
+      <Body key={stats.enrollment?.id ?? PLAN} header={header} stats={stats} date={date} />
     </Screen>
   );
 }
@@ -83,6 +84,8 @@ function Body({ header, stats, date }: { header: ProgramStatsHeader; stats: Prog
   const currentWeek = stats.enrollment
     ? Math.min(header.totalWeeks, Math.max(1, programWeekOf(stats.enrollment.startDate, date)))
     : header.totalWeeks;
+  // Week tapped in the chart, shared with muscles and grips.
+  const [selectedWeek, setSelectedWeek] = useState(currentWeek - 1);
 
   return (
     <>
@@ -124,12 +127,11 @@ function Body({ header, stats, date }: { header: ProgramStatsHeader; stats: Prog
 
       <StatSection title="Week by week">
         <WeeklyChart
-          // A new following starts on its own current week.
-          key={stats.enrollment?.id ?? 'plan'}
           weeks={stats.weeks}
           metrics={followed ? ['sets', 'load', 'effort', 'fails'] : ['sets']}
           phases={header.phases}
-          initialIndex={currentWeek - 1}
+          selected={selectedWeek}
+          onSelect={setSelectedWeek}
         />
       </StatSection>
 
@@ -159,7 +161,14 @@ function Body({ header, stats, date }: { header: ProgramStatsHeader; stats: Prog
         </StatSection>
       ) : null}
 
-      <DistributionSections data={stats} planned={!followed} />
+      <DistributionSections
+        data={stats}
+        planned={!followed}
+        weeks={stats.weeks}
+        selectedWeek={selectedWeek}
+        weekLabel={`Week ${selectedWeek + 1}`}
+        elapsedWeeks={stats.elapsedWeeks}
+      />
     </>
   );
 }
