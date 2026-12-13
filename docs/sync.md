@@ -52,6 +52,15 @@
 
 Pas d'interface coach : les programmes des testeurs sont écrits dans Postgres par des scripts (`scripts/supabase/`), avec la clé secrète et l'`account_id` du testeur. Ils arrivent sur le téléphone au tirage suivant.
 
+**Créer** un programme : le décrire dans `scripts/simone/` (ou un dossier par testeur), puis `npm run supabase:program` (`scripts/supabase/assign-program.ts`). Le script crée un **nouveau** programme avec de nouveaux identifiants : le relancer ferait un doublon.
+
+**Modifier** un programme déjà assigné (ou toute autre donnée d'un compte) :
+
+1. Sur le serveur, avec `execute_sql` : retrouver les lignes (`program` → `planned_session` → `prescription`, filtrées par `account_id`), les modifier sur place et mettre `updated_at` à l'heure courante en ms (`(extract(epoch from now()) * 1000)::bigint`). Un retrait remplit `deleted_at`, jamais de `DELETE`. Ajouter une séance demande aussi ses lignes `scheduled_session` pour chaque inscription (date : `data-model.md` §6).
+2. Reporter le changement dans le fichier du programme (`scripts/simone/program*.ts`, en-tête compris), qui reste la trace lisible du programme.
+
+Les logs déjà créés ne bougent pas : un `exercise_log` copie son dosage à la création du workout (`data-model.md` §10).
+
 ## 7. Projet et outils
 
 - Projet Supabase **NAWARU** (`lysjsoloyursvfqmcqek`, eu-west-1). URL et clé publishable dans `src/sync/config.ts` (publiques par nature ; surchargeables par `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`).

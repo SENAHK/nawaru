@@ -1,6 +1,6 @@
 # Modèle de données V1
 
-> Référence : document de specs v0.1. Ce fichier décrit le schéma relationnel de la V1 (SQLite local via `expo-sqlite` + Drizzle), synchronisé avec Supabase (Postgres) : voir `sync.md`.
+> Référence : document de specs v0.1. Ce fichier décrit le schéma relationnel de la V1. Le même schéma existe sur le serveur Supabase (Postgres), **qui fait foi**, et sur le téléphone (SQLite via `expo-sqlite` + Drizzle), qui sert de cache hors ligne : voir `sync.md`. Modifier des données (programme, prescription, exercice...) se fait en base sur le serveur, pas seulement dans les fichiers du code.
 
 ## 1. Conventions
 
@@ -54,7 +54,7 @@ erDiagram
 
 Trois blocs : **catalogue** (exercices, lecture seule en V1), **plan** (programme → séance prévue → prescription), **réalisation** (workout → exercise_log → set_log). L'**inscription** fait le pont entre plan et calendrier.
 
-## 3. Catalogue (lecture seule en V1, seedé en base)
+## 3. Catalogue (lecture seule dans l'app, écrit sur le serveur)
 
 ### `exercise`
 
@@ -90,7 +90,7 @@ Trois blocs : **catalogue** (exercices, lecture seule en V1), **plan** (programm
 | Colonne | Type | Notes |
 | --- | --- | --- |
 | `display_name` | text | |
-| `is_coach` | bool | Coach factice en V1 |
+| `is_coach` | bool | Coach sans interface en V1 (factice dans le seed, ou coach d'un testeur créé par script) |
 | `bodyweight_kg` | real nullable | Saisi une fois, sans historique |
 | `weight_unit` | enum | `kg`, `lbs` |
 | `boulder_grade_system` | enum | `font`, `v_scale` |
@@ -300,12 +300,14 @@ Une validation côté code (schéma Zod par `dosage_scheme`) garantit que les co
 | Schéma Drizzle | `src/db/schema.ts` (énumérations dans `src/db/enums.ts`) |
 | Migrations SQL générées | `drizzle/` ; régénérer avec `npm run db:generate` après toute modification du schéma |
 | Validation des dosages (Zod) | `src/db/dosage.ts` |
-| Seed | `src/db/seed/` : `catalog.ts` (muscles, équipement, exercices), `demo-program.ts` (coach factice et programme de démo). `syncCatalog` aligne la bibliothèque d'une base existante sur le code (au lancement et après un import de sauvegarde) |
+| Seed | `src/db/seed/` : `catalog.ts` (muscles, équipement, exercices : copie du catalogue du serveur pour les installations hors ligne), `demo-program.ts` (coach factice et programme de démo). `syncCatalog` aligne la bibliothèque locale sur le code tant que l'appareil n'a jamais reçu le catalogue du serveur (`sync.md` §2) |
+| Synchro | `src/sync/` (client Supabase, moteur, contrôleur) ; serveur dans `supabase/migrations/` ; scripts dans `scripts/supabase/` |
+| Programmes des testeurs | `scripts/simone/program*.ts` : description lisible des programmes écrits sur le serveur, à tenir à jour quand une modification est faite en base (`sync.md` §6) |
 | Contrôle du seed | `npm run check:seed` applique les migrations et le seed à une base SQLite en mémoire, clés étrangères et contraintes `CHECK` actives |
 | Requêtes | `src/db/queries/` ; les écrans les lisent avec `useDbQuery` (instantané `useSyncExternalStore` mis en cache par version), relu à chaque changement de la base et à chaque navigation |
 | Tests | `npm test` : logique pure (timer, calendrier, charges) et un parcours complet en base (onboarding, séance de test, référence, charges en %, logs libres, inscriptions : décalage, pause, reprise, arrêt), sur une base SQLite en mémoire |
 
-Le seed est chargé au premier lancement, quand la table `exercise` est vide. À l'onboarding, les programmes du coach factice sont rattachés à l'athlète et inscrits avec, pour date de début, le lundi de la semaine en cours.
+Le seed est chargé dans la base du téléphone au premier lancement, quand la table `exercise` est vide ; la synchro remplace ensuite le catalogue par celui du serveur. À l'onboarding, les programmes du coach factice sont rattachés à l'athlète et inscrits avec, pour date de début, le lundi de la semaine en cours.
 
 Un workout est créé à la première action sur une séance (`Start session`, ou ouverture d'un exercice), avec un `exercise_log` par prescription : dosage, prise et charge résolue y sont copiés à ce moment-là.
 

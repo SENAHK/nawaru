@@ -8,6 +8,20 @@ Expo ships breaking changes every SDK release. APIs you remember are likely rena
 2. Fetch the matching versioned docs: `https://docs.expo.dev/versions/v<major>.0.0/`
 3. For anything else, fetch https://docs.expo.dev/llms.txt — an index of all Expo docs with corrections to common LLM misconceptions. Follow its links to the specific page you need; never answer from memory.
 
+## Data lives in Supabase, not in the code
+
+The app has authenticated users and syncs with a Supabase backend (project NAWARU, `lysjsoloyursvfqmcqek`). The phone's SQLite database is an offline cache: the server is the source of truth. Read `docs/sync.md` before touching data.
+
+When the user asks to change **data** (a program, a session, a prescription, an exercise, a log, a profile), the change is made **in the database**, not only in a `.ts` file:
+
+1. **Write it on the server** with the Supabase connector (`execute_sql`). Inspect the rows first (`list_tables`, `SELECT`), change the existing rows instead of creating new ones, and set `updated_at` to the current time in ms (`(extract(epoch from now()) * 1000)::bigint`) on every row you touch: a phone keeps its own copy of a row whose pulled `updated_at` is older than its own. Never hard delete: set `deleted_at`. The phones get the change at their next sync.
+2. **Report it in the matching `.ts` file**, so the code keeps a readable record:
+   - Coach program of a tester: `scripts/simone/program.ts`, `scripts/simone/program-2.ts` (update the header comment too). These files only describe a program; `scripts/supabase/assign-program.ts` creates a **new** program from them, so never rerun it to apply a change.
+   - Exercise library (catalog): `src/db/seed/catalog.ts` (copy used by fresh offline installs). `npx tsx scripts/supabase/catalog-sql.ts` prints the SQL that aligns the server with this file.
+3. Say in the reply which rows were changed on the server.
+
+Editing only a `.ts` file changes nothing for the users. Schema changes go through a migration in `supabase/migrations/` (applied with `apply_migration`, then `get_advisors`) and a Drizzle migration for SQLite (`npm run db:generate`).
+
 ## Commands
 
 Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
