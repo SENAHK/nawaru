@@ -4,15 +4,15 @@ Nov 16, 2026 · @Mike
 
 ## 1. Vision et périmètre
 
-L'app est un carnet d'entraînement orienté escalade. Sa valeur tient à des exercices modélisés finement, un timer intégré et un log pré-rempli, puis, à terme, à la relation coach ↔ athlète. La V1 est **athlète uniquement** : les coachs existent déjà dans les données, mais sont créés directement en base.
+L'app est un carnet d'entraînement orienté escalade. Sa valeur tient à des exercices modélisés finement, un timer intégré et un log pré-rempli, puis, à terme, à la relation coach ↔ athlète. La V1 est **athlète uniquement** : les coachs existent déjà dans les données, mais sont créés directement dans la base Supabase.
 
 ### Personas
 
 | Persona | Ce qu'il fait | En V1 |
 | --- | --- | --- |
 | Athlète | Suit un ou plusieurs programmes, logue ses séances, consulte ses stats, crée ses propres programmes | Oui (premier utilisateur : toi) |
-| Coach | Crée des programmes personnalisés pour ses clients, à partir de templates | Factice, créé en base |
-| Admin | Maintient la bibliothèque d'exercices | Hors app (données seedées) |
+| Coach | Crée des programmes personnalisés pour ses clients, à partir de templates | Sans interface : ses programmes sont écrits dans la base Supabase par des scripts |
+| Admin | Maintient la bibliothèque d'exercices | Hors app : écrite dans Supabase (toi et tes agents IA), copiée dans le code pour les installations hors ligne |
 
 ### Périmètre
 
@@ -52,7 +52,7 @@ Une séance réalisée peut exister sans séance prévue (séance libre). Un tes
 
 ## 3. Bibliothèque d'exercices
 
-En V1, la bibliothèque est fournie par l'app (seedée en base) et ni l'athlète ni le coach ne peuvent créer d'exercice. Elle est rédigée directement en base (toi et tes agents IA) : au lancement, des exercices d'escalade qui couvrent chaque schéma de dosage, et un catalogue de renforcement plus large. Chaque exercice déclare un schéma de dosage et la liste des mesures qui le concernent : c'est ce qui rend le timer et le log génériques.
+En V1, ni l'athlète ni le coach ne peuvent créer d'exercice. La bibliothèque est rédigée directement dans la base Supabase (toi et tes agents IA), qui la diffuse à tous les comptes sans mise à jour de l'app ; une copie dans le code (`src/db/seed/catalog.ts`) sert aux installations neuves hors ligne (voir `sync.md` §2). Au départ : au lancement, des exercices d'escalade qui couvrent chaque schéma de dosage, et un catalogue de renforcement plus large. Chaque exercice déclare un schéma de dosage et la liste des mesures qui le concernent : c'est ce qui rend le timer et le log génériques.
 
 ### Attributs d'un exercice
 
@@ -133,7 +133,7 @@ Un programme est calé sur des jours précis, ne se recale jamais tout seul, et 
 - Programme → phases (facultatives) → semaines → jours → séances → prescriptions ordonnées.
 - Chaque séance porte un jour relatif (semaine 3, mardi). L'inscription fixe la date de début (toujours un lundi ; la semaine 1 va du lundi au dimanche) et donc les dates réelles. L'athlète peut décaler d'un coup, par semaines entières, toutes les séances à partir d'une semaine choisie (vacances, blessure) ; les séances passées restent en place.
 - Plusieurs inscriptions actives en même temps : le jour J affiche toutes les séances prévues, sans détection de conflit. Un filtre par programme permet de "switcher".
-- Les programmes "coach" de la V1 sont insérés en base, rattachés au coach factice et inscrits pour l'athlète.
+- Les programmes "coach" de la V1 sont écrits dans la base Supabase par des scripts, rattachés au coach du testeur et inscrits pour lui ; ils arrivent sur son téléphone à la synchro suivante (voir `sync.md` §6).
 
 ### Séance manquée
 
@@ -226,7 +226,7 @@ L'athlète peut ajouter un ou plusieurs exercices à un jour donné, hors progra
 
 - Bibliothèque, programmes inscrits, timer et log disponibles sans réseau.
 - Synchronisation automatique au retour du réseau.
-- En V1, un seul utilisateur : les conflits de synchronisation se limitent à l'usage sur plusieurs appareils.
+- Chaque compte ne voit que ses données : les conflits de synchronisation se limitent à l'usage d'un compte sur plusieurs appareils, ou à une modification faite sur le serveur (coach, agents) pendant que le téléphone écrit la même ligne.
 
 ## 6. Stats
 
@@ -280,7 +280,7 @@ L'app se rémunère par un abonnement coach, qui déverrouille l'accès quel que
 | Unilatéral | Timer gauche puis droite, côté en cours très visible |
 | Échauffement | Un exercice comme un autre (catégorie Warm-up) |
 | Phases de test | En V1 |
-| Compte et données | V1 locale, sans compte ; modèle de données prêt pour un backend (identifiants uniques, horodatage, synchronisation) |
+| Compte et données | Compte obligatoire (code reçu par email) et synchronisation avec Supabase, qui fait foi ; SQLite sur le téléphone sert de cache hors ligne. Voir `sync.md` |
 | Plateformes | iOS uniquement en V1 (voir décisions techniques) |
 
 ### Décisions du tour 3
@@ -290,13 +290,14 @@ L'app se rémunère par un abonnement coach, qui déverrouille l'accès quel que
 | Unilatéral | Alternance gauche / droite à chaque set, 10s de repos entre les côtés |
 | Décalage | Par semaines entières, à partir d'une semaine choisie |
 | Références | Communes à tous les programmes de l'athlète |
-| Bibliothèque initiale | Rédigée en base (toi et tes agents IA) : escalade couvrant chaque schéma, renforcement plus large |
+| Bibliothèque initiale | Rédigée dans la base Supabase (toi et tes agents IA) : escalade couvrant chaque schéma, renforcement plus large |
 
 ### Décisions techniques
 
 | Sujet | Décision |
 | --- | --- |
 | Plateformes | iOS uniquement en V1 ; Android plus tard |
+| Backend | Supabase (Postgres + Auth) : comptes par code email, synchronisation hors ligne d'abord, le serveur fait foi. Les données (programmes, catalogue, logs) se modifient en base, via le connecteur Supabase (`sync.md`) |
 | Audio du timer | `expo-audio`, avec lecture en arrière-plan (`enableBackgroundPlayback`, `shouldPlayInBackground`) et en mode silencieux (`playsInSilentMode`) |
 | Effet verre | `expo-glass-effect` conservé, limité à la navigation (voir `design-system.md` §5) |
 | Environnement de développement | Development build (`expo-dev-client`) compilé localement avec Xcode et un Apple ID gratuit (`npx expo run:ios --device`, à réinstaller tous les 7 jours). Il apporte l'audio en arrière-plan ; la Live Activity (`expo-widgets`) suivra. Expo Go reste utilisable pour tout le reste. Le compte Apple Developer payant ne sera nécessaire que pour EAS Build, TestFlight et l'App Store |

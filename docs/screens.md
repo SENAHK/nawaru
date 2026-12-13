@@ -1,6 +1,6 @@
 # Écrans et navigation V1
 
-> Références : `data-model.md` (tables), `design-system.md` (tokens, composants, formats). Les libellés d'interface sont en anglais, comme dans l'app. Tous les écrans fonctionnent hors ligne : les données sont locales, donc il n'y a pas d'état de chargement réseau.
+> Références : `data-model.md` (tables), `design-system.md` (tokens, composants, formats). Les libellés d'interface sont en anglais, comme dans l'app. Tous les écrans fonctionnent hors ligne : ils lisent et écrivent la base SQLite du téléphone, synchronisée en arrière-plan avec Supabase (`sync.md`), donc il n'y a pas d'état de chargement réseau. Seule la connexion demande le réseau.
 
 ## 1. Navigation
 
@@ -22,7 +22,8 @@ Les réglages (S13) s'ouvrent depuis l'icône `settings` en haut à droite de To
 
 ```
 src/app/
-  _layout.tsx                    # Theme, fonts, DB init, onboarding gate
+  _layout.tsx                    # Theme, fonts, DB init, sync, sign-in and onboarding gates
+  sign-in.tsx                    # S0a Sign in
   onboarding.tsx                 # S0
   (tabs)/
     _layout.tsx                  # TabBar
@@ -60,7 +61,11 @@ Bottom sheets (non routées, `Sheet` = feuille native `pageSheet`) : `GripSheet`
 
 ## 2. Écrans
 
-### S0 Onboarding (premier lancement)
+### S0a Sign in
+
+Premier écran tant que l'appareil ne contient pas les données du compte connecté. Deux étapes : email, puis code reçu par email (`signInWithOtp` puis `verifyOtp`, voir `sync.md` §5). Une fois connecté, la synchro tire les données du compte (ou envoie celles de l'appareil), puis l'app passe d'elle-même à l'onboarding si le compte n'a pas encore de profil, sinon à Today.
+
+### S0 Onboarding (premier lancement d'un compte)
 
 Un seul écran, défilant.
 
@@ -72,7 +77,7 @@ Un seul écran, défilant.
 | Route grades | SegmentedControl `French` / `YDS` | `French` | Oui |
 | Bodyweight | Stepper décimal | vide | Non (texte d'aide : "Used to show hangs as % of bodyweight") |
 
-Action : `Get started` crée le `user_profile`, inscrit l'athlète aux programmes de son coach (début le lundi de la semaine en cours) et ouvre Today. Le seed (bibliothèque, coach factice, programme de démo) est déjà en base au premier lancement de l'app.
+Action : `Get started` crée le `user_profile`, inscrit l'athlète aux programmes de son coach (début le lundi de la semaine en cours) et ouvre Today. Le seed (bibliothèque, coach factice, programme de démo) est déjà dans la base du téléphone au premier lancement de l'app. Les programmes des testeurs sont ensuite écrits sur le serveur et arrivent par la synchro (`sync.md` §6).
 
 ### S1 Today
 
@@ -407,6 +412,7 @@ Les graphiques sont dessinés avec `react-native-svg` (courbe) et des vues (barr
 | Units | Weight `kg` / `lbs`, Boulder grades, Route grades. Avec `lbs`, l'aide `Loads still show in kg for now` rappelle que la conversion n'est pas encore faite |
 | Appearance | Theme `Dark` / `Light` / `System` (défaut `Dark`), appliqué immédiatement. Il force aussi le style d'interface iOS de l'app (`Appearance.setColorScheme`), pour que la barre d'onglets, les alertes, les sélecteurs et les feuilles natives suivent le thème choisi et non celui du téléphone |
 | Timer | Get ready countdown (5 à 30 s, défaut 10), Side switch rest (5 à 30 s, défaut 10), Sounds on/off, Sound volume (curseur par pas de 5 %, enregistré 300 ms après le dernier mouvement), Haptics on/off. Les réglages s'appliquent au prochain exercice ouvert |
+| Account | `Signed in as` (email), `Last sync` (date et heure, `Syncing…`, nombre de changements à envoyer, dernière erreur), `Sync now`, `Sign out` (confirmation `Sign out?` : les données restent sur le serveur). Sans backend configuré : `Not connected to a server` |
 | Data | `Export backup` (fichier JSON de toutes les données via la feuille de partage iOS), `Import backup` (remplace les données après confirmation) |
 | About | Version (`expo.version` de `app.json`) |
 
@@ -414,7 +420,7 @@ Chaque réglage est enregistré dès qu'il change, dans `user_profile`. Interrup
 
 **Sauvegarde** (`src/db/backup.ts`) : l'export écrit `nawaru-backup-AAAA-MM-JJ.json` (toutes les tables sauf `active_timer`, avec le nombre de migrations appliquées) et ouvre la feuille de partage (`expo-sharing`) : `Save to Files`, AirDrop, mail… L'import passe par le sélecteur de documents (`expo-document-picker`), vérifie le fichier (application, format, version de schéma pas plus récente, tables et colonnes connues) puis demande `Replace all data?` avec le nom du fichier, sa date et le nombre de lignes. Le remplacement se fait en une transaction, clés étrangères vérifiées à la fin : au moindre problème, rien ne change. Un timer en cours est fermé.
 
-> Comme la V1 est 100 % locale, l'export / import JSON est la seule protection contre la perte du téléphone.
+> La protection des données est la synchro Supabase (`sync.md`). L'export / import JSON reste une copie de secours, et la seule protection si l'app tourne sans backend.
 
 ## 3. Règles transverses
 
