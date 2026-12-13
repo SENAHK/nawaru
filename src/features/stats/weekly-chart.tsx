@@ -32,8 +32,9 @@ type WeeklyChartProps = {
   phases?: ProgramPhase[];
   /** Calendar weeks: the label is a Monday. */
   calendar?: boolean;
-  /** Week selected first (the current one); defaults to the last. */
-  initialIndex?: number;
+  /** Index of the week selected (the tapped one); the screen keeps it to share it. */
+  selected: number;
+  onSelect: (index: number) => void;
 };
 
 const valueOf = (week: WeekStats, metric: WeeklyMetric): number | null => {
@@ -54,10 +55,10 @@ const valueOf = (week: WeekStats, metric: WeeklyMetric): number | null => {
  * an outline, or session load, mean effort or failure rate. Tap a week to read
  * it (docs/screens.md S8b, S12).
  */
-export function WeeklyChart({ weeks, metrics, phases, calendar, initialIndex }: WeeklyChartProps) {
+export function WeeklyChart({ weeks, metrics, phases, calendar, selected: requested, onSelect }: WeeklyChartProps) {
   const { colors, categories, gradients } = useTheme();
   const [metric, setMetric] = useState<WeeklyMetric>(metrics[0]);
-  const [selected, setSelected] = useState(Math.min(initialIndex ?? weeks.length - 1, weeks.length - 1));
+  const selected = Math.max(0, Math.min(requested, weeks.length - 1));
   const [width, setWidth] = useState(0);
   const gap = weeks.length > 12 ? 2 : space[2];
   const top =
@@ -102,7 +103,7 @@ export function WeeklyChart({ weeks, metrics, phases, calendar, initialIndex }: 
               accessibilityRole="button"
               accessibilityLabel={`${calendar ? `Week of ${formatShortDate(week.key)}` : `Week ${index + 1}`}: ${describe(week, metric)}`}
               accessibilityState={{ selected: isSelected }}
-              onPress={() => setSelected(index)}
+              onPress={() => onSelect(index)}
               style={styles.column}>
               {metric === 'sets' ? (
                 <View

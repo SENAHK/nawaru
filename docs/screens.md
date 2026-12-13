@@ -281,7 +281,7 @@ Ouvert depuis S7 (icône `chart-column`). Titre : nom du programme. Calculs : §
 - **Week by week** : `WeeklyChart` des semaines 1 à N du programme, les séances rattachées par leur semaine prévue (donc justes après un décalage). Les phases sont dessinées en bande sous les barres (phase test en `accentSubtle`). Métriques `Sets` / `Load` / `Effort` / `Fails` (seulement `Sets` pour le plan). Semaine en cours sélectionnée par défaut.
 - **Volume and intensity** (`Planned volume` pour le plan) : `FamilyTiles`. Sans rien de logué : `Nothing logged yet in this program.`
 - **Before and after** (inscription seulement) : pour chaque combinaison testée (exercice × prise × bord × durée × côté), premier et dernier résultat entre 4 semaines avant le début et 2 semaines après la fin : `+20 kg → +26 kg`, écart `+6 kg` (`· +9% BW` si poids de corps), vert si positif, rouge sinon. Sans paire : `Log a test at the start and at the end of the program to compare.`
-- **Muscles**, **Grips**, **Failed sets** : `DistributionSections` (voir S12) ; pour le plan, pas d'échecs.
+- **Muscles**, **Grips**, **Failed sets** : `DistributionSections` (voir S12), avec la même période (`Per week`, la semaine touchée dans `Week by week`, `Total`) ; pour le plan, pas d'échecs.
 
 ### S9 Program editor
 
@@ -374,7 +374,12 @@ Avant les max hangs, si au moins un set a été logué sur les 8 dernières sema
    - Toggle `kg` / `% BW` (visible seulement si le poids de corps est renseigné). `% BW` = (poids de corps + charge ajoutée) / poids de corps.
    - Sous le graphique, deux tuiles : `Best` (valeur et date) et `Last 8 weeks` (dernier point moins le premier point des 8 dernières semaines ; `Not enough data` avec moins de deux points).
 2. **Exercise history** : sélecteur d'exercice (la liste de S11 dans une feuille), par défaut le dernier exercice logué ou celui ouvert depuis `See all` dans S11b. Liste de toutes ses réalisations avec au moins un set (plus récentes en premier) : date, dosage, nombre de sets et d'échecs, meilleure charge réussie, badge `PR` sur la première fois où la meilleure charge a été atteinte. Un tap ouvre le log (S5).
-3. **Muscles**, **Grips**, **Failed sets** (`DistributionSections`, 8 dernières semaines) :
+3. **Muscles**, **Grips**, **Failed sets** (`DistributionSections`, 8 dernières semaines). Au-dessus de `Muscles` (ou de `Grips` s'il est seul), un `SegmentedControl` règle la période des muscles et des prises :
+   - `Per week` (défaut) : total ÷ semaines couvertes. Dans Progress, 8 semaines, ou moins si le premier set logué date de moins de 8 semaines (semaines calendaires depuis son lundi). Pour un suivi de programme, les semaines du programme écoulées à la date de fin (ou aujourd'hui) ; pour un plan, toutes ses semaines.
+   - La semaine touchée dans `WeeklyChart` (`This week`, `7 Dec`, ou `Week 3` dans un programme) : les deux blocs partagent la sélection. Pour un plan, ce que la semaine prévoit. Semaine vide : `Nothing that week.`
+   - `Total` : toute la période.
+   
+   Sous chaque bloc, la période en clair (`Weekly average over 5 weeks`, `Week 3: the week selected in the chart`, `Total over 5 weeks`). Les échecs restent toujours le total.
    - `Muscles` : barres horizontales des sets effectifs par muscle (primaire = 1, secondaire = 0,5), les 6 premiers puis `Show all N`.
    - `Grips` : temps sous tension par type de prise, puis par nombre de doigts (si plus d'un).
    - `Failed sets` : `8% of sets failed (12 / 150)`, puis les exercices qui ont des échecs, par taux décroissant (`Max hang · 3 / 18`). Les durées libres ne comptent pas.

@@ -12,6 +12,7 @@ import {
   loadRatio,
   loadZone,
   muscleVolume,
+  perWeek,
   plannedLog,
   planVsDone,
   programWeeks,
@@ -217,10 +218,27 @@ describe('training stats', () => {
       ['2026-12-07', 3, 1],
     ]);
     const planned = [workout({ week: 1, logs: [plannedLog({ ...hangs, loadKg: null })] })];
-    const program = programWeeks([workout({ week: 1, logs: [hangs] })], planned, 2, true);
+    const program = programWeeks([workout({ week: 1, logs: [hangs] })], planned, 2, 'done');
     assert.equal(program[0].plannedSets, 3);
     assert.equal(program[0].sets.fingers, 3);
     assert.equal(program[1].plannedSets, 0);
+  });
+
+  it('splits muscles and grips by week, from the logs or from the plan', () => {
+    const planned = [
+      workout({ week: 1, logs: [plannedLog({ ...hangs, loadKg: null })] }),
+      workout({ week: 2, logs: [plannedLog({ ...pullUps, loadKg: null })] }),
+    ];
+    const done = programWeeks([workout({ week: 2, logs: [hangs] })], planned, 2, 'done');
+    assert.deepEqual(done[0].muscles, []);
+    assert.deepEqual(done[1].muscles.map((item) => [item.label, item.value]), [['Forearm flexors', 3], ['Lats', 1.5]]);
+    assert.equal(done[1].grips.grips[0].value, 28);
+    const plan = programWeeks([], planned, 2, 'planned');
+    assert.deepEqual(plan[1].muscles.map((item) => [item.label, item.value]), [['Lats', 2]]);
+    assert.deepEqual(plan[0].grips.grips, [{ key: 'half_crimp', label: 'half_crimp', value: 30 }]);
+    // Weekly average of a total.
+    assert.deepEqual(perWeek([{ key: 'a', label: 'Lats', value: 25 }], 4), [{ key: 'a', label: 'Lats', value: 6.3 }]);
+    assert.equal(perWeek([{ key: 'a', label: 'Lats', value: 5 }], 0)[0].value, 5);
   });
 
   it('turns a prescription into the sets it plans', () => {

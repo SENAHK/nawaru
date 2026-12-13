@@ -24,7 +24,7 @@ import {
   getHangSeries,
   getLastLoggedExercise,
 } from '@/db/queries/progress';
-import { getGlobalStats, type GlobalStats } from '@/db/queries/stats';
+import { getGlobalStats, GLOBAL_WEEKS, type GlobalStats } from '@/db/queries/stats';
 import { useDbQuery } from '@/db/use-db-version';
 import { LibraryList } from '@/features/library/library-list';
 import { ConsistencyChart } from '@/features/progress/consistency-chart';
@@ -57,13 +57,26 @@ export default function ProgressScreen() {
   const params = useLocalSearchParams<{ exerciseId?: string }>();
   const date = useToday();
   const stats = useDbQuery(() => getGlobalStats(date), `global-stats:${date}`);
+  // Week tapped in the weekly chart, shared with muscles and grips; this week by default.
+  const [selectedWeek, setSelectedWeek] = useState(GLOBAL_WEEKS - 1);
+  const week = stats.weeks[selectedWeek];
+  const weekLabel = selectedWeek === stats.weeks.length - 1 || !week ? 'This week' : formatShortDate(week.key);
 
   return (
     <Screen scroll title="Progress" style={styles.content}>
-      <Training stats={stats} />
+      <Training stats={stats} selectedWeek={selectedWeek} onSelectWeek={setSelectedWeek} />
       <MaxHangs date={date} />
       <ExerciseHistory requestedId={params.exerciseId ?? null} />
-      {stats.hasData ? <DistributionSections data={stats} planned={false} /> : null}
+      {stats.hasData ? (
+        <DistributionSections
+          data={stats}
+          planned={false}
+          weeks={stats.weeks}
+          selectedWeek={selectedWeek}
+          weekLabel={weekLabel}
+          elapsedWeeks={stats.elapsedWeeks}
+        />
+      ) : null}
       <Consistency date={date} />
     </Screen>
   );
@@ -79,7 +92,15 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 /** Load ratio, the last 8 weeks and volume per family (docs/screens.md S12, "Training"). */
-function Training({ stats }: { stats: GlobalStats }) {
+function Training({
+  stats,
+  selectedWeek,
+  onSelectWeek,
+}: {
+  stats: GlobalStats;
+  selectedWeek: number;
+  onSelectWeek: (index: number) => void;
+}) {
   if (!stats.hasData) return null;
   return (
     <>
@@ -88,7 +109,13 @@ function Training({ stats }: { stats: GlobalStats }) {
       </Section>
       <Section title="Last 8 weeks">
         <Card>
-          <WeeklyChart weeks={stats.weeks} metrics={['sets', 'load', 'effort', 'fails']} calendar />
+          <WeeklyChart
+            weeks={stats.weeks}
+            metrics={['sets', 'load', 'effort', 'fails']}
+            calendar
+            selected={selectedWeek}
+            onSelect={onSelectWeek}
+          />
         </Card>
         <FamilyTiles data={stats} bodyweightKg={stats.bodyweightKg} gradeSystem={stats.gradeSystem} showSessions />
       </Section>
