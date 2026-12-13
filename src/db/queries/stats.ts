@@ -4,7 +4,7 @@
 import { and, asc, eq, gte, inArray, isNull, lte } from 'drizzle-orm';
 
 import { comboKey, formatCombo } from '@/features/progress/stats';
-import { sessionStatus, type SessionStatus } from '@/features/schedule/schedule';
+import { programWeekOf, sessionStatus, type SessionStatus } from '@/features/schedule/schedule';
 import {
   calendarWeeks,
   failures,
@@ -203,6 +203,8 @@ export type GlobalStats = Distribution & {
   bodyweightKg: number | null;
   gradeSystem: BoulderGradeSystem;
   hasData: boolean;
+  /** Weeks the totals cover, to give weekly averages: 8, or fewer for a recent start. */
+  elapsedWeeks: number;
 };
 
 export const GLOBAL_WEEKS = 8;
@@ -212,10 +214,13 @@ export function getGlobalStats(today: string): GlobalStats {
   const athlete = requireAthlete();
   const from = addDays(mondayOf(today), -(GLOBAL_WEEKS - 1) * 7);
   const workouts = loadWorkouts(athlete.id, { from, to: today });
+  const first = firstWorkoutDate(athlete.id);
+  const sinceFirst = first ? programWeekOf(mondayOf(first), today) : GLOBAL_WEEKS;
   return {
     ...distribution(workouts, athlete.bodyweightKg),
     weeks: calendarWeeks(workouts, today, GLOBAL_WEEKS),
-    ratio: loadRatio(workouts, today, firstWorkoutDate(athlete.id)),
+    ratio: loadRatio(workouts, today, first),
+    elapsedWeeks: Math.max(1, Math.min(GLOBAL_WEEKS, sinceFirst)),
     bodyweightKg: athlete.bodyweightKg,
     gradeSystem: athlete.boulderGradeSystem,
     hasData: workouts.some((item) => item.logs.some((log) => log.sets.length > 0)),
@@ -396,6 +401,8 @@ export type ProgramStats = Distribution & {
   enrollment: (ProgramEnrollment & { endDate: string }) | null;
   planVsDone: PlanVsDone | null;
   weeks: WeekStats[];
+  /** Weeks of the program behind (all of them for a plan), to give weekly averages. */
+  elapsedWeeks: number;
   references: ReferenceChange[];
   bodyweightKg: number | null;
   gradeSystem: BoulderGradeSystem;
@@ -417,7 +424,8 @@ export function getProgramStats(programId: string, enrollmentId: string | null, 
       ...distribution(planned.sessions, athlete.bodyweightKg),
       enrollment: null,
       planVsDone: null,
-      weeks: programWeeks([], planned.sessions, header.totalWeeks, true),
+      weeks: programWeeks([], planned.sessions, header.totalWeeks, 'planned'),
+      elapsedWeeks: header.totalWeeks,
       references: [],
       bodyweightKg: athlete.bodyweightKg,
       gradeSystem: athlete.boulderGradeSystem,
@@ -434,7 +442,8 @@ export function getProgramStats(programId: string, enrollmentId: string | null, 
     ...distribution(workouts, athlete.bodyweightKg),
     enrollment: { ...followed, endDate: lastDate },
     planVsDone: planVsDone(sessions, workouts, planned.bySession, today),
-    weeks: programWeeks(workouts, planned.sessions, header.totalWeeks, true),
+    weeks: programWeeks(workouts, planned.sessions, header.totalWeeks, 'done'),
+    elapsedWeeks: Math.max(1, Math.min(header.totalWeeks, programWeekOf(followed.startDate, endDate))),
     // Up to two weeks after the end, for a retest just after the program.
     references: referenceChanges(referencePoints(athlete.id), followed.startDate, addDays(endDate, 14)),
     bodyweightKg: athlete.bodyweightKg,

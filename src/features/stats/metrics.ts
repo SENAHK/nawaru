@@ -406,10 +406,22 @@ export type WeekStats = {
   rpe: number | null;
   failRate: number | null;
   sessions: number;
+  /** Effective sets per muscle in the week (done, or planned for a plan). */
+  muscles: (Share & { region: BodyRegion })[];
+  /** Seconds hung per grip and per finger count in the week. */
+  grips: { grips: Share[]; fingers: Share[] };
 };
 
-function weekStats(key: string, label: string, workouts: StatWorkout[], plannedSets: number | null): WeekStats {
+function weekStats(
+  key: string,
+  label: string,
+  workouts: StatWorkout[],
+  plannedSets: number | null,
+  /** Workouts the muscles and grips of the week come from: the done ones, or the plan. */
+  distributionFrom?: StatWorkout[],
+): WeekStats {
   const done = workouts.filter((workout) => workout.logs.some((log) => log.sets.length > 0));
+  const source = distributionFrom ?? done;
   const rpes = done.flatMap((workout) => {
     const rpe = workoutRpe(workout);
     return rpe == null ? [] : [rpe];
@@ -423,7 +435,15 @@ function weekStats(key: string, label: string, workouts: StatWorkout[], plannedS
     rpe: mean(rpes),
     failRate: failures(done).rate,
     sessions: done.length,
+    muscles: muscleVolume(source),
+    grips: gripVolume(source),
   };
+}
+
+/** Values of shares divided by a number of weeks: the weekly average of a total. */
+export function perWeek<T extends Share>(shares: T[], weeks: number): T[] {
+  const divisor = Math.max(1, weeks);
+  return shares.map((share) => ({ ...share, value: Math.round((share.value / divisor) * 10) / 10 }));
 }
 
 /** The last `count` calendar weeks (Monday to Sunday), oldest first. */
@@ -437,24 +457,28 @@ export function calendarWeeks(workouts: StatWorkout[], today: string, count = 8)
   });
 }
 
-/** Weeks 1 to `totalWeeks` of a program, with the sets prescribed for each. */
+/**
+ * Weeks 1 to `totalWeeks` of a program, with the sets prescribed for each.
+ * `distribution` says where the muscles and grips of each week come from.
+ */
 export function programWeeks(
   workouts: StatWorkout[],
   planned: StatWorkout[],
   totalWeeks: number,
-  withPlan: boolean,
+  distribution: 'done' | 'planned',
 ): WeekStats[] {
   return Array.from({ length: totalWeeks }, (_, index) => {
     const week = index + 1;
-    const plannedSets = planned
-      .filter((session) => session.week === week)
+    const plannedInWeek = planned.filter((session) => session.week === week);
+    const plannedSets = plannedInWeek
       .flatMap((session) => session.logs)
       .reduce((sum, log) => sum + effectiveSets(log), 0);
     return weekStats(
       `w${week}`,
       `W${week}`,
       workouts.filter((workout) => workout.week === week),
-      withPlan ? Math.round(plannedSets * 10) / 10 : null,
+      Math.round(plannedSets * 10) / 10,
+      distribution === 'planned' ? plannedInWeek : undefined,
     );
   });
 }

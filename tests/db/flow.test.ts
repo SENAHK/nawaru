@@ -417,6 +417,8 @@ describe('training stats', () => {
     const stats = getGlobalStats(today());
     assert.equal(stats.hasData, true);
     assert.equal(stats.weeks.length, 8);
+    // Everything was logged this week: the average covers one week.
+    assert.equal(stats.elapsedWeeks, 1);
     assert.ok(stats.totals.sessions.load > 0);
     assert.ok(stats.totals.fingers.hangSeconds > 0);
     assert.ok(stats.muscles.some((item) => item.label === 'Forearm flexors'));
@@ -440,12 +442,19 @@ describe('training stats', () => {
     assert.ok(followed.planVsDone!.volume.done > 0);
     assert.ok(followed.weeks[0].plannedSets! > 0);
     assert.ok(followed.weeks.some((week) => week.sessions > 0));
+    // Muscles of the weeks done add up to the total of the following.
+    const weekSets = followed.weeks.flatMap((week) => week.muscles).reduce((sum, item) => sum + item.value, 0);
+    const totalSets = followed.muscles.reduce((sum, item) => sum + item.value, 0);
+    assert.ok(Math.abs(weekSets - totalSets) < 0.5);
+    assert.ok(followed.elapsedWeeks >= 1 && followed.elapsedWeeks <= 4);
 
     const plan = getProgramStats(programId, null, today())!;
     assert.equal(plan.planVsDone, null);
     assert.equal(plan.enrollment, null);
     assert.ok(plan.weeks.every((week) => week.plannedSets != null));
     assert.ok(plan.muscles.length > 0);
+    assert.equal(plan.elapsedWeeks, 4);
+    assert.ok(plan.weeks[0].muscles.length > 0);
     assert.equal(plan.weeks.reduce((sum, week) => sum + week.sessions, 0), 0);
   });
 });
