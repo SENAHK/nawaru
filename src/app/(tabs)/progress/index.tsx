@@ -24,10 +24,17 @@ import {
   getHangSeries,
   getLastLoggedExercise,
 } from '@/db/queries/progress';
+import { getGlobalStats, type GlobalStats } from '@/db/queries/stats';
 import { useDbQuery } from '@/db/use-db-version';
 import { LibraryList } from '@/features/library/library-list';
 import { ConsistencyChart } from '@/features/progress/consistency-chart';
 import { LineChart } from '@/features/progress/line-chart';
+import {
+  DistributionSections,
+  FamilyTiles,
+  LoadRatioCard,
+} from '@/features/stats/stat-blocks';
+import { WeeklyChart } from '@/features/stats/weekly-chart';
 import {
   formatCombo,
   percentOfBodyweight,
@@ -44,15 +51,19 @@ const TREND_HEIGHT = 44;
 // Entries beyond this one appear together.
 const MAX_STAGGER = 6;
 
-// S12 Progress (docs/screens.md): max hangs, exercise history, consistency.
+// S12 Progress (docs/screens.md): training load, weeks, max hangs, exercise
+// history, muscles, grips, failures, consistency.
 export default function ProgressScreen() {
   const params = useLocalSearchParams<{ exerciseId?: string }>();
   const date = useToday();
+  const stats = useDbQuery(() => getGlobalStats(date), `global-stats:${date}`);
 
   return (
     <Screen scroll title="Progress" style={styles.content}>
+      <Training stats={stats} />
       <MaxHangs date={date} />
       <ExerciseHistory requestedId={params.exerciseId ?? null} />
+      {stats.hasData ? <DistributionSections data={stats} planned={false} /> : null}
       <Consistency date={date} />
     </Screen>
   );
@@ -64,6 +75,24 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       <SectionTitle>{title}</SectionTitle>
       {children}
     </View>
+  );
+}
+
+/** Load ratio, the last 8 weeks and volume per family (docs/screens.md S12, "Training"). */
+function Training({ stats }: { stats: GlobalStats }) {
+  if (!stats.hasData) return null;
+  return (
+    <>
+      <Section title="Training load">
+        <LoadRatioCard ratio={stats.ratio} assumedSessions={stats.totals.sessions.assumedRpe} />
+      </Section>
+      <Section title="Last 8 weeks">
+        <Card>
+          <WeeklyChart weeks={stats.weeks} metrics={['sets', 'load', 'effort', 'fails']} calendar />
+        </Card>
+        <FamilyTiles data={stats} bodyweightKg={stats.bodyweightKg} gradeSystem={stats.gradeSystem} showSessions />
+      </Section>
+    </>
   );
 }
 

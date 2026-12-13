@@ -237,7 +237,12 @@ La seule stat impérative en V1 est la progression des max hangs. Les autres son
 | Progression max hangs | Charge absolue dans le temps, et en % du poids de corps si celui-ci est renseigné (saisi une fois dans le profil, facultatif), par combinaison prise × bord × durée | V1, impératif |
 | Historique par exercice | Toutes les réalisations d'un exercice, record personnel | V1 (écran Progress) |
 | Assiduité | Séances faites / prévues, par semaine | V1 (écran Progress) |
-| Volume hebdo | Par catégorie (doigts, renfo, grimpe), en séances ou en temps | Plus tard |
+| Volume hebdo | Sets effectifs par catégorie et par semaine, prévu contre fait | V1 (Progress, stats d'un programme) |
+| Charge d'entraînement | Charge de séance (durée × effort déduit des logs, RIR compris) et ratio charge aiguë / chronique | V1 (Progress) |
+| Répartition | Volume par muscle, temps sous tension par prise et par nombre de doigts | V1 (Progress, stats d'un programme) |
+| Intensité | Charge moyenne des suspensions (kg, % BW), tonnage et RPE en force, cotations des blocs | V1 (Progress, stats d'un programme) |
+| Échecs | Part des sets échoués, par exercice | V1 (Progress, stats d'un programme) |
+| Bilan d'un programme | Séances, volume et charges visées : prévu contre fait ; tests avant / après | V1 (stats d'un programme) |
 | Évolution de l'effort | Effort moyen ressenti sur un exercice à charge égale | Plus tard |
 
 ## 7. Coachs (V2)

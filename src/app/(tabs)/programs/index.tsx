@@ -1,4 +1,5 @@
-import { Archive, ChevronDown, ChevronRight, Ellipsis, Layers } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { Archive, ChartColumn, ChevronDown, ChevronRight, Ellipsis, Layers } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActionSheetIOS, Alert, Pressable, StyleSheet, View } from 'react-native';
 
@@ -32,6 +33,12 @@ type ShiftTarget = { enrollmentId: string; resume: boolean };
 
 // S7 Programs (docs/screens.md). Creating and editing programs come with the
 // program editor.
+
+const openStats = (programId: string, enrollmentId?: string) =>
+  router.push({
+    pathname: '/program/[programId]/stats',
+    params: enrollmentId ? { programId, enrollmentId } : { programId },
+  });
 export default function ProgramsScreen() {
   const { colors, categories } = useTheme();
   const data = useDbQuery(getProgramsOverview, 'programs');
@@ -85,7 +92,11 @@ export default function ProgramsScreen() {
           <Section title="Active">
             {data.active.map((row, index) => (
               <Enter key={row.enrollmentId} index={index}>
-                <ActiveCard row={row} onMenu={() => openMenu(row)} />
+                <ActiveCard
+                  row={row}
+                  onMenu={() => openMenu(row)}
+                  onStats={() => openStats(row.programId, row.enrollmentId)}
+                />
               </Enter>
             ))}
           </Section>
@@ -102,6 +113,7 @@ export default function ProgramsScreen() {
                     {row.totalWeeks} weeks · by you
                   </AppText>
                 </View>
+                <StatsButton name={row.name} onPress={() => openStats(row.programId)} />
                 <Button title="Enroll" variant="secondary" onPress={() => setEnrollTarget(row)} />
               </Card>
             ))}
@@ -135,6 +147,7 @@ export default function ProgramsScreen() {
                         {row.totalWeeks} weeks · by {row.author}
                       </AppText>
                     </View>
+                    <StatsButton name={row.name} onPress={() => openStats(row.programId, row.enrollmentId)} />
                     <Button title="Enroll again" variant="secondary" onPress={() => setEnrollTarget(row)} />
                   </Card>
                 ))}
@@ -158,7 +171,11 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function ActiveCard({ row, onMenu }: { row: EnrollmentRow; onMenu: () => void }) {
+function StatsButton({ name, onPress }: { name: string; onPress: () => void }) {
+  return <IconButton icon={ChartColumn} label={`${name} stats`} variant="plain" onPress={onPress} />;
+}
+
+function ActiveCard({ row, onMenu, onStats }: { row: EnrollmentRow; onMenu: () => void; onStats: () => void }) {
   const { colors, gradients, programTone } = useTheme();
   const notStarted = row.currentWeek <= 1 && row.startDate > today();
   const week = Math.min(row.currentWeek, row.totalWeeks);
@@ -191,6 +208,7 @@ function ActiveCard({ row, onMenu }: { row: EnrollmentRow; onMenu: () => void })
             <View style={[styles.fill, { width: `${Math.round(progress * 100)}%`, backgroundColor: tone.main }]} />
           </View>
         </View>
+        <IconButton icon={ChartColumn} label={`${row.name} stats`} glass={false} onPress={onStats} />
         <IconButton icon={Ellipsis} label={`${row.name} actions`} glass={false} onPress={onMenu} />
       </View>
     </Banner>
