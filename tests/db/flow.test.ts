@@ -22,7 +22,6 @@ import {
   getTodayData,
   lastLoadKg,
   setPerformedOn,
-  setSessionRpe,
   startWorkout,
   startWorkoutOfLog,
 } from '../../src/db/queries/schedule';
@@ -414,13 +413,7 @@ describe('progress', () => {
 });
 
 describe('training stats', () => {
-  it('stores the session effort and turns it into session load', () => {
-    const [done] = getScheduledSessions({ from: addDays(monday, -7), to: addDays(monday, 90) }).filter(
-      (session) => session.status === 'done' && session.workoutId,
-    );
-    setSessionRpe(done.workoutId!, 8);
-    assert.equal(getScheduledSessions({ scheduledSessionId: done.scheduledSessionId! })[0].sessionRpe, 8);
-
+  it('sums session load from the logged efforts, and splits the volume', () => {
     const stats = getGlobalStats(today());
     assert.equal(stats.hasData, true);
     assert.equal(stats.weeks.length, 8);

@@ -70,7 +70,6 @@ export type StatWorkout = {
   date: string;
   startedAt: number | null;
   endedAt: number | null;
-  sessionRpe: number | null;
   /** Planned week of the program session it fulfils, null for a free session. */
   week: number | null;
   logs: StatLog[];
@@ -106,13 +105,22 @@ export function logRpe(log: StatLog): number | null {
   return mean(log.sets.flatMap((set) => (set.effortValue == null ? [] : [toRpe(scale, set.effortValue)])));
 }
 
-/** Effort of a session: the one given at the end, or else the mean effort of its exercises. */
+/**
+ * Effort of a session, deduced from what was logged: the effort of each
+ * exercise (RIR, RPE or feel, as RPE), weighted by its effective sets so a
+ * long block weighs more than a short one. Null when no effort was logged.
+ */
 export function workoutRpe(workout: StatWorkout): number | null {
-  if (workout.sessionRpe != null) return workout.sessionRpe;
-  return mean(workout.logs.flatMap((log) => {
+  let weighted = 0;
+  let weight = 0;
+  for (const log of workout.logs) {
     const rpe = logRpe(log);
-    return rpe == null ? [] : [rpe];
-  }));
+    const sets = effectiveSets(log);
+    if (rpe == null || sets === 0) continue;
+    weighted += rpe * sets;
+    weight += sets;
+  }
+  return weight === 0 ? null : weighted / weight;
 }
 
 /** Seconds of work and rest for the units of a log that were done (an estimate). */

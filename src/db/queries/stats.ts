@@ -155,7 +155,6 @@ function loadWorkouts(athleteId: string, filter: WorkoutFilter): StatWorkout[] {
     date: row.performedOn,
     startedAt: row.startedAt,
     endedAt: row.endedAt,
-    sessionRpe: row.sessionRpe,
     week: week ?? null,
     logs: logsByWorkout.get(row.id) ?? [],
   }));
@@ -308,7 +307,6 @@ function plannedLogs(programId: string) {
     date: '',
     startedAt: null,
     endedAt: null,
-    sessionRpe: null,
     week: weekOf.get(id) ?? null,
     logs,
   }));

@@ -135,8 +135,6 @@ En bas de liste : `Add exercise` (S6, ajoute un exercice libre à ce workout).
 
 **Bouton principal** : `Start session` (crée le workout, `started_at = now`), puis `Finish session` une fois commencé (`ended_at = now`, retour à l'écran précédent, toast `Session saved`).
 
-**Effort de séance** : dès que le workout existe, une carte `Session effort (RPE)` (pastilles 1 à 10 par demi-points) sous `Add exercise` enregistre `workout.session_rpe` ; un tap sur la pastille choisie l'efface. `Finish session` sans effort renseigné ouvre d'abord une feuille `How hard was this session?` avec les mêmes pastilles : un tap enregistre et termine la séance, `Done` (ou glisser vers le bas) termine sans effort. Cet effort sert à la charge de séance (§3.5).
-
 **Règles :**
 
 | Situation | Comportement |
@@ -449,7 +447,7 @@ Le code est dans `src/features/stats/metrics.ts` (pur) et `src/db/queries/stats.
 | Temps sous tension | `isometric` : somme des durées tenues (ou prescrites) ; `intervals` : reps × `on_s` |
 | Tonnage | Exercices de force à reps : reps × charge déplacée. Charge déplacée = poids de corps + charge si `load_on_bodyweight` (inconnue sans poids de corps), sinon la charge |
 | Effort en RPE | RPE tel quel ; RIR → 10 − RIR (borné 1 à 10) ; Feel 1 à 5 → 5, 6.5, 8, 9, 10. Effort d'un exercice : effort global, sinon moyenne des sets |
-| Effort de séance | `session_rpe`, sinon moyenne des efforts de ses exercices, sinon RPE 6 supposé (signalé dans `LoadRatioCard`) |
+| Effort de séance | Déduit des logs, rien à saisir en plus : effort de chaque exercice (RIR, RPE ou Feel, converti en RPE) pondéré par ses sets effectifs ; sans aucun effort logué, RPE 6 supposé (signalé dans `LoadRatioCard`) |
 | Durée de séance | `ended_at − started_at` si entre 5 min et 4 h ; sinon estimée depuis ce qui a été logué (travail + repos de chaque set fait, 1 min par bloc de circuit, durée du créneau) |
 | Charge de séance | Durée (min) × effort de séance (méthode de Foster) |
 | Ratio aigu / chronique | Charge des 7 derniers jours ÷ (charge des 28 derniers jours ÷ 4). Zones : < 0,8 `Low`, 0,8 à 1,3 `Optimal`, 1,3 à 1,5 `Caution`, > 1,5 `High risk`. Affiché à partir de 21 jours depuis le premier set logué |

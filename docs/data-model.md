@@ -214,7 +214,6 @@ Règles :
 | `scheduled_session_id` | fk nullable, unique | Null = séance libre. Valide la séance prévue **sans la déplacer** |
 | `performed_on` | date | Date réelle (peut différer de `scheduled_date`) |
 | `started_at`, `ended_at` | timestamp nullable | |
-| `session_rpe` | real nullable | Effort de toute la séance, RPE 1 à 10, demandé à `Finish session` ; sert à la charge de séance |
 | `notes` | text | |
 
 ### `exercise_log`
@@ -290,7 +289,7 @@ Une validation côté code (schéma Zod par `dosage_scheme`) garantit que les co
 | --- | --- |
 | Pré-remplissage du log | 1) prescription (kg ou % × référence) → 2) dernier `exercise_log` du même exercice avec même prise et mêmes doigts (une charge en pinch n'a rien à voir avec une charge en half crimp) ; le bord ne filtre que si la prescription en fixe un, sinon le bord choisi la dernière fois compte : meilleure charge de ses sets réussis (`lastLoadKg`, affichée `+5 kg · last`) → 3) vide. S6 reprend aussi le dosage du dernier log de l'exercice |
 | Statut d'une séance | `scheduled_session` + état du `workout` lié + pause de l'inscription (§6) |
-| Stats d'entraînement | Sets effectifs, temps sous tension, tonnage, charge de séance (durée × RPE), ratio aigu / chronique, répartition par muscle et par prise, prévu contre fait : voir `screens.md` §3.5 |
+| Stats d'entraînement | Sets effectifs, temps sous tension, tonnage, charge de séance (durée × effort déduit des logs), ratio aigu / chronique, répartition par muscle et par prise, prévu contre fait : voir `screens.md` §3.5 |
 | Stats max hangs | `set_log` des exercices `isometric` filtrés, groupés par prise × bord × durée ; % du poids de corps si `bodyweight_kg` est renseigné |
 | Timer | Liste d'étapes générée depuis la prescription (préparation, ON, OFF, repos, changement de côté). L'état actif est persisté dans la table locale `active_timer` (une ligne, non synchronisée) pour que l'affichage se recale au retour au premier plan. Détail dans `timer.md` |
 

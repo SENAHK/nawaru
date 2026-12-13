@@ -20,6 +20,7 @@ import {
   toRpe,
   workoutLoad,
   workoutMinutes,
+  workoutRpe,
   type StatLog,
   type StatSet,
   type StatWorkout,
@@ -78,7 +79,6 @@ const workout = (values: Partial<StatWorkout> = {}): StatWorkout => ({
   date: '2026-11-16',
   startedAt: null,
   endedAt: null,
-  sessionRpe: null,
   week: 1,
   logs: [],
   ...values,
@@ -127,12 +127,15 @@ describe('training stats', () => {
     assert.equal(estimate.minutes, (3 * (10 + 180)) / 60);
   });
 
-  it('computes session load from the session effort, or the mean exercise effort', () => {
+  it('deduces the session effort from the exercises, weighted by their sets', () => {
     const start = Date.UTC(2026, 10, 16, 18);
     const clocked = { startedAt: start, endedAt: start + 50 * 60000 };
-    assert.equal(workoutLoad(workout({ ...clocked, sessionRpe: 7, logs: [pullUps] })).load, 350);
     // Pull-ups at 2 RIR: RPE 8.
     assert.deepEqual(workoutLoad(workout({ ...clocked, logs: [pullUps] })), { load: 400, rpe: 8, assumedRpe: false });
+    // 3 hang sets at RPE 9 and 2 pull-up sets at RPE 8: (27 + 16) / 5.
+    const both = workout({ ...clocked, logs: [{ ...hangs, effortValue: 9 }, pullUps] });
+    assert.equal(workoutRpe(both), 8.6);
+    assert.equal(workoutLoad(both).load, 430);
     assert.deepEqual(workoutLoad(workout({ ...clocked, logs: [hangs] })), { load: 300, rpe: null, assumedRpe: true });
   });
 
@@ -191,7 +194,7 @@ describe('training stats', () => {
   it('gives the acute : chronic ratio once there is enough history', () => {
     const start = Date.UTC(2026, 10, 1, 18);
     const session = (date: string, minutes: number) =>
-      workout({ id: date, date, startedAt: start, endedAt: start + minutes * 60000, sessionRpe: 5, logs: [hangs] });
+      workout({ id: date, date, startedAt: start, endedAt: start + minutes * 60000, logs: [{ ...hangs, effortScale: 'rir', effortValue: 5 }] });
     const workouts = [
       session('2026-11-20', 60),
       session('2026-11-27', 60),
