@@ -1,7 +1,8 @@
 // Coach Simone's second 6-week block, from Monday 2026-11-30 to Sunday
 // 2027-01-10. Built from the first block (./program.ts) with these changes:
 //   Day 1: static front lunge 3 × 4 RIR 1 instead of deep side lunges
-//   Day 2 and Day 4: finger lifts in half crimp instead of pinch
+//   Day 2 and Day 4: finger lifts in half crimp instead of pinch, on a 20 mm
+//   edge like the 3-finger drag (edge set on 2026-12-14)
 //   Day 3: incline dumbbell curl 3 × 8 instead of kettlebell hammer curl;
 //          barbell overhead press 3 × 6 RIR 1, 3 min rest, after the Copenhagen adduction
 //   Day 4: dumbbell lateral raise 3 × 12 after the wrist extensions
@@ -80,6 +81,7 @@ const firstTransfer = firstSessions[0].prescriptions.find((rx) => rx.exercise ==
 const halfCrimp = (rx: CoachPrescription): CoachPrescription => ({
   ...rx,
   gripType: 'half_crimp',
+  edgeMm: 20,
   notes: (rx.notes ?? '').replace(/^Pinch grip\./, 'Half crimp.'),
 });
 
