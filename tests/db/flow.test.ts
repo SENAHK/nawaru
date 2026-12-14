@@ -41,6 +41,7 @@ import {
   getHangOverview,
   getHangSeries,
   getLastLoggedExercise,
+  getLoggedExercises,
 } from '../../src/db/queries/progress';
 import { getGlobalStats, getProgramStats, getProgramStatsHeader, getPyramid } from '../../src/db/queries/stats';
 import { BackupError, exportBackup, importBackup, validateBackup } from '../../src/db/backup';
@@ -403,6 +404,16 @@ describe('progress', () => {
     const history = getExerciseHistory(hangTest.id);
     assert.equal(history.length, 1);
     assert.deepEqual([history[0].sets, history[0].fails, history[0].bestKg, history[0].pr], [3, 1, 24, true]);
+  });
+
+  it('lists the logged exercises, most recent first, with their best load', () => {
+    const exercises = getLoggedExercises();
+    assert.ok(exercises.length > 0);
+    assert.equal(exercises[0].id, getLastLoggedExercise()?.id);
+    assert.ok(exercises.every((item, index) => index === 0 || item.lastDate <= exercises[index - 1].lastDate));
+    const [hangTest] = db.select().from(schema.exercise).where(eq(schema.exercise.slug, 'max-hang-test')).all();
+    const hang = exercises.find((item) => item.id === hangTest.id);
+    assert.deepEqual([hang?.logs, hang?.bestKg, hang?.trend], [1, 24, [24]]);
   });
 
   it('feeds the consistency bars from the scheduled sessions', () => {

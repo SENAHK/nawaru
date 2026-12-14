@@ -211,7 +211,7 @@ export default function ExerciseDetailScreen() {
           <Button
             title="See all"
             variant="ghost"
-            onPress={() => router.navigate({ pathname: '/progress', params: { exerciseId: exercise.id } })}
+            onPress={() => router.navigate({ pathname: '/progress/exercises/[exerciseId]', params: { exerciseId: exercise.id } })}
           />
         ) : null}
       </Section>

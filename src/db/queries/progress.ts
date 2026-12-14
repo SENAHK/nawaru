@@ -9,6 +9,7 @@ import {
   type HangCombo,
   type Point,
 } from '@/features/progress/stats';
+import type { Category } from '@/db/enums';
 import type { TimerDosage } from '@/features/timer/types';
 import { addDays, mondayOf } from '@/lib/dates';
 import { dosageSummary } from '@/lib/dosage-summary';
@@ -207,4 +208,70 @@ export function getConsistencySessions(today: string) {
     scheduledDate: session.scheduledDate,
     status: session.status,
   }));
+}
+
+export type LoggedExercise = {
+  id: string;
+  name: string;
+  category: Category;
+  lastDate: string;
+  logs: number;
+  /** Heaviest successful load ever, null for unloaded exercises. */
+  bestKg: number | null;
+  loadOnBodyweight: boolean;
+  /** Best load of each of the last logs, oldest first. */
+  trend: (number | null)[];
+};
+
+const TREND_LOGS = 12;
+
+/** Every exercise logged with at least one set, most recently logged first. */
+export function getLoggedExercises(): LoggedExercise[] {
+  const athlete = requireAthlete();
+  const rows = db
+    .select({
+      exerciseId: exercise.id,
+      name: exercise.name,
+      category: exercise.category,
+      loadOnBodyweight: exercise.loadOnBodyweight,
+      date: workout.performedOn,
+      sets: sql<number>`count(${setLog.id})`,
+      bestKg: sql<number | null>`max(case when ${setLog.result} = 'success' then ${setLog.loadKg} end)`,
+    })
+    .from(exerciseLog)
+    .innerJoin(exercise, eq(exercise.id, exerciseLog.exerciseId))
+    .innerJoin(workout, eq(workout.id, exerciseLog.workoutId))
+    .leftJoin(setLog, and(eq(setLog.exerciseLogId, exerciseLog.id), isNull(setLog.deletedAt)))
+    .where(and(eq(workout.athleteId, athlete.id), isNull(workout.deletedAt), isNull(exerciseLog.deletedAt)))
+    .groupBy(exerciseLog.id)
+    // Same order as getLastLoggedExercise: by day, then by the last set saved.
+    .orderBy(asc(workout.performedOn), sql`max(${setLog.createdAt})`)
+    .all()
+    .filter((row) => row.sets > 0);
+
+  const byExercise = new Map<string, LoggedExercise>();
+  // Rows come oldest first: the position of an exercise's last row orders the list.
+  const lastRow = new Map<string, number>();
+  for (const [index, row] of rows.entries()) {
+    lastRow.set(row.exerciseId, index);
+    const current = byExercise.get(row.exerciseId);
+    const item = current ?? {
+      id: row.exerciseId,
+      name: row.name,
+      category: row.category,
+      lastDate: row.date,
+      logs: 0,
+      bestKg: null,
+      loadOnBodyweight: row.loadOnBodyweight,
+      trend: [],
+    };
+    item.lastDate = row.date;
+    item.logs += 1;
+    if (row.bestKg != null) item.bestKg = item.bestKg == null ? row.bestKg : Math.max(item.bestKg, row.bestKg);
+    item.trend.push(row.bestKg);
+    if (!current) byExercise.set(row.exerciseId, item);
+  }
+  return [...byExercise.values()]
+    .map((item) => ({ ...item, trend: item.trend.slice(-TREND_LOGS) }))
+    .sort((a, b) => (lastRow.get(b.id) ?? 0) - (lastRow.get(a.id) ?? 0));
 }
