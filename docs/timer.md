@@ -255,7 +255,9 @@ Tant qu'un timer est `running` ou `paused`, une Live Activity l'affiche sur l'é
 | Dynamic Island minimale (une autre app partage l'île, par exemple la musique) | Le décompte seul |
 | Dynamic Island étendue | Main et phase, contexte, décompte, barre, `Up next` |
 
-Le décompte et la barre sont des vues natives (`Text` et `ProgressView` avec `timerInterval`) : ils avancent seuls, comme un minuteur système, à partir des instants de début et de fin de l'étape. En pause, `pauseTime` fige le texte et la barre affiche l'avancement au moment de la pause. Une étape manuelle (sans durée) compte vers le haut.
+Le décompte et la barre sont des vues natives (`Text` et `ProgressView` avec `timerInterval`) : ils avancent seuls, comme un minuteur système, à partir des instants de début et de fin de l'étape. Le libellé de la barre est masqué (`labelsHidden`), sinon iOS ajoute un petit temps écoulé dessous. En pause, le décompte est un texte fixe calculé au moment de la pause (une Live Activity ignore le `pauseTime` d'un `Text` minuté et continue de compter) et la barre affiche l'avancement à cet instant. Une étape manuelle (sans durée) compte vers le haut.
+
+Le décompte d'une étape s'arrête à `0:00` : seule une mise à jour de l'app fait passer l'activité à l'étape suivante. Sur iPhone, écran verrouillé, iOS laisse passer les premières mises à jour envoyées en arrière-plan puis ignore la suivante sans erreur : sur un Finger lifts, préparation, main gauche, repos entre les côtés et main droite s'affichaient, puis l'activité restait sur la main droite à `0:00` pendant tout le repos (l'app tournait : le bip de fin de la main droite jouait). D'où les deux règles ci-dessous : pas de mise à jour inutile, et des renvois après chaque changement. Une `staleDate` à la fin de l'étape ne sert pas de relais : testé sur simulateur iOS 26, le système ne redessine pas l'activité quand elle passe en `stale`.
 
 Cycle de vie (`syncTimerActivity`, appelé à chaque transition du store) :
 
@@ -264,7 +266,9 @@ Cycle de vie (`syncTimerActivity`, appelé à chaque transition du store) :
 | Démarrage du timer | `start(props, 'nawaru://log/<exerciseLogId>')` : un tap rouvre l'écran du log |
 | Chaque transition (étape, pause, reprise, `+30s`, sets ajoutés) | `update(props)` |
 | `done`, `stopped`, log enregistré ou fermé | `end('immediate')` |
-| Passage en arrière-plan ou retour dans l'app | `update(props)` à nouveau, au cas où une mise à jour aurait été retenue |
+| Transition qui ne change pas ce qu'affiche l'activité | Rien : chaque mise à jour envoyée en arrière-plan compte |
+| App en arrière-plan, après chaque changement | La dernière mise à jour est renvoyée 4 s, 12 s, 30 s et 60 s après le changement, au cas où iOS l'aurait ignorée |
+| Retour dans l'app | `update(props)` à nouveau, même sans changement |
 | Mise à jour refusée (activité fermée par l'athlète ou par le système) | Une nouvelle activité démarre |
 | Premier appel après un lancement de l'app | Les activités laissées par le processus précédent sont fermées, une nouvelle démarre |
 

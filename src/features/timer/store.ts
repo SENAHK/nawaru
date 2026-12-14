@@ -21,7 +21,7 @@ import { startWorkoutOfLog } from '@/db/queries/schedule';
 import { keepAwakeWithSilence, loadSounds, playCue, stopSilence, unloadSounds } from './audio';
 import { buildSteps, climbRestS, setCount, withSetCount } from './build-steps';
 import { computeCues } from './cues';
-import { endTimerActivity, syncTimerActivity } from './live-activity';
+import { endTimerActivity, resendTimerActivity, syncTimerActivity } from './live-activity';
 import * as machine from './machine';
 import { back, completeManual, pause, resume, skip, stop } from './machine';
 import {
@@ -61,10 +61,10 @@ function subscribe(listener: () => void) {
   };
 }
 
-// Leaving or coming back to the app: bring the Live Activity up to date, in
-// case iOS held back an update while the app was in the background.
+// Back in the app: send the Live Activity again, in case iOS dropped an
+// update while the app was in the background.
 AppState.addEventListener('change', (state) => {
-  if (state !== 'inactive') syncTimerActivity(session);
+  if (state === 'active') syncTimerActivity(session, true);
 });
 
 export function useSession(): Session | null {
@@ -158,6 +158,7 @@ function onTick() {
   const next = machine.tick(timer, now);
   commitTimer(next, { prevNow: lastTickAt, now });
   lastTickAt = now;
+  if (AppState.currentState !== 'active') resendTimerActivity(now);
 }
 
 /** Applies a new timer state: sounds, haptics, log rows, persistence. */
