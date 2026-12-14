@@ -5,6 +5,8 @@ import { and, asc, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import {
   bestPerDay,
   comboKey,
+  formatGripSetup,
+  gripSetupKey,
   personalRecordId,
   type HangCombo,
   type Point,
@@ -123,10 +125,15 @@ export type HistoryEntry = {
   fails: number;
   bestKg: number | null;
   loadOnBodyweight: boolean;
+  /** Grip × finger count × edge: logs on different grips are not compared. */
+  gripKey: string;
+  /** "4F HC · 20 mm", null without a grip. */
+  gripLabel: string | null;
+  /** Heaviest load ever on this grip. */
   pr: boolean;
 };
 
-/** Every log of an exercise, newest first, with the record flagged. */
+/** Every log of an exercise, newest first, with the record of each grip flagged. */
 export function getExerciseHistory(exerciseId: string): HistoryEntry[] {
   const athlete = requireAthlete();
   const rows = db
@@ -167,11 +174,17 @@ export function getExerciseHistory(exerciseId: string): HistoryEntry[] {
       fails: row.fails,
       bestKg: row.bestKg,
       loadOnBodyweight: row.loadOnBodyweight,
+      gripKey: gripSetupKey(row.log),
+      gripLabel: formatGripSetup(row.log),
       pr: false,
     };
   });
-  const record = personalRecordId(entries);
-  return entries.map((entry) => ({ ...entry, pr: entry.id === record }));
+  const records = new Set(
+    [...new Set(entries.map((entry) => entry.gripKey))].map((key) =>
+      personalRecordId(entries.filter((entry) => entry.gripKey === key)),
+    ),
+  );
+  return entries.map((entry) => ({ ...entry, pr: records.has(entry.id) }));
 }
 
 /** The exercise logged most recently, to show a history by default. */
@@ -219,7 +232,11 @@ export type LoggedExercise = {
   /** Heaviest successful load ever, null for unloaded exercises. */
   bestKg: number | null;
   loadOnBodyweight: boolean;
-  /** Best load of each of the last logs, oldest first. */
+  /** Grip of the last log ("4F HC · 20 mm"), which the best load and the trend are about. */
+  gripLabel: string | null;
+  /** Distinct grips logged. */
+  grips: number;
+  /** Best load of each of the last logs on that grip, oldest first. */
   trend: (number | null)[];
 };
 
@@ -234,6 +251,9 @@ export function getLoggedExercises(): LoggedExercise[] {
       name: exercise.name,
       category: exercise.category,
       loadOnBodyweight: exercise.loadOnBodyweight,
+      gripType: exerciseLog.gripType,
+      fingerCount: exerciseLog.fingerCount,
+      edgeMm: exerciseLog.edgeMm,
       date: workout.performedOn,
       sets: sql<number>`count(${setLog.id})`,
       bestKg: sql<number | null>`max(case when ${setLog.result} = 'success' then ${setLog.loadKg} end)`,
@@ -249,29 +269,34 @@ export function getLoggedExercises(): LoggedExercise[] {
     .all()
     .filter((row) => row.sets > 0);
 
-  const byExercise = new Map<string, LoggedExercise>();
-  // Rows come oldest first: the position of an exercise's last row orders the list.
-  const lastRow = new Map<string, number>();
+  // Rows come oldest first: an exercise's last row gives its date, its grip and its place in the list.
+  const byExercise = new Map<string, { rows: typeof rows; last: number }>();
   for (const [index, row] of rows.entries()) {
-    lastRow.set(row.exerciseId, index);
-    const current = byExercise.get(row.exerciseId);
-    const item = current ?? {
-      id: row.exerciseId,
-      name: row.name,
-      category: row.category,
-      lastDate: row.date,
-      logs: 0,
-      bestKg: null,
-      loadOnBodyweight: row.loadOnBodyweight,
-      trend: [],
-    };
-    item.lastDate = row.date;
-    item.logs += 1;
-    if (row.bestKg != null) item.bestKg = item.bestKg == null ? row.bestKg : Math.max(item.bestKg, row.bestKg);
-    item.trend.push(row.bestKg);
-    if (!current) byExercise.set(row.exerciseId, item);
+    const group = byExercise.get(row.exerciseId);
+    if (group) {
+      group.rows.push(row);
+      group.last = index;
+    } else byExercise.set(row.exerciseId, { rows: [row], last: index });
   }
+
   return [...byExercise.values()]
-    .map((item) => ({ ...item, trend: item.trend.slice(-TREND_LOGS) }))
-    .sort((a, b) => (lastRow.get(b.id) ?? 0) - (lastRow.get(a.id) ?? 0));
+    .sort((a, b) => b.last - a.last)
+    .map(({ rows: logs }) => {
+      const last = logs[logs.length - 1];
+      const key = gripSetupKey(last);
+      const sameGrip = logs.filter((row) => gripSetupKey(row) === key);
+      const loads = sameGrip.map((row) => row.bestKg).filter((kg): kg is number => kg != null);
+      return {
+        id: last.exerciseId,
+        name: last.name,
+        category: last.category,
+        lastDate: last.date,
+        logs: logs.length,
+        bestKg: loads.length > 0 ? Math.max(...loads) : null,
+        loadOnBodyweight: last.loadOnBodyweight,
+        gripLabel: formatGripSetup(last),
+        grips: new Set(logs.map(gripSetupKey)).size,
+        trend: sameGrip.map((row) => row.bestKg).slice(-TREND_LOGS),
+      };
+    });
 }

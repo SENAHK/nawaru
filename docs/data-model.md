@@ -287,7 +287,7 @@ Une validation côté code (schéma Zod par `dosage_scheme`) garantit que les co
 
 | Besoin | Calcul |
 | --- | --- |
-| Pré-remplissage du log | 1) prescription (kg ou % × référence) → 2) dernier `exercise_log` du même exercice avec même prise et mêmes doigts (une charge en pinch n'a rien à voir avec une charge en half crimp) ; le bord ne filtre que si la prescription en fixe un, sinon le bord choisi la dernière fois compte : meilleure charge de ses sets réussis (`lastLoadKg`, affichée `+5 kg · last`) → 3) vide. S6 reprend aussi le dosage du dernier log de l'exercice |
+| Pré-remplissage du log | 1) prescription (kg ou % × référence) → 2) dernier `exercise_log` du même exercice avec même prise et mêmes doigts (une charge en pinch n'a rien à voir avec une charge en half crimp) ; le bord ne filtre que si la prescription en fixe un, sinon le bord choisi la dernière fois compte : meilleure charge de ses sets réussis (`lastLoadKg`, affichée `+5 kg · last`) → 3) vide. S6 reprend aussi le dosage du dernier log de l'exercice. Bord (`edge_mm`) : celui de la prescription, sinon le dernier bord logué sur cet exercice avec même prise et mêmes doigts, sinon le dernier bord logué sur cet exercice (`lastEdgeMm`) |
 | Statut d'une séance | `scheduled_session` + état du `workout` lié + pause de l'inscription (§6) |
 | Stats d'entraînement | Sets effectifs, temps sous tension, tonnage, charge de séance (durée × effort déduit des logs), ratio aigu / chronique, répartition par muscle et par prise, prévu contre fait : voir `screens.md` §3.5 |
 | Stats max hangs | `set_log` des exercices `isometric` filtrés, groupés par prise × bord × durée ; % du poids de corps si `bodyweight_kg` est renseigné |

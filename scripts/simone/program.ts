@@ -2,6 +2,7 @@
 // 2026-11-29. The same four sessions every week, with the same loads.
 // Loads in kg: `absolute` for dumbbells/barbell, `added` on top of bodyweight,
 // `none` for bodyweight. Effort is RIR unless stated otherwise.
+// Finger lifts in 3-finger drag on a 20 mm edge (set on 2026-12-14; pinch has no edge).
 
 import type { PrescriptionSeed } from '../../src/db/seed/demo-program';
 
@@ -117,6 +118,7 @@ const fingerLift3FD: CoachPrescription = {
   loadValue: 20,
   gripType: 'open_drag',
   fingerCount: 'three_front',
+  edgeMm: 20,
   targetEffort: 2,
   notes: `3-finger drag. ${fingerLiftNote}`,
 };

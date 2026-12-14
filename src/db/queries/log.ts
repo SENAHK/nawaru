@@ -9,7 +9,7 @@ import { formatLoad } from '@/lib/format';
 import { db, schema } from '../client';
 import type { DosageScheme, EffortScale, FingerCount, GripType, Measure } from '../enums';
 import { requireAthlete } from './profile';
-import { ensureWorkout, lastLoadKg } from './schedule';
+import { ensureWorkout, lastEdgeMm, lastLoadKg } from './schedule';
 
 const { activeTimer, equipment, exercise, exerciseEquipment, exerciseLog, exerciseMeasure, setLog } = schema;
 const { prescription, reference, userProfile, workout } = schema;
@@ -148,6 +148,8 @@ export function addFreeExercise(
         sort: existing.length,
         effortScale: found.defaultEffortScale,
         side: found.unilateralAllowed ? 'alternate' : 'both',
+        // The edge used last time: the grip is picked again, the board rarely changes.
+        edgeMm: lastEdgeMm(tx, athlete.id, { exerciseId: values.exerciseId, gripType: null, fingerCount: null }),
         targetLoadKg: values.targetLoadKg,
         ...dosageColumns(values.dosage),
       })

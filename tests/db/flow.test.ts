@@ -20,6 +20,7 @@ import {
   getFreeWorkouts,
   getScheduledSessions,
   getTodayData,
+  lastEdgeMm,
   lastLoadKg,
   setPerformedOn,
   startWorkout,
@@ -269,6 +270,17 @@ describe('database flow', () => {
     assert.equal(lastLoadKg(db, athleteId, { ...key, gripType: 'half_crimp', edgeMm: 15 }), null);
   });
 
+  it('pre-fills the edge used last time', () => {
+    const [lifts] = db.select().from(schema.exercise).where(eq(schema.exercise.slug, 'finger-lifts')).all();
+    const athleteId = getAthlete()!.id;
+    // Half crimp was logged on 20 mm, pinch without an edge.
+    assert.equal(lastEdgeMm(db, athleteId, { exerciseId: lifts.id, gripType: 'half_crimp', fingerCount: null }), 20);
+    assert.equal(lastEdgeMm(db, athleteId, { exerciseId: lifts.id, gripType: 'full_crimp', fingerCount: null }), 20);
+    const id = addFreeExercise(null, getAddExerciseDraft(lifts.id)!);
+    assert.equal(loadLogSession(id)!.details.edgeMm, 20);
+    db.update(schema.exerciseLog).set({ deletedAt: Date.now() }).where(eq(schema.exerciseLog.id, id)).run();
+  });
+
   it('clears the log of one exercise, the rest of the session kept', () => {
     const [press] = db.select().from(schema.exercise).where(eq(schema.exercise.slug, 'bench-press')).all();
     const exerciseLogId = addFreeExercise(null, getAddExerciseDraft(press.id)!);
@@ -404,6 +416,21 @@ describe('progress', () => {
     const history = getExerciseHistory(hangTest.id);
     assert.equal(history.length, 1);
     assert.deepEqual([history[0].sets, history[0].fails, history[0].bestKg, history[0].pr], [3, 1, 24, true]);
+  });
+
+  it('keeps a record per grip, and never mixes grips in a trend', () => {
+    // Finger lifts were logged in pinch (12 kg), then in half crimp on 20 mm (20 kg).
+    const [lifts] = db.select().from(schema.exercise).where(eq(schema.exercise.slug, 'finger-lifts')).all();
+    const history = getExerciseHistory(lifts.id);
+    assert.deepEqual(
+      history.map((entry) => [entry.gripLabel, entry.bestKg, entry.pr]),
+      [
+        ['HC · 20 mm', 20, true],
+        ['Pinch', 12, true],
+      ],
+    );
+    const logged = getLoggedExercises().find((item) => item.id === lifts.id);
+    assert.deepEqual([logged?.gripLabel, logged?.grips, logged?.bestKg, logged?.trend], ['HC · 20 mm', 2, 20, [20]]);
   });
 
   it('lists the logged exercises, most recent first, with their best load', () => {

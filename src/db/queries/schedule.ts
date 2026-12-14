@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
 
 import {
   resolveLoad,
@@ -118,6 +118,39 @@ export function lastLoadKg(
     if (best?.loadKg != null) return best.loadKg;
   }
   return null;
+}
+
+/**
+ * Edge of the last log of an exercise, to pre-fill a log whose prescription
+ * names none: the same grip and fingers first, else any grip.
+ */
+export function lastEdgeMm(
+  reader: Reader,
+  athleteId: string,
+  key: { exerciseId: string; gripType: GripType | null; fingerCount: FingerCount | null },
+): number | null {
+  const same = <T>(column: Parameters<typeof eq>[0], value: T | null) =>
+    value == null ? isNull(column) : eq(column, value);
+  const latest = (sameGrip: boolean) =>
+    reader
+      .select({ edgeMm: exerciseLog.edgeMm })
+      .from(exerciseLog)
+      .innerJoin(workout, eq(workout.id, exerciseLog.workoutId))
+      .where(
+        and(
+          eq(workout.athleteId, athleteId),
+          isNull(workout.deletedAt),
+          isNull(exerciseLog.deletedAt),
+          eq(exerciseLog.exerciseId, key.exerciseId),
+          isNotNull(exerciseLog.edgeMm),
+          sameGrip ? same(exerciseLog.gripType, key.gripType) : undefined,
+          sameGrip ? same(exerciseLog.fingerCount, key.fingerCount) : undefined,
+        ),
+      )
+      .orderBy(desc(workout.performedOn), desc(exerciseLog.updatedAt))
+      .limit(1)
+      .all()[0]?.edgeMm ?? null;
+  return latest(true) ?? latest(false);
 }
 
 const dosageOf = (
@@ -466,7 +499,7 @@ export function ensureWorkout(scheduledSessionId: string, start: boolean): strin
               gripType: rx.gripType,
               fingerCount: rx.fingerCount,
               side: rx.side,
-              edgeMm: rx.edgeMm,
+              edgeMm: rx.edgeMm ?? lastEdgeMm(tx, athlete.id, rx),
               supportLabel: rx.supportLabel,
               effortScale: rx.effortScale,
             };
