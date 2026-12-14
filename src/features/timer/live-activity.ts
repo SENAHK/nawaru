@@ -55,6 +55,16 @@ function propsOf(session: Session): TimerActivityProps | null {
   };
 }
 
+// iOS lets a few updates through while the app is in the background, then
+// drops the next ones without an error: on the device, a Finger lifts left
+// the activity on the right hand at 0:00 instead of the rest that followed.
+// So an update is only sent when what the activity shows changes, and sent
+// again a few times after each change while the app is in the background.
+const RESEND_AFTER_MS = [4000, 12000, 30000, 60000];
+let shown: { props: TimerActivityProps; url: string; json: string } | null = null;
+let changedAt = 0;
+let resent = 0;
+
 // Calls to ActivityKit are queued: a quick run of transitions (skip, skip)
 // must not start two activities.
 let queue: Promise<void> = Promise.resolve();
@@ -79,28 +89,52 @@ async function show(props: TimerActivityProps, url: string): Promise<void> {
   instance = factory.start(props, url);
 }
 
-/**
- * Mirrors the timer after a transition: started with the timer, updated on
- * each step, pause and resume, ended when it stops. The countdown runs on its
- * own in between, so there is no update per second.
- */
-export function syncTimerActivity(session: Session | null): void {
-  if (!factory) return;
-  const status = session?.timer?.status;
-  if (!session || (status !== 'running' && status !== 'paused')) return endTimerActivity();
-  const props = propsOf(session);
-  if (!props) return;
-  const url = `nawaru://log/${session.exerciseLogId}`;
+function send(props: TimerActivityProps, url: string): void {
   queue = queue
     .then(() => show(props, url))
     // Live Activities turned off in Settings, or not supported: the timer works without.
     .catch(() => {});
 }
 
+/**
+ * Mirrors the timer after a transition: started with the timer, updated on
+ * each step, pause and resume, ended when it stops. The countdown runs on its
+ * own in between, so there is no update per second. Nothing is sent when the
+ * activity would not change, unless `force` (back in the app).
+ */
+export function syncTimerActivity(session: Session | null, force = false): void {
+  if (!factory) return;
+  const status = session?.timer?.status;
+  if (!session || (status !== 'running' && status !== 'paused')) return endTimerActivity();
+  const props = propsOf(session);
+  if (!props) return;
+  const json = JSON.stringify(props);
+  if (!force && json === shown?.json) return;
+  if (json !== shown?.json) {
+    changedAt = Date.now();
+    resent = 0;
+  }
+  const url = `nawaru://log/${session.exerciseLogId}`;
+  shown = { props, url, json };
+  send(props, url);
+}
+
+/**
+ * Called on each tick while the app is in the background: sends the last
+ * update again a few times after it changed, in case iOS dropped it.
+ */
+export function resendTimerActivity(now: number): void {
+  if (!factory || !shown || resent >= RESEND_AFTER_MS.length) return;
+  if (now - changedAt < RESEND_AFTER_MS[resent]) return;
+  resent += 1;
+  send(shown.props, shown.url);
+}
+
 export function endTimerActivity(): void {
   if (!factory) return;
   const ending = instance;
   instance = null;
+  shown = null;
   queue = queue
     .then(async () => {
       if (ending) await ending.end('immediate');

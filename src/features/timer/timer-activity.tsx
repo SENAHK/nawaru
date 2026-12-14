@@ -8,6 +8,7 @@ import {
   font,
   foregroundStyle,
   frame,
+  labelsHidden,
   lineLimit,
   monospacedDigit,
   multilineTextAlignment,
@@ -48,11 +49,21 @@ const TimerActivity = (props: TimerActivityProps, environment: LiveActivityEnvir
     lower: new Date(props.startedAt),
     upper: new Date(props.endsAt ?? props.startedAt + DAY_MS),
   };
-  const pauseTime = props.pausedAt == null ? undefined : new Date(props.pausedAt);
   const paused = props.pausedAt != null;
   const total = interval.upper.getTime() - interval.lower.getTime();
   const pausedProgress =
     paused && total > 0 ? Math.min(1, ((props.pausedAt ?? 0) - props.startedAt) / total) : null;
+  // A Live Activity ignores the `pauseTime` of a timer text and keeps counting:
+  // while paused, the clock is a plain text of the time at the pause.
+  const pausedMs = counting
+    ? (props.pausedAt ?? 0) - props.startedAt
+    : (props.endsAt ?? 0) - (props.pausedAt ?? 0);
+  const pausedS = Math.max(0, counting ? Math.floor(pausedMs / 1000) : Math.ceil(pausedMs / 1000));
+  const two = (n: number) => (n < 10 ? '0' + n : String(n));
+  const pausedClock =
+    pausedS >= 3600
+      ? Math.floor(pausedS / 3600) + ':' + two(Math.floor((pausedS % 3600) / 60)) + ':' + two(pausedS % 60)
+      : Math.floor(pausedS / 60) + ':' + two(pausedS % 60);
 
   // The island is black: soft tints read better there than the deep Lock Screen colours.
   const islandTints = {
@@ -76,25 +87,30 @@ const TimerActivity = (props: TimerActivityProps, environment: LiveActivityEnvir
   const headline = props.side ? props.side + ' · ' + props.label : props.label;
   const dim = environment.isLuminanceReduced ? 0.6 : 0.8;
 
-  const clock = (size: number, color: string) => (
-    <Text
-      timerInterval={interval}
-      countsDown={!counting}
-      pauseTime={pauseTime}
-      modifiers={[
-        font({ size, weight: 'bold', design: 'rounded' }),
-        monospacedDigit(),
-        foregroundStyle(color),
-        multilineTextAlignment('trailing'),
-      ]}
-    />
-  );
+  const clock = (size: number, color: string) => {
+    const modifiers = [
+      font({ size, weight: 'bold', design: 'rounded' }),
+      monospacedDigit(),
+      foregroundStyle(color),
+      multilineTextAlignment('trailing'),
+    ];
+    return paused ? (
+      <Text modifiers={modifiers}>{pausedClock}</Text>
+    ) : (
+      <Text timerInterval={interval} countsDown={!counting} modifiers={modifiers} />
+    );
+  };
 
   const bar = (color: string) =>
     pausedProgress != null ? (
       <ProgressView value={pausedProgress} modifiers={[tint(color)]} />
     ) : counting ? null : (
-      <ProgressView timerInterval={interval} countsDown={false} modifiers={[tint(color)]} />
+      // Without a hidden label, iOS adds a small elapsed time under the bar.
+      <ProgressView
+        timerInterval={interval}
+        countsDown={false}
+        modifiers={[tint(color), labelsHidden()]}
+      />
     );
 
   return {
