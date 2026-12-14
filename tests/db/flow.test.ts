@@ -406,6 +406,21 @@ describe('progress', () => {
     assert.deepEqual([history[0].sets, history[0].fails, history[0].bestKg, history[0].pr], [3, 1, 24, true]);
   });
 
+  it('keeps a record per grip, and never mixes grips in a trend', () => {
+    // Finger lifts were logged in pinch (12 kg), then in half crimp on 20 mm (20 kg).
+    const [lifts] = db.select().from(schema.exercise).where(eq(schema.exercise.slug, 'finger-lifts')).all();
+    const history = getExerciseHistory(lifts.id);
+    assert.deepEqual(
+      history.map((entry) => [entry.gripLabel, entry.bestKg, entry.pr]),
+      [
+        ['HC · 20 mm', 20, true],
+        ['Pinch', 12, true],
+      ],
+    );
+    const logged = getLoggedExercises().find((item) => item.id === lifts.id);
+    assert.deepEqual([logged?.gripLabel, logged?.grips, logged?.bestKg, logged?.trend], ['HC · 20 mm', 2, 20, [20]]);
+  });
+
   it('lists the logged exercises, most recent first, with their best load', () => {
     const exercises = getLoggedExercises();
     assert.ok(exercises.length > 0);

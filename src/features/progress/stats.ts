@@ -89,3 +89,17 @@ export function personalRecordId(entries: { id: string; date: string; bestKg: nu
   }
   return record?.id ?? null;
 }
+
+/** The grip setup of a log: loads on different grips or edges are not comparable. */
+export type GripSetup = { gripType: GripType | null; fingerCount: FingerCount | null; edgeMm: number | null };
+
+export const gripSetupKey = (setup: GripSetup) =>
+  [setup.gripType, setup.fingerCount, setup.edgeMm].map((value) => value ?? '-').join('|');
+
+/** "4F HC · 20 mm", or null for a log without a grip. */
+export function formatGripSetup(setup: GripSetup): string | null {
+  return (
+    [formatGrip(setup) || null, setup.edgeMm != null ? `${setup.edgeMm} mm` : null].filter(Boolean).join(' · ') ||
+    null
+  );
+}

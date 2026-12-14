@@ -35,7 +35,14 @@ export default function ExercisesScreen() {
             <Enter key={item.id} index={Math.min(index, MAX_STAGGER)}>
               <ListItem
                 title={item.name}
-                subtitle={`${item.logs} ${item.logs === 1 ? 'log' : 'logs'} · last ${formatShortDate(item.lastDate)}`}
+                subtitle={[
+                  item.gripLabel,
+                  item.grips > 1 ? `+${item.grips - 1} ${item.grips === 2 ? 'grip' : 'grips'}` : null,
+                  `${item.logs} ${item.logs === 1 ? 'log' : 'logs'}`,
+                  `last ${formatShortDate(item.lastDate)}`,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
                 icon={categoryIcons[item.category]}
                 tone={tone}
                 right={

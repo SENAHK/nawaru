@@ -37,6 +37,9 @@ export const exerciseHistoryQuery = (exerciseId: string, limit: number) =>
     .select({
       id: exerciseLog.id,
       performedOn: workout.performedOn,
+      gripType: exerciseLog.gripType,
+      fingerCount: exerciseLog.fingerCount,
+      edgeMm: exerciseLog.edgeMm,
       setCount: sql<number>`count(${setLog.id})`,
       maxLoadKg: sql<number | null>`max(${setLog.loadKg})`,
     })

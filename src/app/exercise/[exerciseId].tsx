@@ -27,6 +27,7 @@ import {
 } from '@/db/queries/exercise';
 import { isFavorite, toggleFavorite } from '@/db/queries/library';
 import { useDbQuery } from '@/db/use-db-version';
+import { formatGripSetup, gripSetupKey } from '@/features/progress/stats';
 import { formatAddedLoad, formatDate, formatGrip, formatLoad } from '@/lib/format';
 import {
   categoryLabels,
@@ -76,8 +77,12 @@ export default function ExerciseDetailScreen() {
   // One step per sentence of the instructions.
   const steps = exercise.instructions.split(/(?<=\.)\s+/).filter(Boolean);
   const tone = categories[exercise.category];
-  // Oldest first, for the trend line above the history.
-  const loads = [...history].reverse().map((log) => log.maxLoadKg);
+  // Oldest first, for the trend line above the history: only the grip of the last log, loads on other grips do not compare.
+  const lastGrip = history[0] ? gripSetupKey(history[0]) : null;
+  const loads = [...history]
+    .reverse()
+    .filter((log) => gripSetupKey(log) === lastGrip)
+    .map((log) => log.maxLoadKg);
 
   return (
     <Screen
@@ -193,7 +198,9 @@ export default function ExerciseDetailScreen() {
                 key={log.id}
                 variant="row"
                 title={formatDate(log.performedOn)}
-                subtitle={`${log.setCount} ${log.setCount === 1 ? 'set' : 'sets'}`}
+                subtitle={[formatGripSetup(log), `${log.setCount} ${log.setCount === 1 ? 'set' : 'sets'}`]
+                  .filter(Boolean)
+                  .join(' · ')}
                 right={
                   log.maxLoadKg != null ? (
                     <AppText variant="bodyStrong">{formatLoad(log.maxLoadKg, exercise.loadOnBodyweight)}</AppText>

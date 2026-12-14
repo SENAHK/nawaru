@@ -369,7 +369,7 @@ Un aperçu `DosageSummary` est affiché en haut et mis à jour en direct. Le bou
 Média (emplacement réservé, ratio 16:9), nom, catégorie, schéma, description, instructions, muscles (principaux puis secondaires), équipement. Étoile favori dans l'en-tête, bouton `Add to today` (ouvre S6 à l'étape du dosage).
 
 Sections dynamiques :
-- **History** : les 5 dernières réalisations (date, résumé, charge), et `See all` qui ouvre l'onglet Progress sur l'historique de cet exercice.
+- **History** : les 5 dernières réalisations (date, préhension, nombre de sets, charge), la courbe ne reprenant que la préhension du dernier log, et `See all` qui ouvre l'onglet Progress sur l'historique de cet exercice.
 - **References** (si `is_testable`) : dernières références par combinaison.
 
 ### S12 Progress
@@ -422,9 +422,11 @@ Sous chaque bloc, la période en clair (`Weekly average over 5 weeks`, `Week of 
 
 État vide : `No sets yet`.
 
-**Exercises** (`progress/exercises/index.tsx`) : chaque exercice avec au moins un set logué, le plus récemment logué en premier : icône de catégorie, nom, `5 logs · last 7 Dec`, et pour un exercice chargé la courbe des 12 dernières meilleures charges et la meilleure charge. Un tap ouvre son historique. État vide : `Nothing logged yet`.
+**Préhension** : les charges ne se comparent qu'à préhension égale. Une préhension = type de prise × nombre de doigts × réglette (`exercise_log.grip_type`, `finger_count`, `edge_mm`), ex. `3F Drag · 20 mm` et `4F HC · 20 mm` sont deux historiques distincts du même exercice. Le côté (L / R) n'en fait pas partie.
 
-**Exercise history** (`progress/exercises/[exerciseId].tsx`, titre = nom de l'exercice, ouvert aussi par `See all` dans S11b) : courbe de la meilleure charge, puis toutes ses réalisations avec au moins un set (plus récentes en premier) : date, dosage, nombre de sets et d'échecs, meilleure charge réussie, badge `PR` sur la première fois où la meilleure charge a été atteinte. Un tap ouvre le log (S5).
+**Exercises** (`progress/exercises/index.tsx`) : chaque exercice avec au moins un set logué, le plus récemment logué en premier : icône de catégorie, nom, `4F HC · 20 mm · +1 grip · 5 logs · last 7 Dec` (préhension du dernier log, autres préhensions), et pour un exercice chargé la courbe des 12 dernières meilleures charges et la meilleure charge, sur la préhension du dernier log. Un tap ouvre son historique. État vide : `Nothing logged yet`.
+
+**Exercise history** (`progress/exercises/[exerciseId].tsx`, titre = nom de l'exercice, ouvert aussi par `See all` dans S11b) : avec plusieurs préhensions, des pastilles en choisissent une (par défaut celle du dernier log, puis par dernier usage) ; une seule s'affiche en texte. Puis, pour cette préhension : courbe de la meilleure charge, et toutes ses réalisations avec au moins un set (plus récentes en premier) : date, dosage, nombre de sets et d'échecs, meilleure charge réussie, badge `PR` sur la première fois où la meilleure charge de la préhension a été atteinte. Un tap ouvre le log (S5).
 
 Les graphiques sont dessinés avec `react-native-svg` (courbe) et des vues (barres), sans bibliothèque de graphiques.
 
