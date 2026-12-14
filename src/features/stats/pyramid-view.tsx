@@ -64,7 +64,7 @@ export function PyramidBars({ tiers, goalOnTop = false }: { tiers: PyramidTier[]
   );
 }
 
-const profiles: Record<PyramidProfile, { label: string; icon: LucideIcon }> = {
+export const pyramidProfiles: Record<PyramidProfile, { label: string; icon: LucideIcon }> = {
   balanced: { label: 'Balanced', icon: CircleCheck },
   peak: { label: 'Peak', icon: TriangleAlert },
   plateau: { label: 'Plateau', icon: ArrowUpRight },
@@ -99,7 +99,7 @@ export function PyramidVerdict({ pyramid }: { pyramid: Pyramid }) {
     plateau: colors.info,
     building: colors.textSecondary,
   };
-  const { label, icon: Icon } = profiles[pyramid.profile];
+  const { label, icon: Icon } = pyramidProfiles[pyramid.profile];
   return (
     <View style={styles.verdict}>
       <View style={styles.verdictTitle}>

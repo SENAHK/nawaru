@@ -101,7 +101,7 @@ export function BarList({
   );
 }
 
-const zoneInfo: Record<LoadZone, { label: string; text: string; icon: LucideIcon }> = {
+export const zoneInfo: Record<LoadZone, { label: string; text: string; icon: LucideIcon }> = {
   low: { label: 'Low', text: 'Training less than usual: fine for a deload, fitness fades if it lasts.', icon: CircleMinus },
   optimal: { label: 'Optimal', text: 'Load in line with what you are used to.', icon: CircleCheck },
   caution: { label: 'Caution', text: 'Load rising fast. Watch your fingers and recovery.', icon: CircleAlert },
@@ -116,15 +116,21 @@ const zoneBounds: { zone: LoadZone; from: number; to: number }[] = [
   { zone: 'high', from: 1.5, to: RATIO_MAX },
 ];
 
-/** Acute : chronic workload ratio, with its zone given by an icon and a word, never colour alone. */
-export function LoadRatioCard({ ratio, assumedSessions }: { ratio: LoadRatio; assumedSessions: number }) {
+/** Colour of each load zone, always shown with its icon and word. */
+export function useZoneColors(): Record<LoadZone, string> {
   const { colors, categories } = useTheme();
-  const zoneColor: Record<LoadZone, string> = {
+  return {
     low: colors.info,
     optimal: colors.success,
     caution: categories.conditioning.main,
     high: colors.danger,
   };
+}
+
+/** Acute : chronic workload ratio, with its zone given by an icon and a word, never colour alone. */
+export function LoadRatioCard({ ratio, assumedSessions }: { ratio: LoadRatio; assumedSessions: number }) {
+  const { colors } = useTheme();
+  const zoneColor = useZoneColors();
 
   return (
     <Card glow style={styles.ratio}>
@@ -281,6 +287,7 @@ export function DistributionSections({
   selectedWeek,
   weekLabel,
   elapsedWeeks,
+  weekPicker,
 }: {
   data: Distribution;
   /** Figures of a plan: no failures. */
@@ -292,6 +299,8 @@ export function DistributionSections({
   weekLabel: string;
   /** Weeks the total covers, for the average. */
   elapsedWeeks: number;
+  /** Picks the week here when no weekly chart is on the screen; shown with the week period. */
+  weekPicker?: React.ReactNode;
 }) {
   const { categories } = useTheme();
   const [period, setPeriod] = useState<DistributionPeriod>('average');
@@ -312,20 +321,28 @@ export function DistributionSections({
     period === 'average'
       ? `Weekly average over ${elapsedWeeks} ${elapsedWeeks === 1 ? 'week' : 'weeks'}`
       : period === 'week'
-        ? `${weekLabel}: the week selected in the chart`
+        ? weekPicker
+          ? weekLabel
+          : `${weekLabel}: the week selected in the chart`
         : `Total over ${elapsedWeeks} ${elapsedWeeks === 1 ? 'week' : 'weeks'}`;
   const selector =
     hasMuscles || hasGrips ? (
       <SegmentedControl
         options={[
           { value: 'average', label: 'Per week' },
-          { value: 'week', label: weekLabel },
+          { value: 'week', label: weekPicker ? 'One week' : weekLabel },
           { value: 'total', label: 'Total' },
         ]}
         value={period}
         onChange={setPeriod}
       />
     ) : null;
+  const controls = (
+    <>
+      {selector}
+      {period === 'week' ? weekPicker : null}
+    </>
+  );
   const nothing = (
     <AppText color="textSecondary" style={styles.centered}>
       Nothing that week.
@@ -336,7 +353,7 @@ export function DistributionSections({
     <>
       {hasMuscles ? (
         <StatSection title="Muscles">
-          {selector}
+          {controls}
           <Card>
             {source.muscles.length > 0 ? (
               <BarList items={source.muscles} format={(value) => `${formatNumber(value)} sets`} />
@@ -352,7 +369,7 @@ export function DistributionSections({
 
       {hasGrips ? (
         <StatSection title="Grips">
-          {hasMuscles ? null : selector}
+          {hasMuscles ? null : controls}
           <Card style={styles.cardGap}>
             {grips.length === 0 && fingers.length === 0 ? nothing : null}
             {grips.length > 0 ? (

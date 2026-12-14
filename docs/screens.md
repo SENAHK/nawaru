@@ -31,7 +31,13 @@ src/app/
     calendar.tsx                 # S2 Calendar
     programs.tsx                 # S7 Programs
     library.tsx                  # S11 Library
-    progress.tsx                 # S12 Progress
+    progress/index.tsx           # S12 Progress (dashboard)
+    progress/load.tsx            # S12 Training load
+    progress/hangs.tsx           # S12 Max hangs
+    progress/pyramid.tsx         # S12 Pyramid
+    progress/balance.tsx         # S12 Balance (muscles, grips, failed sets)
+    progress/exercises/index.tsx         # S12 Exercises
+    progress/exercises/[exerciseId].tsx  # S12 Exercise history
   session/[scheduledSessionId].tsx   # S3 Session (planned)
   workout/[workoutId].tsx            # S3 Session (free workout)
   log/[exerciseLogId].tsx            # S4 Exercise (timer + log) et S5 Log (modal)
@@ -368,41 +374,59 @@ Sections dynamiques :
 
 ### S12 Progress
 
-Avant les max hangs, si au moins un set a été logué sur les 8 dernières semaines (calculs : §3.5) :
+**Tableau de bord** (`progress/index.tsx`) : il tient sur un écran, avec une carte par thème. Chaque carte donne un chiffre clé, et un tap ouvre son détail dans la pile de l'onglet. Une carte sans données affiche une ligne grisée (`No hangs yet`) ; l'état vide illustré est dans le détail.
 
-- **Training load** : `LoadRatioCard`, carte lumineuse. Ratio charge aiguë / chronique (`1.12`), zone avec icône et mot (`Low`, `Optimal`, `Caution`, `High risk`, jamais la couleur seule), jauge à quatre zones et marqueur, phrase d'explication. Ligne de bas de carte : `Last 7 days 1,240 · weekly average over 4 weeks 1,050`, et `2 sessions without effort count as RPE 6.` si besoin. Moins de trois semaines d'historique : `Not enough history`.
+| Carte | Chiffre clé | Détail |
+| --- | --- | --- |
+| `Training load` (pleine largeur, carte lumineuse) | Ratio aiguë / chronique et zone (icône et mot), `This week 2 / 3 sessions` (ou le nombre de séances sans plan), courbe de la charge des 8 semaines. `Not enough history` avant trois semaines | Training load |
+| `Max hangs` | Meilleure charge de la combinaison la plus utilisée, la combinaison, courbe des 12 derniers jours logués | Max hangs |
+| `Pyramid` | Cote max réussie sur 12 mois, profil (`Building`…) et nombre de blocs réussis | Pyramid |
+| `Balance` | Muscle le plus travaillé sur 8 semaines, prise la plus travaillée, taux d'échec | Balance |
+| `Exercises` | Nombre d'exercices logués, `Last: <exercice>` | Exercises |
+
+Les quatre dernières cartes forment une grille 2 × 2 sous `Training load`.
+
+**Training load** (`progress/load.tsx`), si au moins un set a été logué sur les 8 dernières semaines (calculs : §3.5), sinon `No training yet` :
+
+- `LoadRatioCard`, carte lumineuse. Ratio charge aiguë / chronique (`1.12`), zone avec icône et mot (`Low`, `Optimal`, `Caution`, `High risk`, jamais la couleur seule), jauge à quatre zones et marqueur, phrase d'explication. Ligne de bas de carte : `Last 7 days 1,240 · weekly average over 4 weeks 1,050`, et `2 sessions without effort count as RPE 6.` si besoin. Moins de trois semaines d'historique : `Not enough history`.
 - **Last 8 weeks** : `WeeklyChart` des 8 semaines calendaires (lundi à dimanche), métriques `Sets` / `Load` / `Effort` / `Fails`, puis `FamilyTiles`.
+- **Consistency** : barres hebdomadaires sur les 8 dernières semaines : séances prévues en contour, faites en plein. Un tap sur une semaine affiche `Week of 16 Nov: 2 / 3 sessions` (semaine en cours par défaut). Masqué s'il n'y a aucune séance prévue sur la période.
 
-1. **Max hangs** (premier bloc, toujours visible)
-   - Sélecteur de combinaison : prise × bord × durée (par défaut, la plus utilisée), en pastilles ; une seule combinaison s'affiche en texte. La durée est celle de la prescription (`exercise_log.duration_s`).
-   - Graphique en courbe : charge dans le temps (tous les sets réussis des exercices isométriques de cette combinaison, meilleur set par jour), avec les références marquées par un losange. Un tap (ou un glissé) sur le graphique affiche le jour le plus proche : date, valeur, et la référence de ce jour s'il y en a une ; la lecture reste jusqu'au tap suivant. Légende sous le graphique.
-   - Toggle `kg` / `% BW` (visible seulement si le poids de corps est renseigné). `% BW` = (poids de corps + charge ajoutée) / poids de corps.
-   - Sous le graphique, deux tuiles : `Best` (valeur et date) et `Last 8 weeks` (dernier point moins le premier point des 8 dernières semaines ; `Not enough data` avec moins de deux points).
-**Pyramid** (section après Max hangs, toujours visible) : répartition des blocs réussis par cotation sous la cote max.
-   - Période : `SegmentedControl` `3 months` / `12 months` (défaut 12 mois).
-   - Blocs comptés : chaque bloc logué avec une cotation de l'échelle (les cotations inconnues sont ignorées). Un bloc répété dans un circuit compte une fois : avec un repos entre les montées (`off_s` > 0, finger transfer), un tour est un bloc ; sinon (4x4), chaque position dans le tour est un bloc. Un bloc répété est réussi si une de ses montées l'est, à la plus haute cotation loguée. Cotations dans le système de bloc de l'athlète (V converti en Font et inversement).
-   - Construction : le sommet est la cote max réussie sur la période, puis 3 étages en dessous, un demi-degré chacun en Font (un degré en V), objectifs 1 / 2 / 4 / 8. Seules les réussites à la cote exacte de l'étage comptent.
-   - Affichage : une ligne par étage, sommet en haut ; cote à gauche ; barre centrée dont le contour a la largeur de l'objectif (base = 100 %), remplie (couleur `climbing`) par les réussites, plafonnée au contour ; à droite `3 / 4` et `1 more` (ou `Full` en `success`).
-   - Diagnostic sous un filet, icône et mot puis une phrase : `Peak` si un étage inférieur est rempli à moins de 50 % (`Your 7A rests on a narrow base. Consolidate 6C before pushing higher.`, l'étage le moins rempli) ; `Plateau` si tous les étages inférieurs ont au moins le double de leur objectif et moins de 3 blocs tentés sans succès au-dessus du max (`Wide base, but 1 attempt above 7A over the period: …`) ; `Balanced` si tous les étages sont remplis (`Every level is full: ready to aim for 7A+.`) ; sinon `Building` (`5 more boulders to fill this pyramid.`).
-   - `Next pyramid: 7A+` (carte repliée) : la pyramide de la cote suivante, sommet en pointillé avec `Goal`, puis `Fill the levels below before working 7A+ seriously.` Absente en haut de l'échelle.
-   - Légende : `Boulders sent, each level twice the one above. A boulder repeated in a circuit counts once.`
-   - État vide : `No graded boulders yet` + `Log grades in your climbing sessions to build your pyramid.`
-   - Plus tard : style de réussite (flash / après travail, deux pyramides), salle ou falaise, ratio réglable.
-2. **Exercise history** : sélecteur d'exercice (la liste de S11 dans une feuille), par défaut le dernier exercice logué ou celui ouvert depuis `See all` dans S11b. Liste de toutes ses réalisations avec au moins un set (plus récentes en premier) : date, dosage, nombre de sets et d'échecs, meilleure charge réussie, badge `PR` sur la première fois où la meilleure charge a été atteinte. Un tap ouvre le log (S5).
-3. **Muscles**, **Grips**, **Failed sets** (`DistributionSections`, 8 dernières semaines). Au-dessus de `Muscles` (ou de `Grips` s'il est seul), un `SegmentedControl` règle la période des muscles et des prises :
-   - `Per week` (défaut) : total ÷ semaines couvertes. Dans Progress, 8 semaines, ou moins si le premier set logué date de moins de 8 semaines (semaines calendaires depuis son lundi). Pour un suivi de programme, les semaines du programme écoulées à la date de fin (ou aujourd'hui) ; pour un plan, toutes ses semaines.
-   - La semaine touchée dans `WeeklyChart` (`This week`, `7 Dec`, ou `Week 3` dans un programme) : les deux blocs partagent la sélection. Pour un plan, ce que la semaine prévoit. Semaine vide : `Nothing that week.`
-   - `Total` : toute la période.
-   
-   Sous chaque bloc, la période en clair (`Weekly average over 5 weeks`, `Week 3: the week selected in the chart`, `Total over 5 weeks`). Les échecs restent toujours le total.
-   - `Muscles` : barres horizontales des sets effectifs par muscle (primaire = 1, secondaire = 0,5), les 6 premiers puis `Show all N`.
-   - `Grips` : temps sous tension par type de prise, puis par nombre de doigts (si plus d'un).
-   - `Failed sets` : `8% of sets failed (12 / 150)`, puis les exercices qui ont des échecs, par taux décroissant (`Max hang · 3 / 18`). Les durées libres ne comptent pas.
-4. **Consistency** : barres hebdomadaires sur les 8 dernières semaines : séances prévues en contour, faites en plein. Un tap sur une semaine affiche `Week of 16 Nov: 2 / 3 sessions` (semaine en cours par défaut). Masqué s'il n'y a aucune séance prévue sur la période.
+**Max hangs** (`progress/hangs.tsx`) :
+- Sélecteur de combinaison : prise × bord × durée (par défaut, la plus utilisée), en pastilles ; une seule combinaison s'affiche en texte. La durée est celle de la prescription (`exercise_log.duration_s`).
+- Graphique en courbe : charge dans le temps (tous les sets réussis des exercices isométriques de cette combinaison, meilleur set par jour), avec les références marquées par un losange. Un tap (ou un glissé) sur le graphique affiche le jour le plus proche : date, valeur, et la référence de ce jour s'il y en a une ; la lecture reste jusqu'au tap suivant. Légende sous le graphique.
+- Toggle `kg` / `% BW` (visible seulement si le poids de corps est renseigné). `% BW` = (poids de corps + charge ajoutée) / poids de corps.
+- Sous le graphique, deux tuiles : `Best` (valeur et date) et `Last 8 weeks` (dernier point moins le premier point des 8 dernières semaines ; `Not enough data` avec moins de deux points).
+- État vide : `No hangs logged yet` + `Log a max hang test to start tracking.`
+
+**Pyramid** (`progress/pyramid.tsx`) : répartition des blocs réussis par cotation sous la cote max.
+- Période : `SegmentedControl` `3 months` / `12 months` (défaut 12 mois).
+- Blocs comptés : chaque bloc logué avec une cotation de l'échelle (les cotations inconnues sont ignorées). Un bloc répété dans un circuit compte une fois : avec un repos entre les montées (`off_s` > 0, finger transfer), un tour est un bloc ; sinon (4x4), chaque position dans le tour est un bloc. Un bloc répété est réussi si une de ses montées l'est, à la plus haute cotation loguée. Cotations dans le système de bloc de l'athlète (V converti en Font et inversement).
+- Construction : le sommet est la cote max réussie sur la période, puis 3 étages en dessous, un demi-degré chacun en Font (un degré en V), objectifs 1 / 2 / 4 / 8. Seules les réussites à la cote exacte de l'étage comptent.
+- Affichage : une ligne par étage, sommet en haut ; cote à gauche ; barre centrée dont le contour a la largeur de l'objectif (base = 100 %), remplie (couleur `climbing`) par les réussites, plafonnée au contour ; à droite `3 / 4` et `1 more` (ou `Full` en `success`).
+- Diagnostic sous un filet, icône et mot puis une phrase : `Peak` si un étage inférieur est rempli à moins de 50 % (`Your 7A rests on a narrow base. Consolidate 6C before pushing higher.`, l'étage le moins rempli) ; `Plateau` si tous les étages inférieurs ont au moins le double de leur objectif et moins de 3 blocs tentés sans succès au-dessus du max (`Wide base, but 1 attempt above 7A over the period: …`) ; `Balanced` si tous les étages sont remplis (`Every level is full: ready to aim for 7A+.`) ; sinon `Building` (`5 more boulders to fill this pyramid.`).
+- `Next pyramid: 7A+` (carte repliée) : la pyramide de la cote suivante, sommet en pointillé avec `Goal`, puis `Fill the levels below before working 7A+ seriously.` Absente en haut de l'échelle.
+- Légende : `Boulders sent, each level twice the one above. A boulder repeated in a circuit counts once.`
+- État vide : `No graded boulders yet` + `Log grades in your climbing sessions to build your pyramid.`
+- Plus tard : style de réussite (flash / après travail, deux pyramides), salle ou falaise, ratio réglable.
+
+**Balance** (`progress/balance.tsx`) : **Muscles**, **Grips**, **Failed sets** (`DistributionSections`, 8 dernières semaines). Au-dessus de `Muscles` (ou de `Grips` s'il est seul), un `SegmentedControl` règle la période des muscles et des prises :
+- `Per week` (défaut) : total ÷ semaines couvertes. Dans Progress, 8 semaines, ou moins si le premier set logué date de moins de 8 semaines (semaines calendaires depuis son lundi). Pour un suivi de programme, les semaines du programme écoulées à la date de fin (ou aujourd'hui) ; pour un plan, toutes ses semaines.
+- Une semaine : dans Balance, `One week` affiche un sélecteur `‹ This week ›` (`Week of 7 Dec` pour les précédentes). Dans les stats d'un programme (S8b), c'est la semaine touchée dans `WeeklyChart` (`Week 3`) ; pour un plan, ce que la semaine prévoit. Semaine vide : `Nothing that week.`
+- `Total` : toute la période.
+
+Sous chaque bloc, la période en clair (`Weekly average over 5 weeks`, `Week of 7 Dec`, `Week 3: the week selected in the chart`, `Total over 5 weeks`). Les échecs restent toujours le total.
+- `Muscles` : barres horizontales des sets effectifs par muscle (primaire = 1, secondaire = 0,5), les 6 premiers puis `Show all N`.
+- `Grips` : temps sous tension par type de prise, puis par nombre de doigts (si plus d'un).
+- `Failed sets` : `8% of sets failed (12 / 150)`, puis les exercices qui ont des échecs, par taux décroissant (`Max hang · 3 / 18`). Les durées libres ne comptent pas.
+
+État vide : `No sets yet`.
+
+**Exercises** (`progress/exercises/index.tsx`) : chaque exercice avec au moins un set logué, le plus récemment logué en premier : icône de catégorie, nom, `5 logs · last 7 Dec`, et pour un exercice chargé la courbe des 12 dernières meilleures charges et la meilleure charge. Un tap ouvre son historique. État vide : `Nothing logged yet`.
+
+**Exercise history** (`progress/exercises/[exerciseId].tsx`, titre = nom de l'exercice, ouvert aussi par `See all` dans S11b) : courbe de la meilleure charge, puis toutes ses réalisations avec au moins un set (plus récentes en premier) : date, dosage, nombre de sets et d'échecs, meilleure charge réussie, badge `PR` sur la première fois où la meilleure charge a été atteinte. Un tap ouvre le log (S5).
 
 Les graphiques sont dessinés avec `react-native-svg` (courbe) et des vues (barres), sans bibliothèque de graphiques.
-
-**État vide** : `No hangs logged yet` + `Log a max hang test to start tracking.`
 
 ### S13 Settings
 
