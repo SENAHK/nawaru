@@ -20,6 +20,7 @@ import {
   getFreeWorkouts,
   getScheduledSessions,
   getTodayData,
+  lastEdgeMm,
   lastLoadKg,
   setPerformedOn,
   startWorkout,
@@ -267,6 +268,17 @@ describe('database flow', () => {
     assert.equal(lastLoadKg(db, athleteId, { ...key, gripType: 'pinch' }), 12);
     // An edge in the prescription narrows the search to it.
     assert.equal(lastLoadKg(db, athleteId, { ...key, gripType: 'half_crimp', edgeMm: 15 }), null);
+  });
+
+  it('pre-fills the edge used last time', () => {
+    const [lifts] = db.select().from(schema.exercise).where(eq(schema.exercise.slug, 'finger-lifts')).all();
+    const athleteId = getAthlete()!.id;
+    // Half crimp was logged on 20 mm, pinch without an edge.
+    assert.equal(lastEdgeMm(db, athleteId, { exerciseId: lifts.id, gripType: 'half_crimp', fingerCount: null }), 20);
+    assert.equal(lastEdgeMm(db, athleteId, { exerciseId: lifts.id, gripType: 'full_crimp', fingerCount: null }), 20);
+    const id = addFreeExercise(null, getAddExerciseDraft(lifts.id)!);
+    assert.equal(loadLogSession(id)!.details.edgeMm, 20);
+    db.update(schema.exerciseLog).set({ deletedAt: Date.now() }).where(eq(schema.exerciseLog.id, id)).run();
   });
 
   it('clears the log of one exercise, the rest of the session kept', () => {
