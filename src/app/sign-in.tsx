@@ -8,13 +8,15 @@ import { Illustration } from '@/components/illustrations';
 import { Button } from '@/components/button';
 import { TextField } from '@/components/text-field';
 import { ensureAccountData, useSyncStatus } from '@/sync/controller';
+import { reviewAccountEmail } from '@/sync/config';
 import { supabase } from '@/sync/supabase';
 import { space, useTheme } from '@/theme';
 
 // Sign-in with a code sent by email (docs/sync.md §5). Once signed
 // in, the sync controller downloads the account's data or uploads this
 // device's; the navigator then moves on to onboarding or the app by itself.
-// Supabase codes are 6 to 10 digits long (project setting).
+// Supabase codes are 6 to 10 digits long (project setting). The App Store
+// review account signs in with a password instead (reviewAccountEmail).
 const CODE_MIN = 6;
 const CODE_MAX = 10;
 
@@ -26,17 +28,25 @@ export default function SignInScreen() {
   const status = useSyncStatus();
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
-  const [step, setStep] = useState<'email' | 'code'>('email');
+  const [password, setPassword] = useState('');
+  const [step, setStep] = useState<'email' | 'code' | 'password'>('email');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const signedIn = status.auth === 'signed-in';
 
+  const normalizedEmail = email.trim().toLowerCase();
+
   const sendCode = async () => {
     if (!supabase) return;
+    if (normalizedEmail === reviewAccountEmail) {
+      setError(null);
+      setStep('password');
+      return;
+    }
     setBusy(true);
     setError(null);
-    const { error: failure } = await supabase.auth.signInWithOtp({ email: email.trim().toLowerCase() });
+    const { error: failure } = await supabase.auth.signInWithOtp({ email: normalizedEmail });
     setBusy(false);
     if (failure) setError(failure.message);
     else setStep('code');
@@ -47,12 +57,28 @@ export default function SignInScreen() {
     setBusy(true);
     setError(null);
     const { error: failure } = await supabase.auth.verifyOtp({
-      email: email.trim().toLowerCase(),
+      email: normalizedEmail,
       token: code.trim(),
       type: 'email',
     });
     setBusy(false);
     if (failure) setError(failure.message);
+  };
+
+  const signInWithPassword = async () => {
+    if (!supabase) return;
+    setBusy(true);
+    setError(null);
+    const { error: failure } = await supabase.auth.signInWithPassword({ email: normalizedEmail, password });
+    setBusy(false);
+    if (failure) setError(failure.message);
+  };
+
+  const useAnotherEmail = () => {
+    setStep('email');
+    setCode('');
+    setPassword('');
+    setError(null);
   };
 
   return (
@@ -74,7 +100,9 @@ export default function SignInScreen() {
               ? 'Getting your training data ready…'
               : step === 'email'
                 ? 'Sign in with your email. We send you a code, no password needed.'
-                : `Enter the code sent to ${email.trim()}.`}
+                : step === 'password'
+                  ? `Enter the password of ${email.trim()}.`
+                  : `Enter the code sent to ${email.trim()}.`}
           </AppText>
         </View>
 
@@ -108,6 +136,28 @@ export default function SignInScreen() {
               onPress={sendCode}
             />
           </>
+        ) : step === 'password' ? (
+          <>
+            <TextField
+              value={password}
+              onChangeText={setPassword}
+              placeholder="Password"
+              secureTextEntry
+              autoCapitalize="none"
+              autoCorrect={false}
+              textContentType="password"
+              autoComplete="current-password"
+              returnKeyType="done"
+              onSubmitEditing={signInWithPassword}
+            />
+            <Button
+              title={busy ? 'Checking…' : 'Sign in'}
+              size="lg"
+              disabled={busy || password.length === 0}
+              onPress={signInWithPassword}
+            />
+            <Button title="Use another email" variant="ghost" onPress={useAnotherEmail} />
+          </>
         ) : (
           <>
             <TextField
@@ -127,15 +177,7 @@ export default function SignInScreen() {
               onPress={verify}
             />
             <Button title="Send a new code" variant="ghost" disabled={busy} onPress={sendCode} />
-            <Button
-              title="Use another email"
-              variant="ghost"
-              onPress={() => {
-                setStep('email');
-                setCode('');
-                setError(null);
-              }}
-            />
+            <Button title="Use another email" variant="ghost" onPress={useAnotherEmail} />
           </>
         )}
 
