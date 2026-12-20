@@ -45,6 +45,7 @@
 ## 5. Comptes
 
 - Connexion par **code reçu par email** (6 à 10 chiffres selon le réglage du projet ; 8 sur NAWARU) (`signInWithOtp` puis `verifyOtp`), une seule fois par appareil ; la session est gardée dans `expo-sqlite/localStorage`. Pas de mot de passe.
+- **Compte de review Apple** : `reviewAccountEmail` (`src/sync/config.ts`, `review@nawaru.app`) est la seule adresse qui se connecte par **mot de passe** (`signInWithPassword`), car le testeur d'Apple ne peut pas lire un code envoyé par email. L'écran de connexion n'envoie pas de code à cette adresse et demande le mot de passe à la place. L'utilisateur est créé dans le dashboard Supabase (Authentication → Users → Add user, mot de passe, « Auto Confirm User »).
 - L'app utilise la clé **publishable** ; la clé **secrète** ne sert qu'aux scripts du Mac (`.env`, ignoré par git).
 - Dashboard Supabase : modèle d'email « Magic Link » avec `{{ .Token }}` pour envoyer le code.
 
