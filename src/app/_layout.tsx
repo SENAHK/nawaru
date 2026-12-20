@@ -144,6 +144,8 @@ function RootNavigator() {
           <Stack.Screen name="coaching/join" options={{ title: 'My coach' }} />
           <Stack.Screen name="coaching/clients" options={{ title: 'My clients' }} />
           <Stack.Screen name="coaching/client/[athleteId]" options={{ title: 'Client' }} />
+          <Stack.Screen name="coaching/program" options={{ title: 'Program' }} />
+          <Stack.Screen name="coaching/session" options={{ title: 'Session' }} />
         </Stack.Protected>
       </Stack>
       <ThemeFade />

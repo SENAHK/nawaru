@@ -82,11 +82,20 @@ export default function ClientScreen() {
                   key={program.id}
                   title={program.name}
                   subtitle={`${program.weeks} week${program.weeks === 1 ? '' : 's'}`}
+                  onPress={() =>
+                    router.push({ pathname: '/coaching/program', params: { athleteId, programId: program.id } })
+                  }
                 />
               ))
             ) : (
               <EmptyState illustration="chalk" title="No programs yet" text="Programs you write for this client show up here." />
             )}
+            {client ? (
+              <Button
+                title="New program"
+                onPress={() => router.push({ pathname: '/coaching/program', params: { athleteId } })}
+              />
+            ) : null}
           </View>
           {client ? <Button title="Stop coaching" variant="destructive" onPress={end} /> : null}
         </>

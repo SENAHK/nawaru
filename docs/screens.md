@@ -467,9 +467,17 @@ Côté coach (`src/app/coaching/clients.tsx`), en ligne uniquement (`coach_clien
 
 Côté coach (`src/app/coaching/client/[athleteId].tsx`), en ligne uniquement (`coach_pull`).
 
-- **Programs** : programmes écrits par ce coach pour ce client (nom, nombre de semaines). Vide : `No programs yet`.
+- **Programs** : programmes écrits par ce coach pour ce client (nom, nombre de semaines), tap = S17. Vide : `No programs yet`. Bouton `New program` (S17).
 - `Stop coaching` (confirmation : les programmes restent chez le client, le coach n'y a plus accès).
-- À venir : créer et modifier un programme pour le client avec l'éditeur S9.
+
+### S17 Program editor (coach, version simple)
+
+Côté coach (`src/app/coaching/program.tsx` et `session.tsx`), en ligne uniquement. Version réduite de S9 : pas de phases, de progression automatique, de vue grille ni de glisser-déposer. Le brouillon (`src/features/coaching/program-draft.ts`) vit en mémoire tant que l'écran est ouvert ; quitter sans enregistrer l'abandonne.
+
+- **Program** : nom (obligatoire), description, `Weeks` (Stepper 1 à 52 ; réduire supprime les séances des semaines retirées après confirmation), `Starts on` (lundis proposés comme dans l'EnrollSheet, défaut : lundi qui vient) pour un nouveau programme ; ensuite la date est fixe (`Started on 21 Dec`).
+- **Sessions** : onglets `Week 1`... ; 7 jours, chacun avec ses séances (nom ou `Session`, nombre d'exercices) et `+` pour en ajouter une. `Copy week 2 to the next weeks` remplace les semaines suivantes par une copie (confirmation).
+- **Séance** (S17b) : nom facultatif, jour (`Mon` à `Sun`), notes pour le client ; exercices dans l'ordre, chacun avec les champs de dosage de son schéma (mêmes Steppers que S6, valeurs par défaut de §3.3), charge cible si l'exercice mesure la charge (`No target load` pour l'enlever ; négative = assistance sur un exercice au poids du corps), notes, monter / descendre / retirer. `Add exercise` ouvre la bibliothèque en feuille. `Delete session`.
+- **Enregistrer** : `Send to client` (nouveau) ou `Save changes`, désactivé tant qu'il manque un nom, une séance, ou un exercice dans une séance (messages au-dessus du bouton). Envoie par `coach_push` seulement les lignes nouvelles ou changées : programme, séances, prescriptions, inscription (à la création, couleur libre parmi celles du coach chez ce client) et séances planifiées. En modification, l'inscription n'est pas touchée (le client a pu décaler ou mettre en pause) ; une séance déplacée décale ses dates à venir du même nombre de jours, une séance retirée garde ses dates passées, une séance ajoutée n'est planifiée que si sa date n'est pas passée. Les champs que la version simple n'affiche pas (prise, réglette, tempo...) sont conservés. Toast `Program sent` / `Program saved`.
 
 ## 3. Règles transverses
 
