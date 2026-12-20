@@ -21,6 +21,8 @@ import { db } from '@/db/client';
 import { DatabaseGate } from '@/db/provider';
 import { getAthlete } from '@/db/queries/profile';
 import { refreshDbQueries, useDbQuery } from '@/db/use-db-version';
+import { listCoachClients } from '@/features/coaching/api';
+import { resetSpace, setHasClients, useSpace } from '@/features/coaching/space';
 import { setActivityColors } from '@/features/timer/live-activity';
 import { restoreSession } from '@/features/timer/store';
 import { startSync, useSyncStatus } from '@/sync/controller';
@@ -92,6 +94,21 @@ function RootNavigator() {
   const needsAccount =
     sync.auth !== 'local-only' && (sync.auth !== 'signed-in' || deviceAccount !== sync.userId);
   const onboarded = useDbQuery(() => getAthlete() != null, 'athlete');
+  // Athlete or coach space: each has its own tab bar (docs/screens.md §1.1).
+  // The switch shows once the server says this account has clients.
+  const { space } = useSpace();
+  useEffect(() => {
+    if (needsAccount) {
+      resetSpace();
+      return;
+    }
+    if (sync.auth !== 'signed-in') return;
+    listCoachClients()
+      .then((clients) => setHasClients(clients.some((client) => client.status === 'active')))
+      .catch(() => {
+        // Offline: the stored answer stays until the next launch.
+      });
+  }, [needsAccount, sync.auth]);
   // The theme preference lives in the profile; the provider sits above the
   // database gate, so it is synced from here.
   const theme = useDbQuery(() => getAthlete()?.theme ?? DEFAULT_THEME, 'theme');
@@ -125,8 +142,15 @@ function RootNavigator() {
         <Stack.Protected guard={!needsAccount && !onboarded}>
           <Stack.Screen name="onboarding" options={{ headerShown: false }} />
         </Stack.Protected>
-        <Stack.Protected guard={!needsAccount && onboarded}>
+        <Stack.Protected guard={!needsAccount && onboarded && space === 'athlete'}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!needsAccount && onboarded && space === 'coach'}>
+          <Stack.Screen name="coach" options={{ headerShown: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!needsAccount && onboarded}>
+          {/* The sheet draws its own header, as add-exercise does. */}
+          <Stack.Screen name="profile" options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="session/[scheduledSessionId]" options={{ title: 'Session' }} />
           <Stack.Screen name="workout/[workoutId]" options={{ title: 'Free session' }} />
           <Stack.Screen
@@ -142,7 +166,6 @@ function RootNavigator() {
           <Stack.Screen name="add-exercise" options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="settings" options={{ title: 'Settings' }} />
           <Stack.Screen name="coaching/join" options={{ title: 'My coach' }} />
-          <Stack.Screen name="coaching/clients" options={{ title: 'My clients' }} />
           <Stack.Screen name="coaching/client/[athleteId]" options={{ title: 'Client' }} />
           <Stack.Screen name="coaching/program" options={{ title: 'Program' }} />
           <Stack.Screen name="coaching/session" options={{ title: 'Session' }} />

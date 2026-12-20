@@ -1,6 +1,5 @@
 import { Host, Slider, Switch } from '@expo/ui';
 import Constants from 'expo-constants';
-import { router } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
@@ -220,8 +219,6 @@ export default function SettingsScreen() {
 
       <AccountSection />
 
-      <CoachingSection />
-
       <Section title="Data">
         <AppText variant="bodySm" color="textSecondary">
           A backup file is a copy of everything on this phone. Importing one replaces all data here.
@@ -298,18 +295,6 @@ function AccountSection() {
         }
       />
       <Button title="Sign out" variant="ghost" onPress={confirmSignOut} />
-    </Section>
-  );
-}
-
-/** Links to the coach and client screens (docs/sync.md §6). They need the server. */
-function CoachingSection() {
-  const status = useSyncStatus();
-  if (status.auth === 'local-only') return null;
-  return (
-    <Section title="Coaching">
-      <Button title="My coach" variant="secondary" onPress={() => router.push('/coaching/join')} />
-      <Button title="My clients" variant="secondary" onPress={() => router.push('/coaching/clients')} />
     </Section>
   );
 }
