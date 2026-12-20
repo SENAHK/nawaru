@@ -50,6 +50,18 @@
 
 ## 6. Coach (V1 de test)
 
+### Coaching entre deux comptes (en cours)
+
+Migration `supabase/migrations/20261220120000_coaching.sql`, testée dans `tests/sync/coaching.test.ts`. Pas encore d'écrans dans l'app.
+
+- **Invitation** : le coach appelle `create_coach_invite()` (code à 8 caractères, usage unique, valable 7 jours) ; l'athlète appelle `accept_coach_invite(code)`. Les deux doivent avoir fini l'onboarding.
+- L'acceptation crée une ligne `coach_link` (serveur seulement, pas synchronisée) et écrit **dans le compte de l'athlète** un profil coach (`is_coach`, nom du coach) et une ligne `coach_athlete`, comme pour les coachs scriptés. Le profil athlète du coach n'est jamais passé en `is_coach` : l'app s'en sert pour trouver le profil athlète.
+- **Écriture** : `coach_push(athlete, changes)` (même format que `sync_push`) écrit `program`, `program_phase`, `planned_session`, `progression_rule`, `prescription`, `enrollment`, `scheduled_session` dans le compte de l'athlète. Chaque ligne doit appartenir, avant et après l'écriture, à un programme dont le propriétaire est le profil coach du lien ; sinon tout le lot est refusé. Le téléphone de l'athlète reçoit ces lignes par son `sync_pull` habituel.
+- **Lecture** : `coach_pull(athlete)` rend les programmes du coach pour cet athlète, tout ce qu'ils contiennent et les deux profils (sans curseur, en ligne seulement : un téléphone ne contient qu'un compte). `coach_clients()` liste les athlètes du coach.
+- **Fin** : `end_coach_link(link_id)`, depuis l'un ou l'autre côté. Les programmes restent chez l'athlète, le coach n'y a plus accès. Un nouveau code réactive le lien avec le même profil coach.
+
+### Coachs scriptés
+
 Pas d'interface coach : les programmes des testeurs sont écrits dans Postgres par des scripts (`scripts/supabase/`), avec la clé secrète et l'`account_id` du testeur. Ils arrivent sur le téléphone au tirage suivant.
 
 **Créer** un programme : le décrire dans `scripts/simone/` (ou un dossier par testeur), puis `npm run supabase:program` (`scripts/supabase/assign-program.ts`). Le script crée un **nouveau** programme avec de nouveaux identifiants : le relancer ferait un doublon.
