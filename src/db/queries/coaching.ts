@@ -1,0 +1,50 @@
+import { and, asc, eq, isNull } from 'drizzle-orm';
+
+import { db, schema } from '../client';
+
+const { coachAthlete, exercise, exerciseMeasure, userProfile } = schema;
+
+export type MyCoach = { coachProfileId: string; name: string };
+
+/** The coaches of the athlete using the app, from the synced coach_athlete rows. */
+export function getMyCoaches(): MyCoach[] {
+  return db
+    .select({ coachProfileId: userProfile.id, name: userProfile.displayName })
+    .from(coachAthlete)
+    .innerJoin(userProfile, eq(userProfile.id, coachAthlete.coachId))
+    .where(and(eq(coachAthlete.status, 'active'), isNull(coachAthlete.deletedAt), isNull(userProfile.deletedAt)))
+    .orderBy(asc(userProfile.displayName))
+    .all();
+}
+
+export type CatalogExercise = {
+  name: string;
+  scheme: (typeof exercise.$inferSelect)['dosageScheme'];
+  loadOnBodyweight: boolean;
+  /** Load is a measure of the exercise: the editor offers a target load. */
+  hasLoad: boolean;
+};
+
+/** Every exercise of the catalog, by id: names and dosage schemes for the program editor. */
+export function getCatalogExercises(): Map<string, CatalogExercise> {
+  const withLoad = new Set(
+    db
+      .select({ id: exerciseMeasure.exerciseId })
+      .from(exerciseMeasure)
+      .where(and(eq(exerciseMeasure.measure, 'load'), isNull(exerciseMeasure.deletedAt)))
+      .all()
+      .map((row) => row.id),
+  );
+  return new Map(
+    db
+      .select({
+        id: exercise.id,
+        name: exercise.name,
+        scheme: exercise.dosageScheme,
+        loadOnBodyweight: exercise.loadOnBodyweight,
+      })
+      .from(exercise)
+      .all()
+      .map(({ id, ...rest }) => [id, { ...rest, hasLoad: withLoad.has(id) }]),
+  );
+}
