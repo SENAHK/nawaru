@@ -141,6 +141,9 @@ function RootNavigator() {
           {/* The sheet draws its own header: the native one overlaps the content in a page sheet. */}
           <Stack.Screen name="add-exercise" options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+          <Stack.Screen name="coaching/join" options={{ title: 'My coach' }} />
+          <Stack.Screen name="coaching/clients" options={{ title: 'My clients' }} />
+          <Stack.Screen name="coaching/client/[athleteId]" options={{ title: 'Client' }} />
         </Stack.Protected>
       </Stack>
       <ThemeFade />

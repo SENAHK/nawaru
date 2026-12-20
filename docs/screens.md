@@ -439,6 +439,7 @@ Les graphiques sont dessinés avec `react-native-svg` (courbe) et des vues (barr
 | Appearance | Theme `Dark` / `Light` / `System` (défaut `Dark`), appliqué immédiatement. Il force aussi le style d'interface iOS de l'app (`Appearance.setColorScheme`), pour que la barre d'onglets, les alertes, les sélecteurs et les feuilles natives suivent le thème choisi et non celui du téléphone |
 | Timer | Get ready countdown (5 à 30 s, défaut 10), Side switch rest (5 à 30 s, défaut 10), Sounds on/off, Sound volume (curseur par pas de 5 %, enregistré 300 ms après le dernier mouvement), Haptics on/off. Les réglages s'appliquent au prochain exercice ouvert |
 | Account | `Signed in as` (email), `Last sync` (date et heure, `Syncing…`, nombre de changements à envoyer, dernière erreur), `Sync now`, `Sign out` (confirmation `Sign out?` : les données restent sur le serveur). Sans backend configuré : `Not connected to a server` |
+| Coaching | `My coach` (S14) et `My clients` (S15). Masqué sans backend configuré |
 | Data | `Export backup` (fichier JSON de toutes les données via la feuille de partage iOS), `Import backup` (remplace les données après confirmation) |
 | About | Version (`expo.version` de `app.json`) |
 
@@ -447,6 +448,28 @@ Chaque réglage est enregistré dès qu'il change, dans `user_profile`. Interrup
 **Sauvegarde** (`src/db/backup.ts`) : l'export écrit `nawaru-backup-AAAA-MM-JJ.json` (toutes les tables sauf `active_timer`, avec le nombre de migrations appliquées) et ouvre la feuille de partage (`expo-sharing`) : `Save to Files`, AirDrop, mail… L'import passe par le sélecteur de documents (`expo-document-picker`), vérifie le fichier (application, format, version de schéma pas plus récente, tables et colonnes connues) puis demande `Replace all data?` avec le nom du fichier, sa date et le nombre de lignes. Le remplacement se fait en une transaction, clés étrangères vérifiées à la fin : au moindre problème, rien ne change. Un timer en cours est fermé.
 
 > La protection des données est la synchro Supabase (`sync.md`). L'export / import JSON reste une copie de secours, et la seule protection si l'app tourne sans backend.
+
+### S14 My coach
+
+Côté athlète (`src/app/coaching/join.tsx`).
+
+- **Your coaches** (si au moins un) : coachs des lignes `coach_athlete` actives, bouton `Leave` (confirmation `Stop working with Mike?` : ses programmes restent, il ne peut plus les changer ni en ajouter). Un coach ajouté par script n'a pas de lien serveur et ne peut pas être quitté depuis l'app.
+- **Join a coach** : champ code `XXXX-XXXX` (8 caractères hexadécimaux, majuscules, tiret ajouté à l'affichage), bouton `Join`. Succès : synchro, toast `Mike is now your coach`, retour. Erreurs du serveur affichées sous le champ (`Invalid or expired code`, `Finish onboarding first`...).
+
+### S15 My clients
+
+Côté coach (`src/app/coaching/clients.tsx`), en ligne uniquement (`coach_clients`).
+
+- **Invite a client** : `Create a code` affiche le code en grand, `Valid 7 days, for one client`, `Share code` (feuille de partage avec un message d'explication) et `New code`.
+- **Clients** : liens actifs, nom et `Since 20 Dec 2026` ; tap = S16. Vide : `No clients yet`.
+
+### S16 Client
+
+Côté coach (`src/app/coaching/client/[athleteId].tsx`), en ligne uniquement (`coach_pull`).
+
+- **Programs** : programmes écrits par ce coach pour ce client (nom, nombre de semaines). Vide : `No programs yet`.
+- `Stop coaching` (confirmation : les programmes restent chez le client, le coach n'y a plus accès).
+- À venir : créer et modifier un programme pour le client avec l'éditeur S9.
 
 ## 3. Règles transverses
 
