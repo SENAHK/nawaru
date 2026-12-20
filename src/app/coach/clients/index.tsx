@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Share, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
+import { ProfileButton } from '@/components/avatar';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { EmptyState } from '@/components/empty-state';
@@ -10,11 +11,12 @@ import { ListItem } from '@/components/list-item';
 import { Screen } from '@/components/screen';
 import { SectionTitle } from '@/components/section-title';
 import { createCoachInvite, formatInviteCode, listCoachClients } from '@/features/coaching/api';
+import { setHasClients } from '@/features/coaching/space';
 import { useRemote } from '@/features/coaching/use-remote';
 import { formatDate } from '@/lib/format';
 import { space, useTheme } from '@/theme';
 
-// S15 My clients (docs/screens.md): invite a client, open one.
+// C1 Clients, home of the coach space (docs/screens.md): invite a client, open one.
 export default function ClientsScreen() {
   const { colors } = useTheme();
   const clients = useRemote(listCoachClients);
@@ -34,13 +36,16 @@ export default function ClientsScreen() {
 
   const share = (value: string) =>
     Share.share({
-      message: `Join me as your coach in Nawaru: Settings > My coach, then enter ${formatInviteCode(value)}`,
+      message: `Join me as your coach in Nawaru: tap your profile picture, then My coach, and enter ${formatInviteCode(value)}`,
     });
 
   const active = (clients.data ?? []).filter((client) => client.status === 'active');
+  useEffect(() => {
+    if (clients.data) setHasClients(active.length > 0);
+  }, [clients.data, active.length]);
 
   return (
-    <Screen scroll title="My clients" style={styles.content}>
+    <Screen scroll title="Clients" headerLeft={<ProfileButton />} style={styles.content}>
       <View style={styles.section}>
         <SectionTitle>Invite a client</SectionTitle>
         <Card style={styles.card}>
@@ -50,7 +55,7 @@ export default function ClientsScreen() {
                 {formatInviteCode(code)}
               </AppText>
               <AppText variant="bodySm" color="textSecondary" style={styles.centered}>
-                Valid 7 days, for one client. They enter it in Settings, My coach.
+                Valid 7 days, for one client. They enter it in their profile, My coach.
               </AppText>
               <Button title="Share code" onPress={() => share(code)} />
               <Button title="New code" variant="ghost" disabled={busy} onPress={invite} />

@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
-import { Avatar } from '@/components/avatar';
+import { ProfileButton } from '@/components/avatar';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Enter } from '@/components/enter';
@@ -20,7 +20,6 @@ import { Metric } from '@/components/metric';
 import { Screen } from '@/components/screen';
 import { SectionTitle } from '@/components/section-title';
 import { WeekRings } from '@/components/week-rings';
-import { getAthlete } from '@/db/queries/profile';
 import { getCalendarSessions, getTodayData } from '@/db/queries/schedule';
 import { useDbQuery } from '@/db/use-db-version';
 import { openSession, SessionCard } from '@/features/session/session-card';
@@ -44,7 +43,6 @@ export default function TodayScreen() {
     () => getCalendarSessions(monday, addDays(monday, 6)),
     `week-${monday}`,
   );
-  const athleteName = useDbQuery(() => getAthlete()?.displayName ?? null, 'athlete-name');
   const activeSession = useSession();
   const [missedOpen, setMissedOpen] = useState(false);
 
@@ -57,7 +55,7 @@ export default function TodayScreen() {
     <Screen
       title={formatDate(date)}
       scroll
-      headerLeft={<Avatar name={athleteName} />}
+      headerLeft={<ProfileButton />}
       headerRight={
         <IconButton icon={Settings} label="Settings" variant="plain" onPress={() => router.push('/settings')} />
       }

@@ -16,7 +16,20 @@ La TabBar est la barre d'onglets native d'iOS (`NativeTabs` d'Expo Router, effet
 | `Library` | `book` | S11 Library |
 | `Progress` | `chart.line.uptrend.xyaxis` | S12 Progress |
 
-Les réglages (S13) s'ouvrent depuis l'icône `settings` en haut à droite de Today.
+Les réglages (S13) s'ouvrent depuis l'icône `settings` en haut à droite de Today, ou depuis le profil (S13a).
+
+**Deux espaces.** L'app a un espace Athlète (la TabBar ci-dessus, groupe `(tabs)`) et un espace Coach (`coach/`, TabBar teintée `success`) :
+
+| Onglet coach | Icône (SF Symbol) | Écran racine |
+| --- | --- | --- |
+| `Clients` | `person.2` | C1 Clients |
+| `Programs` | `square.stack.3d.up` | C2 Programs |
+| `Library` | `book` | C3 Library |
+
+- L'avatar en haut à gauche des racines (Today, Clients, Programs, Library de l'espace Coach) ouvre le profil (S13a), où l'on change d'espace.
+- L'espace courant est gardé sur le téléphone (`src/features/coaching/space.ts`, `localStorage` d'expo-sqlite), pas synchronisé. Le changement passe par les `Stack.Protected` de `src/app/_layout.tsx` : un seul des deux espaces est atteignable à la fois.
+- Le choix d'espace apparaît (`coachEnabled`) dès que le serveur répond que le compte a au moins un client actif (vérifié au lancement et à chaque ouverture de C1), ou une fois l'espace Coach ouvert depuis `Coach athletes` dans le profil. L'avatar porte alors un badge. Se déconnecter remet l'espace Athlète sans choix.
+- Plus tard : un profil « coach uniquement » (choix Train / Coach / Both à l'onboarding) qui n'aurait que l'espace Coach.
 
 ### 1.2 Arborescence (Expo Router)
 
@@ -25,8 +38,9 @@ src/app/
   _layout.tsx                    # Theme, fonts, DB init, sync, sign-in and onboarding gates
   sign-in.tsx                    # S0a Sign in
   onboarding.tsx                 # S0
+  profile.tsx                    # S13a Profile (modal)
   (tabs)/
-    _layout.tsx                  # TabBar
+    _layout.tsx                  # TabBar (athlete space)
     index.tsx                    # S1 Today
     calendar.tsx                 # S2 Calendar
     programs.tsx                 # S7 Programs
@@ -48,6 +62,14 @@ src/app/
   exercise/[exerciseId].tsx          # S11b Exercise detail
   add-exercise.tsx                   # S6 Add exercise (modal)
   settings.tsx                       # S13
+  coach/_layout.tsx                  # TabBar (coach space)
+  coach/clients/index.tsx            # C1 Clients
+  coach/programs/index.tsx           # C2 Programs
+  coach/library/index.tsx            # C3 Library
+  coaching/join.tsx                  # S14 My coach
+  coaching/client/[athleteId].tsx    # S16 Client
+  coaching/program.tsx               # S17 Program editor (coach)
+  coaching/session.tsx               # S17b Session (coach)
 ```
 
 S6 est une route présentée en modal (feuille native iOS) : elle enchaîne deux étapes (recherche, puis dosage) et se remplace par S4 à la fin, ce qui est plus simple avec Expo Router qu'une feuille non routée.
@@ -439,7 +461,6 @@ Les graphiques sont dessinés avec `react-native-svg` (courbe) et des vues (barr
 | Appearance | Theme `Dark` / `Light` / `System` (défaut `Dark`), appliqué immédiatement. Il force aussi le style d'interface iOS de l'app (`Appearance.setColorScheme`), pour que la barre d'onglets, les alertes, les sélecteurs et les feuilles natives suivent le thème choisi et non celui du téléphone |
 | Timer | Get ready countdown (5 à 30 s, défaut 10), Side switch rest (5 à 30 s, défaut 10), Sounds on/off, Sound volume (curseur par pas de 5 %, enregistré 300 ms après le dernier mouvement), Haptics on/off. Les réglages s'appliquent au prochain exercice ouvert |
 | Account | `Signed in as` (email), `Last sync` (date et heure, `Syncing…`, nombre de changements à envoyer, dernière erreur), `Sync now`, `Sign out` (confirmation `Sign out?` : les données restent sur le serveur). Sans backend configuré : `Not connected to a server` |
-| Coaching | `My coach` (S14) et `My clients` (S15). Masqué sans backend configuré |
 | Data | `Export backup` (fichier JSON de toutes les données via la feuille de partage iOS), `Import backup` (remplace les données après confirmation) |
 | About | Version (`expo.version` de `app.json`) |
 
@@ -449,6 +470,15 @@ Chaque réglage est enregistré dès qu'il change, dans `user_profile`. Interrup
 
 > La protection des données est la synchro Supabase (`sync.md`). L'export / import JSON reste une copie de secours, et la seule protection si l'app tourne sans backend.
 
+### S13a Profile
+
+Modal ouvert par l'avatar (`src/app/profile.tsx`), en-tête maison comme S6 (`Done`).
+
+- **Identité** : avatar, nom, `Athlete` ou `Athlete and coach`.
+- **Space** (si `coachEnabled`) : `Athlete` (`My training`) et `Coach` (`My clients and their programs`), coche sur l'espace courant ; un tap ferme le profil et change d'espace.
+- **Coaching** (masqué sans backend) : `My coach` (noms des coachs, ou `Join a coach with their code`) ouvre S14 ; `Coach athletes` (seulement sans `coachEnabled`) ouvre l'espace Coach.
+- **Account** : `Settings` ouvre S13.
+
 ### S14 My coach
 
 Côté athlète (`src/app/coaching/join.tsx`).
@@ -456,12 +486,20 @@ Côté athlète (`src/app/coaching/join.tsx`).
 - **Your coaches** (si au moins un) : coachs des lignes `coach_athlete` actives, bouton `Leave` (confirmation `Stop working with Mike?` : ses programmes restent, il ne peut plus les changer ni en ajouter). Un coach ajouté par script n'a pas de lien serveur et ne peut pas être quitté depuis l'app.
 - **Join a coach** : champ code `XXXX-XXXX` (8 caractères hexadécimaux, majuscules, tiret ajouté à l'affichage), bouton `Join`. Succès : synchro, toast `Mike is now your coach`, retour. Erreurs du serveur affichées sous le champ (`Invalid or expired code`, `Finish onboarding first`...).
 
-### S15 My clients
+### C1 Clients (ex S15 My clients)
 
-Côté coach (`src/app/coaching/clients.tsx`), en ligne uniquement (`coach_clients`).
+Racine de l'espace Coach (`src/app/coach/clients/index.tsx`), en ligne uniquement (`coach_clients`). Le message partagé avec le code dit au client de passer par son profil, puis `My coach`.
 
 - **Invite a client** : `Create a code` affiche le code en grand, `Valid 7 days, for one client`, `Share code` (feuille de partage avec un message d'explication) et `New code`.
 - **Clients** : liens actifs, nom et `Since 20 Dec 2026` ; tap = S16. Vide : `No clients yet`.
+
+### C2 Programs
+
+Espace Coach (`src/app/coach/programs/index.tsx`), en ligne uniquement : une section par client actif (`coach_clients` puis `coach_pull` pour chacun), ses programmes (nom, nombre de semaines, tap = S17) et `New program for Léa` (S17). Vide : `No clients yet`.
+
+### C3 Library
+
+Espace Coach (`src/app/coach/library/index.tsx`) : la même liste que S11, un tap ouvre S11b.
 
 ### S16 Client
 
