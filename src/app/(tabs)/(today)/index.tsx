@@ -24,7 +24,7 @@ import { getCalendarSessions, getTodayData } from '@/db/queries/schedule';
 import { useDbQuery } from '@/db/use-db-version';
 import { openSession, SessionCard } from '@/features/session/session-card';
 import { useSession } from '@/features/timer/store';
-import { todayHero, weekRings } from '@/features/today/summary';
+import { todayHero, weekPages } from '@/features/today/summary';
 import { addDays, mondayOf } from '@/lib/dates';
 import { useToday } from '@/lib/use-today';
 import { formatDate, formatGrip } from '@/lib/format';
@@ -32,6 +32,9 @@ import { size, space, touch, useTheme } from '@/theme';
 
 const HAS_SESSION_BAR = Platform.OS === 'ios' && parseInt(String(Platform.Version), 10) >= 26;
 const ILLUSTRATION_SIZE = 140;
+// Weeks reachable by swiping the day strip.
+const WEEKS_PAST = 3;
+const WEEKS_AHEAD = 1;
 
 // S1 Today (docs/screens.md).
 export default function TodayScreen() {
@@ -39,9 +42,11 @@ export default function TodayScreen() {
   const date = useToday();
   const monday = mondayOf(date);
   const data = useDbQuery(() => getTodayData(date), date);
-  const weekSessions = useDbQuery(
-    () => getCalendarSessions(monday, addDays(monday, 6)),
-    `week-${monday}`,
+  const stripFrom = addDays(monday, -WEEKS_PAST * 7);
+  const stripTo = addDays(monday, WEEKS_AHEAD * 7 + 6);
+  const stripSessions = useDbQuery(
+    () => getCalendarSessions(stripFrom, stripTo),
+    `week-strip-${stripFrom}:${stripTo}`,
   );
   const activeSession = useSession();
   const [missedOpen, setMissedOpen] = useState(false);
@@ -62,7 +67,10 @@ export default function TodayScreen() {
       style={styles.screen}
     >
       <Enter style={styles.padded}>
-        <WeekRings days={weekRings(monday, date, weekSessions)} />
+        <WeekRings
+          weeks={weekPages(date, stripSessions, WEEKS_PAST, WEEKS_AHEAD)}
+          onPressDay={(day) => router.navigate({ pathname: '/calendar', params: { date: day, at: String(Date.now()) } })}
+        />
       </Enter>
 
       <Enter index={1} style={[styles.padded, styles.hero]}>

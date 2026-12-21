@@ -13,7 +13,16 @@ import { border, linearGradient, radius, space, touch, useTheme } from '@/theme'
 const dayFormat = new Intl.DateTimeFormat('en-GB', { weekday: 'short' });
 
 /** Seven cards, Monday first; each lists that day's sessions (docs/screens.md S2). */
-export function WeekView({ monday, sessions }: { monday: string; sessions: SessionSummary[] }) {
+export function WeekView({
+  monday,
+  sessions,
+  focus,
+}: {
+  monday: string;
+  sessions: SessionSummary[];
+  /** Day opened from Today's week strip, outlined. */
+  focus?: string | null;
+}) {
   const { colors, gradients } = useTheme();
   const now = useToday();
 
@@ -23,13 +32,18 @@ export function WeekView({ monday, sessions }: { monday: string; sessions: Sessi
         const date = addDays(monday, index);
         const day = sessions.filter((session) => session.scheduledDate === date);
         const isToday = date === now;
+        const isFocus = date === focus;
         return (
           <Enter
             key={date}
             index={index}
             style={[
               styles.day,
-              { backgroundColor: colors.card, borderColor: isToday ? colors.accent : colors.border },
+              {
+                backgroundColor: colors.card,
+                borderColor: isToday || isFocus ? colors.accent : colors.border,
+                borderWidth: isFocus ? border.selected : border.hairline,
+              },
             ]}>
             {/* Today: the date sits in a violet pill. */}
             <View
