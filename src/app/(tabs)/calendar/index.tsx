@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
@@ -21,6 +22,7 @@ import { space, useTheme } from '@/theme';
 
 type Mode = 'week' | 'month';
 const FREE = 'free';
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 // S2 Calendar (docs/screens.md).
 export default function CalendarScreen() {
@@ -31,6 +33,9 @@ export default function CalendarScreen() {
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const [day, setDay] = useState<string | null>(null);
   const [pending, setPending] = useState<SessionSummary | null>(null);
+  // Opened from Today's week strip: `date` is the tapped day, `at` makes each tap a new request.
+  const params = useLocalSearchParams<{ date?: string; at?: string }>();
+  const [focus, setFocus] = useState<string | null>(null);
 
   const monday = mondayOf(anchor);
   const month = startOfMonth(anchor);
@@ -46,6 +51,17 @@ export default function CalendarScreen() {
     setLastMove(direction);
     setAnchor(mode === 'week' ? addDays(monday, direction * 7) : startOfMonth(anchor, direction));
   };
+  // Adjusted during render (not in an effect) when a new tap arrives.
+  const [seenAt, setSeenAt] = useState<string | undefined>(undefined);
+  if (params.at !== seenAt) {
+    setSeenAt(params.at);
+    if (params.date && DATE.test(params.date)) {
+      setMode('week');
+      setAnchor(params.date);
+      setFocus(params.date);
+    }
+  }
+
   const toggle = (id: string) =>
     setHidden((current) => {
       const next = new Set(current);
@@ -92,7 +108,7 @@ export default function CalendarScreen() {
 
         <SwipePager pageKey={`${mode}:${from}`} direction={lastMove} onPrevious={() => move(-1)} onNext={() => move(1)}>
           {mode === 'week' ? (
-            <WeekView monday={monday} sessions={sessions} />
+            <WeekView monday={monday} sessions={sessions} focus={focus} />
           ) : (
             <MonthView from={from} to={to} month={month} sessions={sessions} onPressDay={setDay} />
           )}

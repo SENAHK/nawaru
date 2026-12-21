@@ -2,17 +2,21 @@
 // for the screen (docs/screens.md S1). Display rules only. Pure.
 
 import type { SessionSummary } from '@/db/queries/schedule';
-import { addDays, isoWeekday } from '@/lib/dates';
+import { addDays, isoWeekday, mondayOf } from '@/lib/dates';
 import { formatDate } from '@/lib/format';
 
 export type DayRing = {
   date: string;
   label: string;
+  /** Day of the month, shown inside the ring. */
+  dayOfMonth: number;
   accessibilityLabel: string;
   done: number;
   planned: number;
   missed: boolean;
   isToday: boolean;
+  /** Program colour of each session of the day (null: free session), at most three. */
+  dots: (string | null)[];
 };
 
 const letters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -28,6 +32,7 @@ export function weekRings(monday: string, today: string, sessions: SessionSummar
     const planned = Math.max(scheduled.length, done);
     const missed = done === 0 && scheduled.some((session) => session.status === 'missed');
     const name = names[isoWeekday(date) - 1];
+    const counted = ofDay.filter((session) => session.scheduledSessionId != null || session.status === 'done');
     const state = missed
       ? 'missed'
       : planned === 0
@@ -36,12 +41,53 @@ export function weekRings(monday: string, today: string, sessions: SessionSummar
     return {
       date,
       label,
-      accessibilityLabel: `${name}${date === today ? ', today' : ''}, ${state}`,
+      dayOfMonth: Number(date.slice(8)),
+      accessibilityLabel: `${name} ${Number(date.slice(8))}${date === today ? ', today' : ''}, ${state}`,
       done,
       planned,
       missed,
       isToday: date === today,
+      dots: counted.slice(0, MAX_DOTS).map((session) => session.program?.color ?? null),
     };
+  });
+}
+
+const MAX_DOTS = 3;
+
+export type WeekPage = {
+  monday: string;
+  /** "This week", "Last week", "2 weeks ago", "Next week". */
+  title: string;
+  /** "1 / 4 sessions", or what replaces it when nothing is planned. */
+  count: string;
+  isCurrent: boolean;
+  days: DayRing[];
+};
+
+function weekTitle(offset: number): string {
+  if (offset === 0) return 'This week';
+  if (offset === -1) return 'Last week';
+  if (offset === 1) return 'Next week';
+  return offset < 0 ? `${-offset} weeks ago` : `In ${offset} weeks`;
+}
+
+/** One page of rings per week, `past` weeks before the current one and `ahead` after it. */
+export function weekPages(
+  today: string,
+  sessions: SessionSummary[],
+  past: number,
+  ahead: number,
+): WeekPage[] {
+  const current = mondayOf(today);
+  return Array.from({ length: past + 1 + ahead }, (_, index) => {
+    const offset = index - past;
+    const monday = addDays(current, offset * 7);
+    const days = weekRings(monday, today, sessions);
+    const done = days.reduce((sum, day) => sum + day.done, 0);
+    const planned = days.reduce((sum, day) => sum + day.planned, 0);
+    const count =
+      planned > 0 ? `${done} / ${planned} sessions` : done > 0 ? `${done} ${done === 1 ? 'session' : 'sessions'}` : 'Nothing planned';
+    return { monday, title: weekTitle(offset), count, isCurrent: offset === 0, days };
   });
 }
 

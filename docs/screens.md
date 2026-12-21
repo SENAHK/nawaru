@@ -113,6 +113,7 @@ Action : `Get started` crée le `user_profile`, inscrit l'athlète aux programme
 
 **Contenu, de haut en bas :**
 
+0. **Barre des jours** (`WeekRings`) : un cercle par jour, la date dedans. Titre `This week` + `1 / 4 sessions`. Hiérarchie, du plus visible au moins visible : aujourd'hui (disque plein `textPrimary`, libellé `Today` ; vert `success` une fois tout fait), fait (anneau `success` épais sur `successSubtle`), en partie fait (arc `success`), prévu (anneau fin `textTertiary`), manqué (anneau fin en pointillés `missed`), repos (date seule). Sous chaque cercle, un point par séance dans la couleur de son programme (gris pour une séance libre). Scroll horizontal par semaine (3 semaines passées, 1 à venir) avec pagination ; hors de la semaine courante, un bouton `Today` y ramène. Une légende courte suit. Tap sur un jour : ouvre S2 en vue semaine sur ce jour, carte du jour entourée (paramètres `date` et `at`).
 1. **Today's sessions** : une carte par `scheduled_session` du jour, triées par programme puis `sort`.
    - Ligne 1 : `ProgramDot`, `Week 3 · Day 2`, nom du programme, `Badge` de statut.
    - Ligne 2 : nom de la séance (ou "Session" si vide), badge `TEST` si `is_test`.
