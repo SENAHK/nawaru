@@ -15,8 +15,6 @@ export type DayRing = {
   planned: number;
   missed: boolean;
   isToday: boolean;
-  /** Program colour of each session of the day (null: free session), at most three. */
-  dots: (string | null)[];
 };
 
 const letters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -32,7 +30,6 @@ export function weekRings(monday: string, today: string, sessions: SessionSummar
     const planned = Math.max(scheduled.length, done);
     const missed = done === 0 && scheduled.some((session) => session.status === 'missed');
     const name = names[isoWeekday(date) - 1];
-    const counted = ofDay.filter((session) => session.scheduledSessionId != null || session.status === 'done');
     const state = missed
       ? 'missed'
       : planned === 0
@@ -47,12 +44,9 @@ export function weekRings(monday: string, today: string, sessions: SessionSummar
       planned,
       missed,
       isToday: date === today,
-      dots: counted.slice(0, MAX_DOTS).map((session) => session.program?.color ?? null),
     };
   });
 }
-
-const MAX_DOTS = 3;
 
 export type WeekPage = {
   monday: string;
@@ -91,38 +85,15 @@ export function weekPages(
   });
 }
 
-export type Hero = { title: string; subtitle: string | null };
+export type EmptyDay = { title: string; subtitle: string };
 
-type HeroInput = {
-  /** Planned and free sessions of the day. */
-  sessions: SessionSummary[];
-  next: SessionSummary | null;
-  hasActiveProgram: boolean;
-  week: { done: number; planned: number };
-};
-
-/** The short sentence at the top of Today. */
-export function todayHero({ sessions, next, hasActiveProgram, week }: HeroInput): Hero {
-  const weekLine = hasActiveProgram && week.planned > 0 ? `${week.done} / ${week.planned} sessions this week` : null;
-  if (sessions.length === 0) {
-    if (!hasActiveProgram) {
-      return { title: 'Start a program', subtitle: 'Create your own or follow one from your coach.' };
-    }
-    return {
-      title: 'Rest day',
-      subtitle: next ? `Next: ${formatDate(next.scheduledDate)} · ${next.title}` : 'No session planned',
-    };
+/** What Today says when the day has no session. */
+export function emptyDay(next: SessionSummary | null, hasActiveProgram: boolean): EmptyDay {
+  if (!hasActiveProgram) {
+    return { title: 'Start a program', subtitle: 'Create your own or follow one from your coach.' };
   }
-  if (sessions.some((session) => session.status === 'in_progress')) {
-    return { title: 'Session in progress', subtitle: weekLine };
-  }
-  if (sessions.every((session) => session.status === 'done')) {
-    return { title: 'Done for today', subtitle: weekLine };
-  }
-  const todo = sessions.filter((session) => session.status !== 'done');
   return {
-    title: todo.length === 1 ? todo[0].title : `${todo.length} sessions today`,
-    subtitle: weekLine,
+    title: 'Rest day',
+    subtitle: next ? `Next: ${formatDate(next.scheduledDate)} · ${next.title}` : 'No session planned',
   };
 }
-

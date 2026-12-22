@@ -113,7 +113,7 @@ Action : `Get started` crée le `user_profile` et ouvre Today, sans coach ni pro
 
 **Contenu, de haut en bas :**
 
-0. **Barre des jours** (`WeekRings`) : un cercle par jour, la date dedans. Titre `This week` + `1 / 4 sessions`. Hiérarchie, du plus visible au moins visible : aujourd'hui (disque plein `textPrimary`, libellé `Today` ; vert `success` une fois tout fait), fait (anneau `success` épais sur `successSubtle`), en partie fait (arc `success`), prévu (anneau fin `textTertiary`), manqué (anneau fin en pointillés `missed`), repos (date seule). Sous chaque cercle, un point par séance dans la couleur de son programme (gris pour une séance libre). Scroll horizontal par semaine (3 semaines passées, 1 à venir) avec pagination ; hors de la semaine courante, un bouton `Today` y ramène. Une légende courte suit. Tap sur un jour : ouvre S2 en vue semaine sur ce jour, carte du jour entourée (paramètres `date` et `at`).
+0. **Barre des jours** (`WeekRings`) : un cercle par jour, la date dedans. Titre `This week` + `1 / 4 sessions`. Hiérarchie, du plus visible au moins visible : aujourd'hui (disque plein `textPrimary`, libellé `Today` ; vert `success` une fois tout fait), fait (anneau `success` épais sur `successSubtle`), en partie fait (arc `success`), prévu (anneau fin `textTertiary`), manqué (anneau fin en pointillés `missed`), repos (date seule). Ni points ni légende : le détail (séances, programmes) est dans le calendrier. Scroll horizontal par semaine (3 semaines passées, 1 à venir) avec pagination ; hors de la semaine courante, un bouton `Today` y ramène. Tap sur un jour : ouvre S2 en vue semaine sur ce jour, le jour tapé prend la mise en évidence (pastille et contour `accent`, à la place d'aujourd'hui) et la liste défile jusqu'à lui (paramètres `date` et `at`). Changer de période ou toucher `Today` la rend à aujourd'hui.
 1. **Today's sessions** : une carte par `scheduled_session` du jour, triées par programme puis `sort`.
    - Ligne 1 : `ProgramDot`, `Week 3 · Day 2`, nom du programme, `Badge` de statut.
    - Ligne 2 : nom de la séance (ou "Session" si vide), badge `TEST` si `is_test`.
@@ -125,9 +125,9 @@ Action : `Get started` crée le `user_profile` et ouvre Today, sans coach ni pro
 4. **Missed** (section repliée par défaut, visible seulement s'il y en a) : séances manquées des 7 derniers jours. Un tap ouvre S3.
 5. **This week** : deux petites stats côte à côte, `Sessions` (`3 / 5` faites / prévues cette semaine) et `Last max hang` (valeur et prise de la dernière référence, ou `No test yet`).
 
-**État vide** (aucune séance aujourd'hui) : `EmptyState` avec l'icône `moon`, le titre `Rest day` et le texte `Next: Wed 14 Jan · Finger strength`, ou `No session planned` s'il n'y a rien à venir. Le bouton `Add exercise` reste visible.
+**État vide** (aucune séance aujourd'hui ; sinon la carte de séance suit directement la barre des jours) : le titre `Rest day` et le texte `Next: Wed 14 Jan · Finger strength`, ou `No session planned` s'il n'y a rien à venir. Le bouton `Add exercise` reste visible.
 
-**Aucun programme actif** : `EmptyState` avec le titre `Start a program`, le texte `Create your own or follow one from your coach.` et le bouton `Go to programs`.
+**Aucun programme actif** : le titre `Start a program`, le texte `Create your own or follow one from your coach.` et le bouton `Go to programs`.
 
 ### S2 Calendar
 

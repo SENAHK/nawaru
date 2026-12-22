@@ -17,14 +17,18 @@ export function WeekView({
   monday,
   sessions,
   focus,
+  onFocusLayout,
 }: {
   monday: string;
   sessions: SessionSummary[];
-  /** Day opened from Today's week strip, outlined. */
+  /** Day opened from Today's week strip: it takes the highlight from today. */
   focus?: string | null;
+  /** Position of that day in the list, once laid out. */
+  onFocusLayout?: (y: number) => void;
 }) {
   const { colors, gradients } = useTheme();
   const now = useToday();
+  const selected = focus ?? now;
 
   return (
     <View style={styles.root}>
@@ -32,26 +36,26 @@ export function WeekView({
         const date = addDays(monday, index);
         const day = sessions.filter((session) => session.scheduledDate === date);
         const isToday = date === now;
-        const isFocus = date === focus;
+        const isSelected = date === selected;
         return (
           <Enter
             key={date}
             index={index}
+            onLayout={date === focus ? (event) => onFocusLayout?.(event.nativeEvent.layout.y) : undefined}
             style={[
               styles.day,
               {
                 backgroundColor: colors.card,
-                borderColor: isToday || isFocus ? colors.accent : colors.border,
-                borderWidth: isFocus ? border.selected : border.hairline,
+                borderColor: isSelected ? colors.accent : colors.border,
               },
             ]}>
-            {/* Today: the date sits in a violet pill. */}
+            {/* The selected day, today by default: the date sits in an accent pill. */}
             <View
-              style={[styles.dayLabel, isToday && { backgroundImage: linearGradient(gradients.accentFill) }]}>
-              <AppText variant="label" color={isToday ? 'onAccent' : 'textSecondary'}>
+              style={[styles.dayLabel, isSelected && { backgroundImage: linearGradient(gradients.accentFill) }]}>
+              <AppText variant="label" color={isSelected ? 'onAccent' : isToday ? 'accent' : 'textSecondary'}>
                 {dayFormat.format(new Date(`${date}T00:00:00`))}
               </AppText>
-              <AppText variant="title2" color={isToday ? 'onAccent' : 'textPrimary'}>
+              <AppText variant="title2" color={isSelected ? 'onAccent' : isToday ? 'accent' : 'textPrimary'}>
                 {Number(date.slice(8))}
               </AppText>
             </View>
