@@ -12,22 +12,20 @@ import { formatAddedLoad, formatShortDate } from '@/lib/format';
 import { space } from '@/theme';
 
 import { LineChart } from './line-chart';
-import { formatCombo, percentOfBodyweight, summarize } from './stats';
+import { formatCombo, percentOfBodyweight, summarize, type HangOverview, type HangSeries } from './stats';
 
 type Unit = 'kg' | 'bw';
 
-/** Max hang chart of one grip combination, with its record and its 8-week change (docs/screens.md S12). */
+/** Max hangs of the athlete of this phone (docs/screens.md S12). */
 export function MaxHangs({ date }: { date: string }) {
   const overview = useDbQuery(getHangOverview, 'hang-overview');
   const [comboKey, setComboKey] = useState<string | null>(null);
-  const [unit, setUnit] = useState<Unit>('kg');
   // Default: the combination used the most.
   const combo = overview.combos.find((item) => item.key === comboKey) ?? overview.combos[0] ?? null;
   const series = useDbQuery(
     () => (combo ? getHangSeries(combo) : { points: [], references: [] }),
     `hang-series:${combo?.key ?? ''}`,
   );
-
   if (!combo || series.points.length === 0) {
     return (
       <Card>
@@ -35,7 +33,21 @@ export function MaxHangs({ date }: { date: string }) {
       </Card>
     );
   }
+  return <HangChart date={date} overview={overview} combo={combo} series={series} onSelect={setComboKey} />;
+}
 
+type HangChartProps = {
+  date: string;
+  overview: HangOverview;
+  /** Combination shown, one of the overview's. */
+  combo: HangOverview['combos'][number];
+  series: HangSeries;
+  onSelect: (comboKey: string) => void;
+};
+
+/** Max hang chart of one grip combination, with its record and its 8-week change. */
+export function HangChart({ date, overview, combo, series, onSelect }: HangChartProps) {
+  const [unit, setUnit] = useState<Unit>('kg');
   const bodyweight = overview.bodyweightKg;
   const asBodyweight = unit === 'bw' && bodyweight != null;
   const format = (kg: number) =>
@@ -55,7 +67,7 @@ export function MaxHangs({ date }: { date: string }) {
               key={item.key}
               label={formatCombo(item)}
               selected={item.key === combo.key}
-              onPress={() => setComboKey(item.key)}
+              onPress={() => onSelect(item.key)}
             />
           ))}
         </ScrollView>

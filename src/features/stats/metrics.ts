@@ -185,8 +185,8 @@ const FREE_DURATION_SET_S = 10 * 60;
  */
 export function effectiveSets(log: StatLog): number {
   if (log.scheme === 'free_duration') {
-    const seconds = log.sets.reduce((sum, set) => sum + (set.durationS ?? log.dosage.totalDurationS ?? 0), 0);
-    return Math.round((seconds / FREE_DURATION_SET_S) * 10) / 10;
+    // Only the session row has a duration: its climbs are rows without one.
+    return Math.round((logSeconds(log) / FREE_DURATION_SET_S) * 10) / 10;
   }
   return doneUnits(log);
 }

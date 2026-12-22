@@ -313,6 +313,7 @@ Un workout est créé à la première action sur une séance (`Start session`, o
 
 ## 11. Hors V1 (déjà prévu dans le schéma)
 
-- `coach_athlete.logs_visible` et les champs template de `program` : utilisés en V2.
+- `coach_athlete.logs_visible` : à faux, le coach ne lit plus les logs (`coach_logs`, `sync.md` §6) ; pas encore de réglage dans l'app.
+- Les champs template de `program` : utilisés en V2.
 - Exercices custom : ajout futur de `exercise.owner_id` nullable (null = bibliothèque officielle).
 - Chat, marketplace, abonnement : nouvelles tables, pas d'impact sur l'existant.

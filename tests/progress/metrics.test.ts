@@ -149,6 +149,14 @@ describe('training stats', () => {
       sets: [1, 1, 1, 2, 2, 2].map((round, index) => set({ setIndex: index + 1, roundIndex: round })),
     });
     assert.equal(effectiveSets(circuit), 2);
+    // An hour of bouldering: the session row, then one row per climb without a duration.
+    const free = log({
+      scheme: 'free_duration',
+      category: 'climbing',
+      dosage: { ...dosage, totalDurationS: 3600 },
+      sets: [set({ durationS: 3600 }), set({ setIndex: 2, grade: '6C' }), set({ setIndex: 3, grade: '7A' })],
+    });
+    assert.equal(effectiveSets(free), 6);
     const repeaters = log({ scheme: 'intervals', dosage: { ...dosage, reps: 6, onS: 7 }, sets: [set(), set({ setIndex: 2, repsDone: 4 })] });
     assert.equal(timeUnderTension(repeaters), 70);
     const result = failures([workout({ logs: [hangs, pullUps] })]);

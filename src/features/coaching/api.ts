@@ -5,6 +5,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { supabase } from '@/sync/supabase';
 
+import type { ClientLogsPayload } from './history';
+
 export type CoachClient = {
   link_id: string;
   athlete_account_id: string;
@@ -52,6 +54,10 @@ export type ClientData = {
 /** The coach's programs for a client and everything under them. */
 export const pullClient = (athleteAccountId: string) =>
   call<ClientData>('coach_pull', { athlete: athleteAccountId });
+
+/** Everything a client logged since a date, and their sessions planned from then on. */
+export const pullClientLogs = (athleteAccountId: string, since: string) =>
+  call<ClientLogsPayload>('coach_logs', { athlete: athleteAccountId, since });
 
 /** Writes rows into a client's account, in the sync row format. */
 export const pushToClient = (athleteAccountId: string, changes: CoachRow[]) =>
