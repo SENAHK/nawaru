@@ -270,7 +270,7 @@ export function getCalendarPrograms(): { programId: string; name: string; color:
     .select({ programId: program.id, name: program.name, color: enrollment.color })
     .from(enrollment)
     .innerJoin(program, eq(program.id, enrollment.programId))
-    .where(and(eq(enrollment.athleteId, athlete.id), inArray(enrollment.status, ['active', 'paused'])))
+    .where(and(eq(enrollment.athleteId, athlete.id), inArray(enrollment.status, ['active', 'paused']), isNull(enrollment.deletedAt)))
     .orderBy(asc(program.name))
     .all();
 }

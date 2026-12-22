@@ -1,10 +1,11 @@
 import { Stack } from 'expo-router';
 import { useId, type ReactNode } from 'react';
-import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { Button } from '@/components/button';
+import { HAS_FLOATING_BARS } from '@/lib/platform';
 import { space, touch, useTheme } from '@/theme';
 
 export type FooterAction = {
@@ -29,8 +30,13 @@ type Props = {
   accessory?: ReactNode;
 };
 
+/**
+ * The native toolbar is kept for iOS 26 and later. Before, it is an opaque bar
+ * too short for our buttons, and expo-router never hides it when the screen
+ * goes away: it stayed, empty, under the tab bar.
+ */
 function usesToolbar(floating: boolean | undefined) {
-  return Platform.OS === 'ios' && !floating;
+  return HAS_FLOATING_BARS && !floating;
 }
 
 /**
@@ -49,7 +55,7 @@ export function useFooterSpace(floating?: boolean, rows = 1, accessory = false) 
 
 /**
  * The actions at the bottom of a screen, floating over the content with a
- * fade, like the header. On iOS (pushed screens) they live in the native
+ * fade, like the header. On iOS 26+ (pushed screens) they live in the native
  * bottom toolbar, with the system's blur and edge fade; the
  * screen's scroll view needs `contentInsetAdjustmentBehavior="automatic"`.
  * Elsewhere, and in modals, they sit over a gradient into the background.

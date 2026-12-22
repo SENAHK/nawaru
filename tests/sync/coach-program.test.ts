@@ -8,6 +8,7 @@ import type { PGlite } from '@electric-sql/pglite';
 
 import type { CoachRow } from '../../src/features/coaching/api';
 import {
+  canMoveStartDate,
   copyWeekForward,
   draftFromRows,
   draftProblems,
@@ -193,5 +194,44 @@ describe('coach program editor', () => {
     const [program] = await athleteRows('program');
     assert.equal(program.duration_days, 14);
     assert.ok((await athleteRows('planned_session')).every((row) => Number(row.week_index) <= 2));
+  });
+
+  it('moves the start until the client logs a session, client shifts and past dates included', async () => {
+    const pullAll = () => call<{ rows: CoachRow[]; logged_enrollments: string[] }>(pg, coach, 'coach_pull', { athlete });
+    const draftOf = async () => draftFromRows('prog', await pull());
+    const datesOf = async () => {
+      const weeks = new Map((await draftOf()).sessions.map((session) => [session.id, session]));
+      return (await athleteRows('scheduled_session')).flatMap((row) => {
+        const session = weeks.get(String(row.planned_session_id));
+        return session ? [[session.week, session.day, row.scheduled_date]] : [];
+      });
+    };
+
+    let data = await pullAll();
+    let current = await draftOf();
+    assert.equal(canMoveStartDate(current, data.rows, data.logged_enrollments), true);
+    // Today is past every session of the new dates.
+    await save({ ...current, startDate: '2026-12-14' }, '2027-02-01', 600);
+    assert.equal((await athleteRows('enrollment'))[0].start_date, '2026-12-14');
+    assert.deepEqual(await datesOf(), [[2, 3, '2026-12-23']]);
+
+    // A workout only opened does not lock the start; a logged set does.
+    const [scheduled] = (await athleteRows('scheduled_session')).filter((row) => row.scheduled_date === '2026-12-23');
+    await pg.query(
+      `insert into workout (id, athlete_id, scheduled_session_id, performed_on, account_id)
+       values ('w1', 'b-athlete', $1, '2026-12-23', $2)`,
+      [scheduled.id, athlete],
+    );
+    assert.deepEqual((await pullAll()).logged_enrollments, []);
+    await pg.query(`update workout set started_at = 1 where id = 'w1'`);
+    data = await pullAll();
+    current = await draftOf();
+    assert.deepEqual(data.logged_enrollments, ['enr']);
+    assert.equal(canMoveStartDate(current, data.rows, data.logged_enrollments), false);
+    await assert.rejects(save({ ...current, startDate: '2026-12-28' }, '2026-12-20', 700), /already logged a session/);
+    assert.equal((await athleteRows('enrollment'))[0].start_date, '2026-12-14');
+    // The rest of the program can still be edited.
+    await save({ ...current, name: 'Renamed' }, '2026-12-20', 800);
+    assert.equal((await athleteRows('program'))[0].name, 'Renamed');
   });
 });

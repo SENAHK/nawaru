@@ -1,8 +1,11 @@
 import { migrate } from 'drizzle-orm/expo-sqlite/migrator';
 import { useEffect, useState, type ReactNode } from 'react';
 
+import { readSyncState, wipeAccountData } from '@/sync/engine';
+
 import migrations from '../../drizzle/migrations';
 import { db } from './client';
+import { getAthlete } from './queries/profile';
 import { seedDatabase, syncCatalog } from './seed';
 
 let setup: Promise<void> | null = null;
@@ -12,6 +15,9 @@ function setupDatabase(): Promise<void> {
   setup ??= migrate(db, migrations).then(() => {
     seedDatabase(db);
     syncCatalog(db);
+    // Earlier versions seeded a demo coach and program: drop them from a phone
+    // that has neither an account nor a profile yet, before they are uploaded.
+    if (!getAthlete() && readSyncState(db).userId == null) wipeAccountData(db);
   });
   return setup;
 }

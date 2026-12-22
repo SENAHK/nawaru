@@ -4,7 +4,7 @@
 // `none` for bodyweight. Effort is RIR unless stated otherwise.
 // Finger lifts in 3-finger drag on a 20 mm edge (set on 2026-12-14; pinch has no edge).
 
-import type { PrescriptionSeed } from '../../src/db/seed/demo-program';
+import type { PrescriptionSeed } from '../program-seed';
 
 export type CoachPrescription = PrescriptionSeed & { tempo?: string };
 export type CoachSession = { day: number; name: string; prescriptions: CoachPrescription[] };

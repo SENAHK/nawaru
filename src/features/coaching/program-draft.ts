@@ -44,7 +44,7 @@ export type ProgramDraft = {
   name: string;
   description: string;
   weeks: number;
-  /** Monday the client starts on; fixed once the program is saved. */
+  /** Monday the client starts on; fixed once they logged a session. */
   startDate: string;
   color: string;
   sessions: SessionDraft[];
@@ -189,6 +189,12 @@ export function draftFromRows(programId: string, rows: CoachRow[]): ProgramDraft
   };
 }
 
+/** Whether the start of a saved program can still move: followed, and nothing logged yet. */
+export function canMoveStartDate(draft: ProgramDraft, rows: CoachRow[], loggedEnrollments: string[]): boolean {
+  const enrollment = rowsOf(rows, 'enrollment').find((row) => row.id === draft.enrollmentId);
+  return enrollment?.status === 'active' && !loggedEnrollments.includes(draft.enrollmentId);
+}
+
 /** Same content, ignoring the bookkeeping columns. */
 function sameRow(a: Row, b: Row): boolean {
   const strip = ({ updated_at: _u, created_at: _c, server_xid: _x, ...rest }: Row) => rest;
@@ -220,6 +226,8 @@ export type SaveOptions = {
  * The rows to push for a draft: new and changed rows only, removals as
  * deleted_at. On an edited program the enrollment is kept as is (the client
  * may have shifted or paused it), and only upcoming scheduled sessions move.
+ * A new start date (nothing logged yet) puts every session back on its
+ * planned day from that date, past ones included.
  */
 export function programRows(draft: ProgramDraft, options: SaveOptions): CoachRow[] {
   const { link, exercises, existing, now, today, newId } = options;
@@ -233,6 +241,8 @@ export function programRows(draft: ProgramDraft, options: SaveOptions): CoachRow
     (row) => row.enrollment_id === draft.enrollmentId && alive(row),
   );
   const isNew = !oldPrograms.has(draft.id);
+  const oldEnrollment = oldEnrollments.get(draft.enrollmentId);
+  const startMoved = oldEnrollment != null && oldEnrollment.start_date !== draft.startDate;
 
   const emit = (t: string, row: Row, before?: Row) => {
     const full = { created_at: before?.created_at ?? now, ...row, updated_at: now };
@@ -260,7 +270,9 @@ export function programRows(draft: ProgramDraft, options: SaveOptions): CoachRow
     oldPrograms.get(draft.id),
   );
 
-  if (!oldEnrollments.has(draft.enrollmentId)) {
+  if (oldEnrollment) {
+    if (startMoved) emit('enrollment', { ...oldEnrollment, start_date: draft.startDate }, oldEnrollment);
+  } else {
     emit('enrollment', {
       id: draft.enrollmentId,
       deleted_at: null,
@@ -339,7 +351,7 @@ export function programRows(draft: ProgramDraft, options: SaveOptions): CoachRow
     const dates = scheduled.filter((row) => row.planned_session_id === session.id);
     const target = addDays(draft.startDate, (session.week - 1) * 7 + (session.day - 1));
     if (dates.length === 0) {
-      if (isNew || target >= today) {
+      if (isNew || startMoved || target >= today) {
         emit('scheduled_session', {
           id: newId(),
           deleted_at: null,
@@ -348,6 +360,8 @@ export function programRows(draft: ProgramDraft, options: SaveOptions): CoachRow
           scheduled_date: target,
         });
       }
+    } else if (startMoved) {
+      for (const row of dates) emit('scheduled_session', { ...row, scheduled_date: target }, row);
     } else if (before) {
       // Moved to another day: shift the upcoming dates by the same amount,
       // which keeps any shift the client made on their side.
@@ -367,7 +381,7 @@ export function programRows(draft: ProgramDraft, options: SaveOptions): CoachRow
     if (before.program_id !== draft.id || keptSessions.has(id)) continue;
     remove('planned_session', before);
     for (const row of scheduled) {
-      if (row.planned_session_id === id && String(row.scheduled_date) >= today) remove('scheduled_session', row);
+      if (row.planned_session_id === id && (startMoved || String(row.scheduled_date) >= today)) remove('scheduled_session', row);
     }
   }
   for (const [id, before] of oldPrescriptions) {

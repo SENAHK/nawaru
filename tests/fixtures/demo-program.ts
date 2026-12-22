@@ -1,35 +1,12 @@
-import type { FingerCount, GripType, LoadMode, Side } from '../enums';
+// A coach and a four-week program for the tests. The app itself ships none.
 
-export type PrescriptionSeed = {
-  exercise: string; // exercise slug
-  sets?: number;
-  reps?: number;
-  durationS?: number;
-  onS?: number;
-  offS?: number;
-  restBetweenSetsS?: number;
-  rounds?: number;
-  itemsPerRound?: number;
-  slotDurationS?: number;
-  totalDurationS?: number;
-  loadMode?: LoadMode;
-  loadValue?: number;
-  gripType?: GripType;
-  fingerCount?: FingerCount;
-  side?: Side;
-  edgeMm?: number;
-  targetEffort?: number;
-  isTest?: boolean;
-  notes?: string;
-};
+import { eq } from 'drizzle-orm';
 
-export type SessionSeed = {
-  week: number;
-  day: number; // 1 = Monday
-  name: string;
-  isTest?: boolean;
-  prescriptions: PrescriptionSeed[];
-};
+import type { PrescriptionSeed, SessionSeed } from '../../scripts/program-seed';
+import { db, schema } from '../../src/db/client';
+import { assertValidDosage } from '../../src/db/dosage';
+import { enroll, requireAthlete } from '../../src/db/queries/profile';
+import { programColors } from '../../src/theme/tokens';
 
 export const demoCoach = { displayName: 'Coach Alex' };
 
@@ -139,3 +116,46 @@ export const demoProgram = {
     },
   ] satisfies SessionSeed[],
 };
+
+/** Writes the program for the athlete of the app's database and enrolls them from `startDate`. */
+export function enrollInDemoProgram(startDate: string): void {
+  const athlete = requireAthlete();
+  db.transaction((tx) => {
+    const [coach] = tx.insert(schema.userProfile).values({ ...demoCoach, isCoach: true }).returning().all();
+    tx.insert(schema.coachAthlete).values({ coachId: coach.id, athleteId: athlete.id }).run();
+    const { name, description, weeks, phases, sessions } = demoProgram;
+    const [program] = tx
+      .insert(schema.program)
+      .values({ ownerId: coach.id, athleteId: athlete.id, name, description, durationDays: weeks * 7 })
+      .returning()
+      .all();
+    phases.forEach((phase, sort) => tx.insert(schema.programPhase).values({ programId: program.id, ...phase, sort }).run());
+    for (const session of sessions as SessionSeed[]) {
+      const [planned] = tx
+        .insert(schema.plannedSession)
+        .values({
+          programId: program.id,
+          weekIndex: session.week,
+          dayOfWeek: session.day,
+          name: session.name,
+          isTest: session.isTest ?? false,
+        })
+        .returning()
+        .all();
+      session.prescriptions.forEach(({ exercise: slug, ...values }, sort) => {
+        const [exercise] = tx.select().from(schema.exercise).where(eq(schema.exercise.slug, slug)).all();
+        assertValidDosage(exercise.dosageScheme, values);
+        tx.insert(schema.prescription)
+          .values({
+            plannedSessionId: planned.id,
+            exerciseId: exercise.id,
+            sort,
+            effortScale: exercise.defaultEffortScale,
+            ...values,
+          })
+          .run();
+      });
+    }
+    enroll(tx, athlete.id, program.id, startDate, programColors[0]);
+  });
+}

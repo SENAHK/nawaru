@@ -11,6 +11,8 @@ export type Editing = {
   /** coach_pull rows when editing started: what saving compares against. */
   existing: CoachRow[];
   isNew: boolean;
+  /** New program, or one the client has not logged yet. */
+  canMoveStart: boolean;
   draft: ProgramDraft;
 };
 

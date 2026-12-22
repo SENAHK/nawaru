@@ -300,14 +300,14 @@ Une validation côté code (schéma Zod par `dosage_scheme`) garantit que les co
 | Schéma Drizzle | `src/db/schema.ts` (énumérations dans `src/db/enums.ts`) |
 | Migrations SQL générées | `drizzle/` ; régénérer avec `npm run db:generate` après toute modification du schéma |
 | Validation des dosages (Zod) | `src/db/dosage.ts` |
-| Seed | `src/db/seed/` : `catalog.ts` (muscles, équipement, exercices : copie du catalogue du serveur pour les installations hors ligne), `demo-program.ts` (coach factice et programme de démo). `syncCatalog` aligne la bibliothèque locale sur le code tant que l'appareil n'a jamais reçu le catalogue du serveur (`sync.md` §2) |
+| Seed | `src/db/seed/` : `catalog.ts` (muscles, équipement, exercices : copie du catalogue du serveur pour les installations hors ligne). Aucun coach ni programme : le programme de démo des tests est dans `tests/fixtures/demo-program.ts`. `syncCatalog` aligne la bibliothèque locale sur le code tant que l'appareil n'a jamais reçu le catalogue du serveur (`sync.md` §2) |
 | Synchro | `src/sync/` (client Supabase, moteur, contrôleur) ; serveur dans `supabase/migrations/` ; scripts dans `scripts/supabase/` |
 | Programmes des testeurs | `scripts/simone/program*.ts` : description lisible des programmes écrits sur le serveur, à tenir à jour quand une modification est faite en base (`sync.md` §6) |
 | Contrôle du seed | `npm run check:seed` applique les migrations et le seed à une base SQLite en mémoire, clés étrangères et contraintes `CHECK` actives |
 | Requêtes | `src/db/queries/` ; les écrans les lisent avec `useDbQuery` (instantané `useSyncExternalStore` mis en cache par version), relu à chaque changement de la base et à chaque navigation |
 | Tests | `npm test` : logique pure (timer, calendrier, charges) et un parcours complet en base (onboarding, séance de test, référence, charges en %, logs libres, inscriptions : décalage, pause, reprise, arrêt), sur une base SQLite en mémoire |
 
-Le seed est chargé dans la base du téléphone au premier lancement, quand la table `exercise` est vide ; la synchro remplace ensuite le catalogue par celui du serveur. À l'onboarding, les programmes du coach factice sont rattachés à l'athlète et inscrits avec, pour date de début, le lundi de la semaine en cours.
+Le seed est chargé dans la base du téléphone au premier lancement, quand la table `exercise` est vide ; la synchro remplace ensuite le catalogue par celui du serveur. L'onboarding ne crée que le profil. Les versions jusqu'à 1.1.0 ajoutaient un coach factice (« Coach Alex ») et son programme : au lancement, l'app les retire d'un téléphone qui n'a encore ni compte ni profil.
 
 Un workout est créé à la première action sur une séance (`Start session`, ou ouverture d'un exercice), avec un `exercise_log` par prescription : dosage, prise et charge résolue y sont copiés à ce moment-là.
 

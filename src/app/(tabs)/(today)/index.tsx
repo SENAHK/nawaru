@@ -6,7 +6,7 @@ import {
   Settings,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { ProfileButton } from '@/components/avatar';
@@ -26,11 +26,11 @@ import { openSession, SessionCard } from '@/features/session/session-card';
 import { useSession } from '@/features/timer/store';
 import { todayHero, weekPages } from '@/features/today/summary';
 import { addDays, mondayOf } from '@/lib/dates';
+import { HAS_FLOATING_BARS } from '@/lib/platform';
 import { useToday } from '@/lib/use-today';
 import { formatDate, formatGrip } from '@/lib/format';
 import { size, space, touch, useTheme } from '@/theme';
 
-const HAS_SESSION_BAR = Platform.OS === 'ios' && parseInt(String(Platform.Version), 10) >= 26;
 const ILLUSTRATION_SIZE = 140;
 // Weeks reachable by swiping the day strip.
 const WEEKS_PAST = 3;
@@ -98,7 +98,7 @@ export default function TodayScreen() {
 
       <View style={[styles.padded, styles.sections]}>
         {/* The session bar sits above the tab bar from iOS 26; earlier versions resume from here. */}
-        {!HAS_SESSION_BAR && activeSession?.timer ? (
+        {!HAS_FLOATING_BARS && activeSession?.timer ? (
           <Button
             title={`Resume ${activeSession.exerciseName}`}
             size="lg"

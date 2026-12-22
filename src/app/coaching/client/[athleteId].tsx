@@ -17,7 +17,7 @@ type ClientProgram = { id: string; name: string; weeks: number; deleted: boolean
 
 /** The client and the programs this coach wrote for them. */
 async function loadClient(athleteId: string) {
-  const [clients, rows] = await Promise.all([listCoachClients(), pullClient(athleteId)]);
+  const [clients, { rows }] = await Promise.all([listCoachClients(), pullClient(athleteId)]);
   const client = clients.find((entry) => entry.athlete_account_id === athleteId && entry.status === 'active');
   const programs: ClientProgram[] = rows
     .filter((row) => row.t === 'program')
