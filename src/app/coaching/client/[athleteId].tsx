@@ -1,111 +1,92 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
+import { Ellipsis } from 'lucide-react-native';
+import { useState } from 'react';
+import { Alert, StyleSheet } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { Button } from '@/components/button';
-import { Card } from '@/components/card';
-import { EmptyState } from '@/components/empty-state';
-import { ListItem } from '@/components/list-item';
+import { IconButton } from '@/components/icon-button';
 import { Screen } from '@/components/screen';
-import { SectionTitle } from '@/components/section-title';
+import { SegmentedControl } from '@/components/segmented-control';
 import { showToast } from '@/components/toast';
-import { endCoachLink, listCoachClients, pullClient } from '@/features/coaching/api';
+import { endCoachLink } from '@/features/coaching/api';
+import { cachedClient, loadClient } from '@/features/coaching/client-data';
+import { ClientOverview } from '@/features/coaching/client-overview';
+import { RemoteState } from '@/features/coaching/client-parts';
+import { ClientProgress } from '@/features/coaching/client-progress';
+import { ClientSessions } from '@/features/coaching/client-sessions';
 import { useRemote } from '@/features/coaching/use-remote';
-import { space, useTheme } from '@/theme';
+import { space } from '@/theme';
 
-type ClientProgram = { id: string; name: string; weeks: number; deleted: boolean };
+type Section = 'overview' | 'sessions' | 'progress';
 
-/** The client and the programs this coach wrote for them. */
-async function loadClient(athleteId: string) {
-  const [clients, { rows }] = await Promise.all([listCoachClients(), pullClient(athleteId)]);
-  const client = clients.find((entry) => entry.athlete_account_id === athleteId && entry.status === 'active');
-  const programs: ClientProgram[] = rows
-    .filter((row) => row.t === 'program')
-    .map((row) => ({
-      id: String(row.r.id),
-      name: String(row.r.name),
-      weeks: Math.ceil(Number(row.r.duration_days) / 7),
-      deleted: row.r.deleted_at != null,
-    }))
-    .filter((program) => !program.deleted);
-  return { client, programs };
-}
-
-// S16 Client (docs/screens.md): a client's programs, online only.
+// S16 Client (docs/screens.md): a client's week, load, sessions, progress and
+// programs, online only.
 export default function ClientScreen() {
-  const { colors } = useTheme();
-  const { athleteId } = useLocalSearchParams<{ athleteId: string }>();
-  const remote = useRemote(() => loadClient(athleteId));
-  const client = remote.data?.client;
-  const name = client?.athlete_name ?? 'Client';
+  const { athleteId, section: opened } = useLocalSearchParams<{ athleteId: string; section?: string }>();
+  const remote = useRemote(() => loadClient(athleteId), { initial: () => cachedClient(athleteId) });
+  const [section, setSection] = useState<Section>(opened === 'sessions' ? 'sessions' : 'overview');
+  const client = remote.data;
+  const name = client?.name ?? 'Client';
 
-  const end = () => {
+  const end = async () => {
     if (!client) return;
-    Alert.alert(
-      `Stop coaching ${name}?`,
-      'Your programs stay in their app, but you can no longer see or change them.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Stop',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await endCoachLink(client.link_id);
-              showToast(`You no longer coach ${name}`);
-              router.back();
-            } catch (failure) {
-              Alert.alert('Could not stop', failure instanceof Error ? failure.message : String(failure));
-            }
-          },
-        },
-      ],
-    );
+    try {
+      await endCoachLink(client.link.link_id);
+      showToast(`You no longer coach ${name}`);
+      router.back();
+    } catch (failure) {
+      Alert.alert('Could not stop', failure instanceof Error ? failure.message : String(failure));
+    }
   };
 
+  const confirmEnd = () =>
+    Alert.alert(
+      `Stop coaching ${name}?`,
+      'Your programs stay in their app, but you can no longer see or change them, nor see their training.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Stop', style: 'destructive', onPress: end },
+      ],
+    );
+
+  const options = () =>
+    Alert.alert(name, undefined, [
+      { text: 'Stop coaching', style: 'destructive', onPress: confirmEnd },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+
   return (
-    <Screen scroll title={name} style={styles.content}>
-      {remote.loading && !remote.data ? (
-        <ActivityIndicator color={colors.accent} />
-      ) : remote.error ? (
-        <Card style={styles.card}>
-          <AppText color="danger">{remote.error}</AppText>
-          <Button title="Try again" variant="secondary" onPress={remote.reload} />
-        </Card>
-      ) : (
+    <Screen
+      scroll
+      title={name}
+      headerRight={
+        client ? <IconButton icon={Ellipsis} label="Client options" variant="plain" onPress={options} /> : undefined
+      }
+      style={styles.content}>
+      <RemoteState remote={remote} />
+      {client ? (
         <>
-          <View style={styles.section}>
-            <SectionTitle>Programs</SectionTitle>
-            {remote.data && remote.data.programs.length > 0 ? (
-              remote.data.programs.map((program) => (
-                <ListItem
-                  key={program.id}
-                  title={program.name}
-                  subtitle={`${program.weeks} week${program.weeks === 1 ? '' : 's'}`}
-                  onPress={() =>
-                    router.push({ pathname: '/coaching/program', params: { athleteId, programId: program.id } })
-                  }
-                />
-              ))
-            ) : (
-              <EmptyState illustration="chalk" title="No programs yet" text="Programs you write for this client show up here." />
-            )}
-            {client ? (
-              <Button
-                title="New program"
-                onPress={() => router.push({ pathname: '/coaching/program', params: { athleteId } })}
-              />
-            ) : null}
-          </View>
-          {client ? <Button title="Stop coaching" variant="destructive" onPress={end} /> : null}
+          <SegmentedControl
+            options={[
+              { value: 'overview', label: 'Overview' },
+              { value: 'sessions', label: 'Sessions' },
+              { value: 'progress', label: 'Progress' },
+            ]}
+            value={section}
+            onChange={setSection}
+          />
+          {section === 'overview' ? (
+            <ClientOverview client={client} onOpenSessions={() => setSection('sessions')} />
+          ) : section === 'sessions' ? (
+            <ClientSessions client={client} />
+          ) : (
+            <ClientProgress client={client} />
+          )}
         </>
-      )}
+      ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { gap: space[6], paddingTop: space[2] },
-  section: { gap: space[2] },
-  card: { gap: space[4] },
+  content: { gap: space[4], paddingTop: space[2] },
 });

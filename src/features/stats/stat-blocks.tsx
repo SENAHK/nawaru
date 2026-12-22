@@ -194,7 +194,7 @@ export function LoadRatioCard({ ratio, assumedSessions }: { ratio: LoadRatio; as
 }
 
 type TotalsProps = {
-  data: Distribution;
+  data: Pick<Distribution, 'totals'>;
   bodyweightKg: number | null;
   gradeSystem: BoulderGradeSystem;
   /** False for a plan: no session load before sessions happen. */

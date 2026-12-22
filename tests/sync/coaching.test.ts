@@ -218,11 +218,74 @@ describe('coach writes', () => {
   });
 });
 
+describe('coach reads the logs', () => {
+  const base = { created_at: 1, updated_at: 1 };
+  type Logs = {
+    first_logged_on: string | null;
+    sessions: { id: string; title: string | null; own: boolean }[];
+    workouts: { id: string }[];
+    logs: Record<string, unknown>[];
+    sets: Record<string, unknown>[];
+    exercises: { id: string; hangboard: boolean }[];
+  };
+  const logs = (userId: string, since: string) => call<Logs>(pg, userId, 'coach_logs', { athlete, since });
+
+  before(async () => {
+    const workoutRow = (id: string, day: string, extra: Record<string, unknown> = {}): Row => ({
+      t: 'workout',
+      r: { ...base, id, athlete_id: 'b-athlete', performed_on: day, notes: '', ...extra },
+    });
+    const logRow = (id: string, workoutId: string): Row => ({
+      t: 'exercise_log',
+      r: { ...base, id, workout_id: workoutId, exercise_id: 'ex:max-hang', sort: 0, sets: 5, duration_s: 10, notes: '' },
+    });
+    const setRow = (id: string, logId: string, extra: Record<string, unknown> = {}): Row => ({
+      t: 'set_log',
+      r: { ...base, id, exercise_log_id: logId, set_index: 1, load_kg: 20, result: 'success', ...extra },
+    });
+    await rpc(pg, athlete, 'sync_push', [
+      workoutRow('w-old', '2026-01-05'), logRow('l-old', 'w-old'), setRow('s-old', 'l-old'),
+      workoutRow('w-plan', '2026-12-22', { scheduled_session_id: 'c-sch', notes: 'Felt good' }),
+      logRow('l-plan', 'w-plan'), setRow('s-plan', 'l-plan'), setRow('s-gone', 'l-plan', { set_index: 2, deleted_at: 2 }),
+      workoutRow('w-free', '2026-12-23'), logRow('l-free', 'w-free'), setRow('s-free', 'l-free'),
+      workoutRow('w-gone', '2026-12-24', { deleted_at: 2 }),
+    ]);
+    // The coach trains too: their own logs never leak into a client's.
+    await rpc(pg, coach, 'sync_push', [
+      { t: 'workout', r: { ...base, id: 'w-coach', athlete_id: 'a-athlete', performed_on: '2026-12-22', notes: '' } },
+    ]);
+  });
+
+  it('gives planned and free workouts since a date, without what was deleted', async () => {
+    const found = await logs(coach, '2026-12-01');
+    assert.deepEqual(found.workouts.map((row) => row.id), ['w-plan', 'w-free']);
+    assert.deepEqual(found.logs.map((row) => row.id).sort(), ['l-free', 'l-plan']);
+    assert.equal(found.sets.length, 2);
+    assert.deepEqual(found.sessions.map((row) => [row.id, row.own]), [['c-sch', true]]);
+    assert.deepEqual(found.exercises.map((row) => [row.id, row.hangboard]), [['ex:max-hang', true]]);
+    assert.equal(found.first_logged_on, '2026-01-05');
+    assert.equal('account_id' in found.logs[0], false);
+  });
+
+  it('refuses anyone but the coach', async () => {
+    await assert.rejects(logs(userC, '2026-12-01'), /Not the coach/);
+    await assert.rejects(call(pg, null, 'coach_logs', { athlete, since: '2026-12-01' }), /permission denied|Not signed in/);
+    await assert.rejects(call(pg, athlete, 'coach_logs', { athlete: coach, since: '2026-12-01' }), /Not the coach/);
+  });
+
+  it('respects logs_visible', async () => {
+    await pg.query(`update coach_athlete set logs_visible = false where account_id = $1`, [athlete]);
+    await assert.rejects(logs(coach, '2026-12-01'), /does not share/);
+    await pg.query(`update coach_athlete set logs_visible = true where account_id = $1`, [athlete]);
+  });
+});
+
 describe('ending a link', () => {
   it('cuts the coach off and marks the link ended for the athlete', async () => {
     await assert.rejects(call(pg, userC, 'end_coach_link', { link_id: linkId }), /No such active link/);
     await call(pg, athlete, 'end_coach_link', { link_id: linkId });
     await assert.rejects(call(pg, coach, 'coach_pull', { athlete }), /Not the coach/);
+    await assert.rejects(call(pg, coach, 'coach_logs', { athlete, since: '2026-12-01' }), /Not the coach/);
     const pulled = await rpc<Pull>(pg, athlete, 'sync_pull', 0);
     assert.equal(pulled.rows.find((row) => row.t === 'coach_athlete')?.r.status, 'ended');
     assert.ok(pulled.rows.some((row) => row.t === 'program' && row.r.id === 'c-prog'));

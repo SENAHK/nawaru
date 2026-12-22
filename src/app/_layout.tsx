@@ -22,6 +22,7 @@ import { DatabaseGate } from '@/db/provider';
 import { getAthlete } from '@/db/queries/profile';
 import { refreshDbQueries, useDbQuery } from '@/db/use-db-version';
 import { listCoachClients } from '@/features/coaching/api';
+import { clearClientData } from '@/features/coaching/client-data';
 import { resetSpace, setHasClients, useSpace } from '@/features/coaching/space';
 import { setActivityColors } from '@/features/timer/live-activity';
 import { restoreSession } from '@/features/timer/store';
@@ -100,6 +101,7 @@ function RootNavigator() {
   useEffect(() => {
     if (needsAccount) {
       resetSpace();
+      clearClientData();
       return;
     }
     if (sync.auth !== 'signed-in') return;
@@ -167,6 +169,8 @@ function RootNavigator() {
           <Stack.Screen name="settings" options={{ title: 'Settings' }} />
           <Stack.Screen name="coaching/join" options={{ title: 'My coach' }} />
           <Stack.Screen name="coaching/client/[athleteId]" options={{ title: 'Client' }} />
+          <Stack.Screen name="coaching/load" options={{ title: 'Training load' }} />
+          <Stack.Screen name="coaching/log" options={{ title: 'Session log' }} />
           <Stack.Screen name="coaching/program" options={{ title: 'Program' }} />
           <Stack.Screen name="coaching/session" options={{ title: 'Session' }} />
         </Stack.Protected>

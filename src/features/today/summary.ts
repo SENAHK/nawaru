@@ -17,11 +17,14 @@ export type DayRing = {
   isToday: boolean;
 };
 
+/** What the rings read of a session. */
+type RingSession = Pick<SessionSummary, 'scheduledSessionId' | 'scheduledDate' | 'status'>;
+
 const letters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 /** One ring per day of the week starting on `monday`. Free sessions count once done. */
-export function weekRings(monday: string, today: string, sessions: SessionSummary[]): DayRing[] {
+export function weekRings(monday: string, today: string, sessions: RingSession[]): DayRing[] {
   return letters.map((label, index) => {
     const date = addDays(monday, index);
     const ofDay = sessions.filter((session) => session.scheduledDate === date);
@@ -68,7 +71,7 @@ function weekTitle(offset: number): string {
 /** One page of rings per week, `past` weeks before the current one and `ahead` after it. */
 export function weekPages(
   today: string,
-  sessions: SessionSummary[],
+  sessions: RingSession[],
   past: number,
   ahead: number,
 ): WeekPage[] {

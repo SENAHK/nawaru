@@ -53,12 +53,13 @@
 
 ### Coaching entre deux comptes (en cours)
 
-Migration `supabase/migrations/20261220120000_coaching.sql`, testée dans `tests/sync/coaching.test.ts`. Pas encore d'écrans dans l'app.
+Migration `supabase/migrations/20261220120000_coaching.sql`, testée dans `tests/sync/coaching.test.ts`. Écrans : `screens.md`, C0 à C3 et S16 à S19.
 
 - **Invitation** : le coach appelle `create_coach_invite()` (code à 8 caractères, usage unique, valable 7 jours) ; l'athlète appelle `accept_coach_invite(code)`. Les deux doivent avoir fini l'onboarding.
 - L'acceptation crée une ligne `coach_link` (serveur seulement, pas synchronisée) et écrit **dans le compte de l'athlète** un profil coach (`is_coach`, nom du coach) et une ligne `coach_athlete`, comme pour les coachs scriptés. Le profil athlète du coach n'est jamais passé en `is_coach` : l'app s'en sert pour trouver le profil athlète.
 - **Écriture** : `coach_push(athlete, changes)` (même format que `sync_push`) écrit `program`, `program_phase`, `planned_session`, `progression_rule`, `prescription`, `enrollment`, `scheduled_session` dans le compte de l'athlète. Chaque ligne doit appartenir, avant et après l'écriture, à un programme dont le propriétaire est le profil coach du lien ; sinon tout le lot est refusé. Changer `enrollment.start_date` est aussi refusé dès qu'une séance de l'inscription est commencée ou loguée (`20261222120000_coach_start_date.sql`). Le téléphone de l'athlète reçoit ces lignes par son `sync_pull` habituel.
 - **Lecture** : `coach_pull(athlete)` rend les programmes du coach pour cet athlète, tout ce qu'ils contiennent et les deux profils (sans curseur, en ligne seulement : un téléphone ne contient qu'un compte), plus `logged_enrollments` : les inscriptions dont une séance est déjà commencée ou loguée. `coach_clients()` liste les athlètes du coach.
+- **Logs** : `coach_logs(athlete, since)` (`20261222180000_coach_logs.sql`) rend tout ce que l'athlète a logué depuis une date, séances libres et autres programmes compris (la charge n'a de sens que sur l'ensemble), ses séances prévues ensuite, les exercices concernés et ses tests. Lecture seule, refusé sans lien actif ou si `coach_athlete.logs_visible` est faux. Rien n'est gardé sur le téléphone du coach. `src/features/coaching/history.ts` en tire les mêmes chiffres que les stats de l'athlète.
 - **Fin** : `end_coach_link(link_id)`, depuis l'un ou l'autre côté. Les programmes restent chez l'athlète, le coach n'y a plus accès. Un nouveau code réactive le lien avec le même profil coach.
 
 ### Coachs scriptés

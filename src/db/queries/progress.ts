@@ -7,11 +7,14 @@ import {
   comboKey,
   formatGripSetup,
   gripSetupKey,
+  hangCombos,
+  loggedExercises,
   personalRecordId,
   type HangCombo,
-  type Point,
+  type HangOverview,
+  type HangSeries,
+  type LoggedExercise,
 } from '@/features/progress/stats';
-import type { Category } from '@/db/enums';
 import type { TimerDosage } from '@/features/timer/types';
 import { addDays, mondayOf } from '@/lib/dates';
 import { dosageSummary } from '@/lib/dosage-summary';
@@ -59,36 +62,10 @@ function hangSets(athleteId: string) {
     .all();
 }
 
-export type HangOverview = {
-  /** Combinations logged, most used first. */
-  combos: (HangCombo & { key: string; sets: number })[];
-  bodyweightKg: number | null;
-};
-
 export function getHangOverview(): HangOverview {
   const athlete = requireAthlete();
-  const counts = new Map<string, HangCombo & { key: string; sets: number }>();
-  for (const set of hangSets(athlete.id)) {
-    const key = comboKey(set);
-    const current = counts.get(key);
-    if (current) current.sets += 1;
-    else
-      counts.set(key, {
-        key,
-        sets: 1,
-        gripType: set.gripType,
-        fingerCount: set.fingerCount,
-        edgeMm: set.edgeMm,
-        durationS: set.durationS,
-      });
-  }
-  return {
-    combos: [...counts.values()].sort((a, b) => b.sets - a.sets),
-    bodyweightKg: athlete.bodyweightKg,
-  };
+  return { combos: hangCombos(hangSets(athlete.id)), bodyweightKg: athlete.bodyweightKg };
 }
-
-export type HangSeries = { points: Point[]; references: Point[] };
 
 /** Best set per day for one combination, and the test references of that combination. */
 export function getHangSeries(combo: HangCombo): HangSeries {
@@ -223,25 +200,6 @@ export function getConsistencySessions(today: string) {
   }));
 }
 
-export type LoggedExercise = {
-  id: string;
-  name: string;
-  category: Category;
-  lastDate: string;
-  logs: number;
-  /** Heaviest successful load ever, null for unloaded exercises. */
-  bestKg: number | null;
-  loadOnBodyweight: boolean;
-  /** Grip of the last log ("4F HC · 20 mm"), which the best load and the trend are about. */
-  gripLabel: string | null;
-  /** Distinct grips logged. */
-  grips: number;
-  /** Best load of each of the last logs on that grip, oldest first. */
-  trend: (number | null)[];
-};
-
-const TREND_LOGS = 12;
-
 /** Every exercise logged with at least one set, most recently logged first. */
 export function getLoggedExercises(): LoggedExercise[] {
   const athlete = requireAthlete();
@@ -269,34 +227,5 @@ export function getLoggedExercises(): LoggedExercise[] {
     .all()
     .filter((row) => row.sets > 0);
 
-  // Rows come oldest first: an exercise's last row gives its date, its grip and its place in the list.
-  const byExercise = new Map<string, { rows: typeof rows; last: number }>();
-  for (const [index, row] of rows.entries()) {
-    const group = byExercise.get(row.exerciseId);
-    if (group) {
-      group.rows.push(row);
-      group.last = index;
-    } else byExercise.set(row.exerciseId, { rows: [row], last: index });
-  }
-
-  return [...byExercise.values()]
-    .sort((a, b) => b.last - a.last)
-    .map(({ rows: logs }) => {
-      const last = logs[logs.length - 1];
-      const key = gripSetupKey(last);
-      const sameGrip = logs.filter((row) => gripSetupKey(row) === key);
-      const loads = sameGrip.map((row) => row.bestKg).filter((kg): kg is number => kg != null);
-      return {
-        id: last.exerciseId,
-        name: last.name,
-        category: last.category,
-        lastDate: last.date,
-        logs: logs.length,
-        bestKg: loads.length > 0 ? Math.max(...loads) : null,
-        loadOnBodyweight: last.loadOnBodyweight,
-        gripLabel: formatGripSetup(last),
-        grips: new Set(logs.map(gripSetupKey)).size,
-        trend: sameGrip.map((row) => row.bestKg).slice(-TREND_LOGS),
-      };
-    });
+  return loggedExercises(rows);
 }

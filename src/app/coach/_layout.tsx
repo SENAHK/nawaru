@@ -7,6 +7,11 @@ export default function CoachTabsLayout() {
   const { colors } = useTheme();
   return (
     <NativeTabs tintColor={colors.success}>
+      <NativeTabs.Trigger name="activity">
+        <NativeTabs.Trigger.Icon sf="waveform.path.ecg" />
+        <NativeTabs.Trigger.Label>Activity</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+
       <NativeTabs.Trigger name="clients">
         <NativeTabs.Trigger.Icon sf={{ default: 'person.2', selected: 'person.2.fill' }} />
         <NativeTabs.Trigger.Label>Clients</NativeTabs.Trigger.Label>

@@ -22,13 +22,14 @@ Les réglages (S13) s'ouvrent depuis l'icône `settings` en haut à droite de To
 
 | Onglet coach | Icône (SF Symbol) | Écran racine |
 | --- | --- | --- |
+| `Activity` | `waveform.path.ecg` | C0 Activity |
 | `Clients` | `person.2` | C1 Clients |
 | `Programs` | `square.stack.3d.up` | C2 Programs |
 | `Library` | `book` | C3 Library |
 
-- L'avatar en haut à gauche des racines (Today, Clients, Programs, Library de l'espace Coach) ouvre le profil (S13a), où l'on change d'espace.
+- L'avatar en haut à gauche des racines (Today, Activity, Clients, Programs, Library de l'espace Coach) ouvre le profil (S13a), où l'on change d'espace.
 - L'espace courant est gardé sur le téléphone (`src/features/coaching/space.ts`, `localStorage` d'expo-sqlite), pas synchronisé. Le changement passe par les `Stack.Protected` de `src/app/_layout.tsx` : un seul des deux espaces est atteignable à la fois.
-- Le choix d'espace apparaît (`coachEnabled`) dès que le serveur répond que le compte a au moins un client actif (vérifié au lancement et à chaque ouverture de C1), ou une fois l'espace Coach ouvert depuis `Coach athletes` dans le profil. L'avatar porte alors un badge. Se déconnecter remet l'espace Athlète sans choix.
+- Le choix d'espace apparaît (`coachEnabled`) dès que le serveur répond que le compte a au moins un client actif (vérifié au lancement et à chaque ouverture de C0 ou C1), ou une fois l'espace Coach ouvert depuis `Coach athletes` dans le profil. L'avatar porte alors un badge. Se déconnecter remet l'espace Athlète sans choix.
 - Plus tard : un profil « coach uniquement » (choix Train / Coach / Both à l'onboarding) qui n'aurait que l'espace Coach.
 
 ### 1.2 Arborescence (Expo Router)
@@ -63,11 +64,14 @@ src/app/
   add-exercise.tsx                   # S6 Add exercise (modal)
   settings.tsx                       # S13
   coach/_layout.tsx                  # TabBar (coach space)
+  coach/activity/index.tsx           # C0 Activity
   coach/clients/index.tsx            # C1 Clients
   coach/programs/index.tsx           # C2 Programs
   coach/library/index.tsx            # C3 Library
   coaching/join.tsx                  # S14 My coach
   coaching/client/[athleteId].tsx    # S16 Client
+  coaching/load.tsx                  # S18 Training load (coach)
+  coaching/log.tsx                   # S19 Session log (coach)
   coaching/program.tsx               # S17 Program editor (coach)
   coaching/session.tsx               # S17b Session (coach)
 ```
@@ -485,14 +489,25 @@ Modal ouvert par l'avatar (`src/app/profile.tsx`), en-tête maison comme S6 (`Do
 Côté athlète (`src/app/coaching/join.tsx`).
 
 - **Your coaches** (si au moins un) : coachs des lignes `coach_athlete` actives, bouton `Leave` (confirmation `Stop working with Mike?` : ses programmes restent, il ne peut plus les changer ni en ajouter). Un coach ajouté par script n'a pas de lien serveur et ne peut pas être quitté depuis l'app.
-- **Join a coach** : champ code `XXXX-XXXX` (8 caractères hexadécimaux, majuscules, tiret ajouté à l'affichage), bouton `Join`. Succès : synchro, toast `Mike is now your coach`, retour. Erreurs du serveur affichées sous le champ (`Invalid or expired code`, `Finish onboarding first`...).
+- **Join a coach** : champ code `XXXX-XXXX` (8 caractères hexadécimaux, majuscules, tiret ajouté à l'affichage), bouton `Join`. Succès : synchro, toast `Mike is now your coach`, retour. Erreurs du serveur affichées sous le champ (`Invalid or expired code`, `Finish onboarding first`...). Le texte prévient que le coach verra tout l'entraînement : séances, charges et notes, y compris passées et libres.
+
+### C0 Activity
+
+Accueil de l'espace Coach (`src/app/coach/activity/index.tsx`, `src/features/coaching/activity-week.tsx`), en ligne uniquement (`coach_clients` puis `coach_logs` pour chacun). Une semaine de tous les clients.
+
+- **Semaine** : titre `21–27 Dec`, pages glissées avec aimantation comme S2 (même `SwipePager`), bouton `Today` (actions `Previous week` / `Next week` pour les lecteurs d'écran). Huit semaines chargées ; en remontant plus loin, huit de plus à la fois.
+- **Résumé** : `8 / 14 planned sessions done`, puis `Plus 1 free session`.
+- **Un bloc par client** : nom, charge de la semaine, ratio aigu : chronique avec sa zone (icône et mot ; à la date du jour pour la semaine en cours, au dimanche pour une semaine passée, rien pour une semaine à venir), et sept jours. Jour fait : fond vert et contour, charge du jour ; séance libre : fond sans contour ; prévu : contour ; manqué : pointillés gris, jamais rouge ; repos : un point. Une séance apparaît le jour où elle a été faite, et compte dans la semaine où elle était prévue.
+- Tap sur le nom : S16. Tap sur un jour fait : S19, ou la section `Sessions` de S16 s'il y a plusieurs séances.
+- **Latest logs** (`Logs` hors semaine en cours) : séances faites cette semaine-là, la plus récente d'abord ; tap = S19.
+- Vide : `No clients yet`, bouton vers C1. Un client dont les logs ne se chargent pas n'empêche pas de voir les autres : la raison remplace ses chiffres. Aucune alerte.
 
 ### C1 Clients (ex S15 My clients)
 
-Racine de l'espace Coach (`src/app/coach/clients/index.tsx`), en ligne uniquement (`coach_clients`). Le message partagé avec le code dit au client de passer par son profil, puis `My coach`.
+`src/app/coach/clients/index.tsx`, en ligne uniquement (mêmes données que C0).
 
-- **Invite a client** : `Create a code` affiche le code en grand, `Valid 7 days, for one client`, `Share code` (feuille de partage avec un message d'explication) et `New code`.
-- **Clients** : liens actifs, nom et `Since 20 Dec 2026` ; tap = S16. Vide : `No clients yet`.
+- **Bouton `+`** : feuille `Invite a client`. `Create a code` affiche le code en grand, `Valid 7 days, for one client`, `Share code` (le message dit au client de passer par son profil, puis `My coach`) et `New code`.
+- **Une carte par client** : programme en cours et sa semaine, sept points pour la semaine, `3 / 4 sessions`, ratio et zone, charge des 8 dernières semaines en barres, dernier log. Tap = S16. Vide : `No clients yet` et le bouton d'invitation.
 
 ### C2 Programs
 
@@ -504,10 +519,21 @@ Espace Coach (`src/app/coach/library/index.tsx`) : la même liste que S11, un ta
 
 ### S16 Client
 
-Côté coach (`src/app/coaching/client/[athleteId].tsx`), en ligne uniquement (`coach_pull`).
+Côté coach (`src/app/coaching/client/[athleteId].tsx`), en ligne uniquement (`coach_pull` et 12 mois de `coach_logs`). Trois sections :
 
-- **Programs** : programmes écrits par ce coach pour ce client (nom, nombre de semaines), tap = S17. Vide : `No programs yet`. Bouton `New program` (S17).
-- `Stop coaching` (confirmation : les programmes restent chez le client, le coach n'y a plus accès).
+- **Overview** : anneaux de la semaine (comme S1), ratio de charge et `See week by week` (S18), dernière séance avec la note du client, `Planned vs done` pour chaque programme du coach en cours (séances, volume, charges cibles, comme S8b), puis `Programs` (tap = S17, `New program`).
+- **Sessions** : semaine par semaine, la plus récente d'abord, avec séances faites sur prévues et charge. Faites : durée, RPE, charge, icône si le client a laissé une note, tap = S19. `Planned` et `Missed` en gris. `Show earlier weeks` en ajoute quatre.
+- **Progress** : max hangs par combinaison de prise (même graphique que S12), pyramide des blocs réussis sur 12 mois, exercices avec leur tendance.
+
+Menu `…` : `Stop coaching` (confirmation : les programmes restent chez le client, le coach n'a plus accès ni à eux ni aux logs).
+
+### S18 Training load (coach)
+
+`src/app/coaching/load.tsx`. Ratio du jour, 8 semaines en barres (charge, séries, effort, échecs), chiffres par famille de la semaine choisie, et ratio à la fin de chaque semaine sur la zone optimale.
+
+### S19 Session log (coach)
+
+`src/app/coaching/log.tsx`, lecture seule. Charge, durée, effort, séries faites sur prévues, note du client. Par exercice : cible, effort, séries (une seule ligne si elles sont toutes identiques et réussies, sinon une ligne par série avec `Done` ou `Failed`), blocs en pastilles de cotation, `Not logged` si rien n'a été noté. `Last time` ouvre la fois précédente de la même séance.
 
 ### S17 Program editor (coach, version simple)
 

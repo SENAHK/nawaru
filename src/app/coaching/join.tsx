@@ -50,7 +50,7 @@ export default function JoinCoachScreen() {
   const leave = (coach: MyCoach) =>
     Alert.alert(
       `Stop working with ${coach.name}?`,
-      'Their programs stay in your app, but they can no longer change them or add new ones.',
+      'Their programs stay in your app, but they can no longer change them, add new ones or see your training.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -90,7 +90,8 @@ export default function JoinCoachScreen() {
         <SectionTitle>Join a coach</SectionTitle>
         <Card style={styles.card}>
           <AppText variant="bodySm" color="textSecondary">
-            Enter the code your coach gave you. Their programs then show up in your app.
+            Enter the code your coach gave you. Their programs then show up in your app, and they can see all your
+            training: sessions, loads and notes, past ones and free sessions included.
           </AppText>
           <TextField
             value={code.length > 4 ? formatInviteCode(code) : code}
