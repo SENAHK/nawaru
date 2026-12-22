@@ -119,9 +119,9 @@ Action : `Get started` crée le `user_profile` et ouvre Today, sans coach ni pro
 
 0. **Barre des jours** (`WeekRings`) : un cercle par jour, la date dedans. Titre `This week` + `1 / 4 sessions`. Hiérarchie, du plus visible au moins visible : aujourd'hui (disque plein `textPrimary`, libellé `Today` ; vert `success` une fois tout fait), fait (anneau `success` épais sur `successSubtle`), en partie fait (arc `success`), prévu (anneau fin `textTertiary`), manqué (anneau fin en pointillés `missed`), repos (date seule). Ni points ni légende : le détail (séances, programmes) est dans le calendrier. Scroll horizontal par semaine (3 semaines passées, 1 à venir) avec pagination ; hors de la semaine courante, un bouton `Today` y ramène. Tap sur un jour : ouvre S2 en vue semaine sur ce jour, le jour tapé prend la mise en évidence (pastille et contour `accent`, à la place d'aujourd'hui) et la liste défile jusqu'à lui (paramètres `date` et `at`). Toucher `Today` la rend à aujourd'hui.
 1. **Today's sessions** : une carte par `scheduled_session` du jour, triées par programme puis `sort`.
-   - Ligne 1 : `ProgramDot`, nom du programme (ou `Free session`), `Badge` de statut si la séance est commencée, faite ou manquée, puis `Badge` `Week 3`. Pas de badge `Today` (le titre de section le dit) ni de numéro de jour.
+   - Ligne 1 : `ProgramDot`, nom du programme (ou `Free session`), progression (`2 / 3`, coche verte une fois tout logué) ou badge `Missed` (§3.2), puis `Badge` `Week 3`. Pas de badge `Today` (le titre de section le dit) ni de numéro de jour.
    - Ligne 2 : nom de la séance (ou "Session" si vide), badge `TEST` si `is_test`.
-   - Liste des exercices : pastille de catégorie, nom, `DosageSummary`, charge résolue à droite.
+   - Liste des exercices : pastille de catégorie (une coche verte une fois l'exercice logué), nom, `DosageSummary`, charge résolue à droite.
    - Bouton : `Start session`, `Continue session` ou `View` (faite). Il lance directement l'exercice, avec les mêmes règles que le bouton principal de S3.
    - Tap sur la carte : ouvre S3.
 2. **Free session** : si un workout libre existe aujourd'hui, carte du même format.
@@ -140,7 +140,7 @@ Action : `Get started` crée le `user_profile` et ouvre Today, sans coach ni pro
 **Filtre** : rangée de `Chip` (un par programme actif, avec sa couleur) + `Free sessions`. Tous actifs par défaut.
 
 **Vue semaine** (défaut) : 7 lignes, lundi en premier.
-- Chaque ligne : jour (`Mon 12`), puis une ligne par séance (`ProgramDot`, nom, `Badge`), et les workouts libres (`Free session`).
+- Chaque ligne : jour (`Mon 12`), puis une ligne par séance (`ProgramDot`, nom, progression), et les workouts libres (`Free session`).
 - Le jour courant est mis en évidence (fond `accentSubtle`).
 - Tap sur une séance : S3. Tap sur un jour vide : rien.
 - Glisser horizontalement (semaine et mois) : la page suit le doigt et la période voisine apparaît à côté (`SwipePager`, geste interactif `usePanGesture`). Au relâchement, au-delà de la moitié de l'écran ou avec un geste rapide, la page tourne avec une vibration légère ; sinon elle revient en place (geste annulé). Les périodes voisines sont déjà montées. Avec un lecteur d'écran, le bouton `Today` propose les actions `Previous week` / `Next week`.
@@ -154,7 +154,7 @@ Action : `Get started` crée le `user_profile` et ouvre Today, sans coach ni pro
 
 Même écran pour une séance prévue (`scheduled_session`) et pour un workout libre.
 
-**En-tête** : nom du programme et `ProgramDot`, `Week 3 · Day 2`, date prévue, `Badge` de statut. Pour un workout libre : `Free session` et la date.
+**En-tête** : nom du programme et `ProgramDot`, `Week 3 · Day 2`, date prévue, progression (§3.2). Pour un workout libre : `Free session` et la date.
 
 **Bandeau de date** (si la séance est loguée ou en cours) : `Performed on Thu 14 Jan`, modifiable avec le `DatePicker` natif (`@expo/ui/swift-ui`, dates futures exclues ; défaut = aujourd'hui).
 
@@ -529,7 +529,7 @@ Espace Coach (`src/app/coach/library/index.tsx`) : la même liste que S11, un ta
 Côté coach (`src/app/coaching/client/[athleteId].tsx`), en ligne uniquement (`coach_pull` et 12 mois de `coach_logs`). Trois sections :
 
 - **Overview** : anneaux de la semaine (comme S1), ratio de charge et `See week by week` (S18), dernière séance avec la note du client, `Planned vs done` pour chaque programme du coach en cours (séances, volume, charges cibles, comme S8b), puis `Programs` (tap = S17, `New program`).
-- **Sessions** : semaine par semaine, la plus récente d'abord, avec séances faites sur prévues et charge. Faites : RPE, charge, `3 of 5 exercises` s'il en reste, icône si le client a laissé une note, tap = S19. `Planned` et `Missed` en gris. `Show earlier weeks` en ajoute quatre.
+- **Sessions** : semaine par semaine, la plus récente d'abord, avec séances faites sur prévues et charge. Faites : RPE, charge, `3 / 5 exercises` s'il en reste, icône si le client a laissé une note, tap = S19. `Planned` et `Missed` en gris. `Show earlier weeks` en ajoute quatre.
 - **Progress** : max hangs par combinaison de prise (même graphique que S12), pyramide des blocs réussis sur 12 mois, exercices avec leur tendance.
 
 Menu `…` : `Stop coaching` (confirmation : les programmes restent chez le client, le coach n'a plus accès ni à eux ni aux logs).
@@ -565,13 +565,15 @@ Côté coach (`src/app/coaching/program.tsx` et `session.tsx`), en ligne uniquem
 
 Les calculs en % sont arrondis à 0.5 kg (ou à 1 lb).
 
-### 3.2 Statuts d'une séance
+### 3.2 Progression d'une séance
 
-| Statut | Condition | Badge |
+Le statut est interne (bouton, anneaux, totaux) ; l'écran montre seulement la progression, partout pareil (S1, S2, S3).
+
+| Statut interne | Condition | Affichage |
 | --- | --- | --- |
 | `planned` | Date ≥ aujourd'hui, rien de logué | Aucun (ou `TODAY`) |
-| `in_progress` | Au moins un exercice logué, mais pas tous. À l'écran, un timer lancé suffit | `IN PROGRESS` (accent) |
-| `done` | Tous les exercices du workout sont logués | `DONE` (`success`) |
+| `in_progress` | Au moins un exercice logué, mais pas tous. À l'écran, un timer lancé suffit | Exercices logués sur le total : `2 / 3` (accent) |
+| `done` | Tous les exercices du workout sont logués | Coche `success` |
 | `missed` | Date < aujourd'hui, rien de logué | `MISSED` (`missed`, gris) |
 
 Les séances masquées par une pause (S7) n'ont aucun statut tant que l'inscription est en pause.

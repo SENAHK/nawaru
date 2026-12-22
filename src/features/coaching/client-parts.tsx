@@ -24,9 +24,9 @@ export const openClient = (athleteId: string, section?: 'sessions') =>
 export const openLog = (athleteId: string, workoutId: string) =>
   router.push({ pathname: '/coaching/log', params: { athleteId, workoutId } });
 
-/** "3 of 5 exercises". */
+/** "3 / 5 exercises". */
 export const exercisesLogged = (session: ClientSession) =>
-  `${session.logs.filter((log) => log.sets.length > 0).length} of ${session.logs.length} exercises`;
+  `${session.logs.filter((log) => log.sets.length > 0).length} / ${session.logs.length} exercises`;
 
 /** "RPE 8 · load 480", and how far a session left incomplete went. */
 export function sessionFigures(session: ClientSession): string {

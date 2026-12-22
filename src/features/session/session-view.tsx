@@ -24,7 +24,7 @@ import { formatDate } from '@/lib/format';
 import { border, opacity, radius, size, space, useTheme } from '@/theme';
 
 import { confirmEarly, openExercise, useSessionAction } from './session-action';
-import { ExerciseLine, SessionOrigin, StatusBadge } from './session-parts';
+import { ExerciseLine, SessionOrigin, SessionProgress } from './session-parts';
 
 // S3 Session: same screen for a planned session and a free workout
 // (docs/screens.md).
@@ -99,7 +99,7 @@ export function SessionView({ session }: { session: SessionSummary | null }) {
         <View style={styles.heading}>
           <View style={styles.row}>
             <SessionOrigin session={session} />
-            <StatusBadge status={status} date={session.scheduledDate} />
+            <SessionProgress session={session} status={status} />
           </View>
           <View style={[styles.row, styles.centeredRow]}>
             <AppText variant="title1" accessibilityRole="header" style={styles.centered}>

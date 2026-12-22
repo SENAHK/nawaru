@@ -9,7 +9,7 @@ import type { SessionSummary } from '@/db/queries/schedule';
 import { space } from '@/theme';
 
 import { useSessionAction } from './session-action';
-import { ExerciseLine, ProgramDot, StatusBadge } from './session-parts';
+import { ExerciseLine, ProgramDot, SessionProgress } from './session-parts';
 
 export function openSession(session: SessionSummary) {
   if (session.scheduledSessionId) {
@@ -34,7 +34,7 @@ export function SessionCard({ session, highlighted }: { session: SessionSummary;
           {program?.name ?? 'Free session'}
         </AppText>
         {/* No "Today" badge: the section title says it. */}
-        {status === 'planned' ? null : <StatusBadge status={status} date={session.scheduledDate} />}
+        {status === 'planned' ? null : <SessionProgress session={session} status={status} />}
         {program ? <Badge variant="neutral" label={`Week ${program.week}`} /> : null}
       </View>
       <View style={styles.title}>
@@ -43,7 +43,7 @@ export function SessionCard({ session, highlighted }: { session: SessionSummary;
       </View>
       <View style={styles.exercises}>
         {session.items.map((item) => (
-          <ExerciseLine key={item.key} item={item} />
+          <ExerciseLine key={item.key} item={item} checked />
         ))}
       </View>
       <Button

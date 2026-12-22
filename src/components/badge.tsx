@@ -8,8 +8,7 @@ type Look = { text: keyof ColorTokens; bg: keyof ColorTokens };
 const variants = {
   neutral: { text: 'textSecondary', bg: 'track' },
   today: { text: 'textSecondary', bg: 'track' },
-  in_progress: { text: 'accentText', bg: 'accentSubtle' },
-  done: { text: 'success', bg: 'successSubtle' },
+  progress: { text: 'accentText', bg: 'accentSubtle' },
   // Grey, never red: a missed session is not a fault.
   missed: { text: 'textSecondary', bg: 'missedSubtle' },
   paused: { text: 'textSecondary', bg: 'missedSubtle' },
