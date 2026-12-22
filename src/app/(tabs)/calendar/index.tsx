@@ -1,11 +1,9 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { ChoiceChip } from '@/components/choice-chip';
-import { IconButton } from '@/components/icon-button';
 import { Screen, useTopScrollOffset } from '@/components/screen';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Sheet } from '@/components/sheet';
@@ -13,23 +11,47 @@ import { getCalendarPrograms } from '@/db/queries/enrollment';
 import { getCalendarSessions, type SessionSummary } from '@/db/queries/schedule';
 import { useDbQuery } from '@/db/use-db-version';
 import { MonthView } from '@/features/calendar/month-view';
+import { periodAt, periodIndex, type CalendarMode } from '@/features/calendar/period';
 import { SwipePager } from '@/features/calendar/swipe-pager';
 import { SessionLine, WeekView } from '@/features/calendar/week-view';
 import { openSession } from '@/features/session/session-card';
-import { addDays, endOfMonth, mondayOf, startOfMonth, today } from '@/lib/dates';
+import { today } from '@/lib/dates';
 import { formatDate, formatMonth, formatWeekRange } from '@/lib/format';
 import { space, useTheme } from '@/theme';
 
-type Mode = 'week' | 'month';
 const FREE = 'free';
 // Share of the screen height where a day opened from Today lands, at the lowest.
 const FOCUS_LINE = 0.4;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
+const isShown = (session: SessionSummary, hidden: ReadonlySet<string>) => !hidden.has(session.program?.id ?? FREE);
+
+type CalendarPageProps = {
+  mode: CalendarMode;
+  index: number;
+  hidden: ReadonlySet<string>;
+  focus: string | null;
+  onFocusLayout: (y: number) => void;
+  onPressDay: (date: string) => void;
+};
+
+/** One week or month. It reads its own sessions, so turning a page only loads the new neighbour. */
+function CalendarPage({ mode, index, hidden, focus, onFocusLayout, onPressDay }: CalendarPageProps) {
+  const { start, from, to } = periodAt(mode, index);
+  const sessions = useDbQuery(() => getCalendarSessions(from, to), `${from}:${to}`).filter((session) =>
+    isShown(session, hidden),
+  );
+  return mode === 'week' ? (
+    <WeekView monday={from} sessions={sessions} focus={focus} onFocusLayout={onFocusLayout} />
+  ) : (
+    <MonthView from={from} to={to} month={start} sessions={sessions} onPressDay={onPressDay} />
+  );
+}
+
 // S2 Calendar (docs/screens.md).
 export default function CalendarScreen() {
   const { programTone } = useTheme();
-  const [mode, setMode] = useState<Mode>('week');
+  const [mode, setMode] = useState<CalendarMode>('week');
   const [anchor, setAnchor] = useState(today);
   // Filters are kept as what is hidden, so new programs show up by default.
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
@@ -39,29 +61,25 @@ export default function CalendarScreen() {
   const params = useLocalSearchParams<{ date?: string; at?: string }>();
   const [focus, setFocus] = useState<string | null>(null);
 
-  const monday = mondayOf(anchor);
-  const month = startOfMonth(anchor);
-  const from = mode === 'week' ? monday : mondayOf(month);
-  const to = mode === 'week' ? addDays(monday, 6) : addDays(mondayOf(endOfMonth(month)), 6);
+  const index = periodIndex(mode, anchor);
+  const period = periodAt(mode, index);
+  // Jumping to a date (not a swipe) starts the pager again there.
+  const [jumps, setJumps] = useState(0);
+  const jumpTo = (date: string, focused: string | null) => {
+    setAnchor(date);
+    setFocus(focused);
+    setJumps((count) => count + 1);
+  };
+  const move = (step: 1 | -1) => jumpTo(periodAt(mode, index + step).start, null);
 
   const programs = useDbQuery(getCalendarPrograms, 'calendar-programs');
-  const all = useDbQuery(() => getCalendarSessions(from, to), `${from}:${to}`);
-  const sessions = all.filter((session) => !hidden.has(session.program?.id ?? FREE));
-
-  const [lastMove, setLastMove] = useState<1 | -1>(1);
-  const move = (direction: 1 | -1) => {
-    setLastMove(direction);
-    setFocus(null);
-    setAnchor(mode === 'week' ? addDays(monday, direction * 7) : startOfMonth(anchor, direction));
-  };
   // Adjusted during render (not in an effect) when a new tap arrives.
   const [seenAt, setSeenAt] = useState<string | undefined>(undefined);
   if (params.at !== seenAt) {
     setSeenAt(params.at);
     if (params.date && DATE.test(params.date)) {
       setMode('week');
-      setAnchor(params.date);
-      setFocus(params.date);
+      jumpTo(params.date, params.date);
     }
   }
 
@@ -85,15 +103,15 @@ export default function CalendarScreen() {
       return next;
     });
 
-  const daySessions = day ? sessions.filter((session) => session.scheduledDate === day) : [];
+  const daySessions = useDbQuery(() => (day ? getCalendarSessions(day, day) : []), `calendar-day-${day}`).filter((session) =>
+    isShown(session, hidden),
+  );
 
   return (
     <Screen
       scroll
       scrollRef={scroll}
-      title={mode === 'week' ? formatWeekRange(from, to) : formatMonth(month)}
-      headerLeft={<IconButton icon={ChevronLeft} label={`Previous ${mode}`} variant="plain" onPress={() => move(-1)} />}
-      headerRight={<IconButton icon={ChevronRight} label={`Next ${mode}`} variant="plain" onPress={() => move(1)} />}
+      title={mode === 'week' ? formatWeekRange(period.from, period.to) : formatMonth(period.start)}
       style={styles.content}>
         <View style={styles.modeRow}>
           <View style={styles.mode}>
@@ -109,10 +127,13 @@ export default function CalendarScreen() {
           <Button
             title="Today"
             variant="secondary"
-            onPress={() => {
-              setAnchor(today());
-              setFocus(null);
-            }}
+            onPress={() => jumpTo(today(), null)}
+            // Screen readers cannot drag the pages.
+            accessibilityActions={[
+              { name: 'previous', label: `Previous ${mode}` },
+              { name: 'next', label: `Next ${mode}` },
+            ]}
+            onAccessibilityAction={({ nativeEvent }) => move(nativeEvent.actionName === 'next' ? 1 : -1)}
           />
         </View>
 
@@ -130,14 +151,21 @@ export default function CalendarScreen() {
         </ScrollView>
 
         <View onLayout={(event) => (pagerTop.current = event.nativeEvent.layout.y)}>
-          <SwipePager pageKey={`${mode}:${from}`} direction={lastMove} onPrevious={() => move(-1)} onNext={() => move(1)}>
-            {mode === 'week' ? (
-              // A new tap mounts the week again, which lays the day out and scrolls to it.
-              <WeekView key={seenAt} monday={monday} sessions={sessions} focus={focus} onFocusLayout={showFocus} />
-            ) : (
-              <MonthView from={from} to={to} month={month} sessions={sessions} onPressDay={setDay} />
+          <SwipePager
+            key={`${mode}:${jumps}`}
+            index={index}
+            onChange={(next) => setAnchor(periodAt(mode, next).start)}
+            renderPage={(page) => (
+              <CalendarPage
+                mode={mode}
+                index={page}
+                hidden={hidden}
+                focus={focus}
+                onFocusLayout={showFocus}
+                onPressDay={setDay}
+              />
             )}
-          </SwipePager>
+          />
         </View>
 
       <Sheet

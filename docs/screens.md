@@ -113,9 +113,9 @@ Action : `Get started` crée le `user_profile` et ouvre Today, sans coach ni pro
 
 **Contenu, de haut en bas :**
 
-0. **Barre des jours** (`WeekRings`) : un cercle par jour, la date dedans. Titre `This week` + `1 / 4 sessions`. Hiérarchie, du plus visible au moins visible : aujourd'hui (disque plein `textPrimary`, libellé `Today` ; vert `success` une fois tout fait), fait (anneau `success` épais sur `successSubtle`), en partie fait (arc `success`), prévu (anneau fin `textTertiary`), manqué (anneau fin en pointillés `missed`), repos (date seule). Ni points ni légende : le détail (séances, programmes) est dans le calendrier. Scroll horizontal par semaine (3 semaines passées, 1 à venir) avec pagination ; hors de la semaine courante, un bouton `Today` y ramène. Tap sur un jour : ouvre S2 en vue semaine sur ce jour, le jour tapé prend la mise en évidence (pastille et contour `accent`, à la place d'aujourd'hui) et la liste défile jusqu'à lui (paramètres `date` et `at`). Changer de période ou toucher `Today` la rend à aujourd'hui.
+0. **Barre des jours** (`WeekRings`) : un cercle par jour, la date dedans. Titre `This week` + `1 / 4 sessions`. Hiérarchie, du plus visible au moins visible : aujourd'hui (disque plein `textPrimary`, libellé `Today` ; vert `success` une fois tout fait), fait (anneau `success` épais sur `successSubtle`), en partie fait (arc `success`), prévu (anneau fin `textTertiary`), manqué (anneau fin en pointillés `missed`), repos (date seule). Ni points ni légende : le détail (séances, programmes) est dans le calendrier. Scroll horizontal par semaine (3 semaines passées, 1 à venir) avec pagination ; hors de la semaine courante, un bouton `Today` y ramène. Tap sur un jour : ouvre S2 en vue semaine sur ce jour, le jour tapé prend la mise en évidence (pastille et contour `accent`, à la place d'aujourd'hui) et la liste défile jusqu'à lui (paramètres `date` et `at`). Toucher `Today` la rend à aujourd'hui.
 1. **Today's sessions** : une carte par `scheduled_session` du jour, triées par programme puis `sort`.
-   - Ligne 1 : `ProgramDot`, `Week 3 · Day 2`, nom du programme, `Badge` de statut.
+   - Ligne 1 : `ProgramDot`, nom du programme (ou `Free session`), `Badge` de statut si la séance est commencée, faite ou manquée, puis `Badge` `Week 3`. Pas de badge `Today` (le titre de section le dit) ni de numéro de jour.
    - Ligne 2 : nom de la séance (ou "Session" si vide), badge `TEST` si `is_test`.
    - Liste des exercices : pastille de catégorie, nom, `DosageSummary`, charge résolue à droite.
    - Bouton : `Start session` (planned), `Resume` (workout en cours), `View` (done).
@@ -131,7 +131,7 @@ Action : `Get started` crée le `user_profile` et ouvre Today, sans coach ni pro
 
 ### S2 Calendar
 
-**En-tête** : titre de la période (`12–18 Jan` ou `January 2026`) et flèches précédent / suivant ; en dessous, SegmentedControl `Week` / `Month` et bouton `Today`.
+**En-tête** : titre de la période (`12–18 Jan` ou `January 2026`) ; pas de flèches, on change de période en glissant. En dessous, SegmentedControl `Week` / `Month` et bouton `Today`.
 
 **Filtre** : rangée de `Chip` (un par programme actif, avec sa couleur) + `Free sessions`. Tous actifs par défaut.
 
@@ -139,7 +139,7 @@ Action : `Get started` crée le `user_profile` et ouvre Today, sans coach ni pro
 - Chaque ligne : jour (`Mon 12`), puis une ligne par séance (`ProgramDot`, nom, `Badge`), et les workouts libres (`Free session`).
 - Le jour courant est mis en évidence (fond `accentSubtle`).
 - Tap sur une séance : S3. Tap sur un jour vide : rien.
-- Glisser horizontalement (geste rapide) : vers la gauche, période suivante ; vers la droite, période précédente. Marche en vue semaine et mois, avec une vibration légère et une entrée depuis le côté du geste (fondu seul si "Réduire les animations"). Les flèches de l'en-tête restent. Geste `useFlingGesture` de Gesture Handler 3, `GestureHandlerRootView` à la racine (`src/app/_layout.tsx`).
+- Glisser horizontalement (semaine et mois) : la page suit le doigt et la période voisine apparaît à côté (`SwipePager`, geste interactif `usePanGesture`). Au relâchement, au-delà de la moitié de l'écran ou avec un geste rapide, la page tourne avec une vibration légère ; sinon elle revient en place (geste annulé). Les périodes voisines sont déjà montées. Avec un lecteur d'écran, le bouton `Today` propose les actions `Previous week` / `Next week`.
 - Une séance loguée reste à sa date prévue ; un workout libre apparaît à sa date de réalisation.
 
 **Vue mois** : grille de 7 colonnes (L à D).

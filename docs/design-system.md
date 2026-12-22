@@ -250,7 +250,7 @@ Liste fermée pour la V1. Chaque composant consomme uniquement des tokens.
 | `Card` | défaut, sélectionnée (bordure 2 pt `accent`) | Padding `space.4`, `radius.lg` |
 | `ListItem` | avec pastille de catégorie, chevron, valeur à droite | Hauteur min 56 |
 | `Chip` | filtre (toggle), info (lecture seule) | `radius.sm`, sélection en `accentSubtle` + texte `accentText` |
-| `Badge` | `today` (neutre), `in_progress` (`accent`), `done` (`success`), `missed` (`missed`), `paused` (`missed`), `test` (`info`) | Majuscules, `label` ; une séance `planned` hors du jour courant n'a pas de badge |
+| `Badge` | `neutral` (information, ex. `Week 4`), `today` (neutre), `in_progress` (`accent`), `done` (`success`), `missed` (`missed`), `paused` (`missed`), `test` (`info`) | Majuscules, `label` ; une séance `planned` hors du jour courant n'a pas de badge |
 | `SegmentedControl` | 2 à 4 options | Bascule semaine / mois, échelle d'effort |
 | `Stepper` | entier, décimal (pas 0.5 ou 1 kg ; 1 rep ; 1s) | Boutons 48 pt de chaque côté, appui long = répétition, tap sur la valeur = saisie clavier numérique |
 | `GripPicker` | Une feuille : combinaisons récentes en tête (un tap choisit et ferme), puis type de prise et doigts. La main vient du côté de la prescription | Résumé compact : "4F HC", "3F Drag", "L 2FM Pocket" |

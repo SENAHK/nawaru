@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react-native';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { GlassFill, useGlass } from '@/components/glass-fill';
@@ -17,7 +17,7 @@ const textColors: Record<Variant, keyof ColorTokens> = {
 
 const heights = { md: touch.min, lg: touch.workout } as const;
 
-type ButtonProps = {
+type ButtonProps = Pick<PressableProps, 'accessibilityActions' | 'onAccessibilityAction'> & {
   title: string;
   variant?: Variant;
   size?: keyof typeof heights;
@@ -40,6 +40,7 @@ export function Button({
   accessibilityLabel,
   glass: glassWanted = true,
   style,
+  ...accessibility
 }: ButtonProps) {
   const { colors, gradients } = useTheme();
   // Ghost buttons stay plain text; the others sit on glass in glass themes.
@@ -52,6 +53,7 @@ export function Button({
   };
   return (
     <PressableScale
+      {...accessibility}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: !!disabled }}

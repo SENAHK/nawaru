@@ -8,7 +8,7 @@ import { Card } from '@/components/card';
 import type { SessionSummary } from '@/db/queries/schedule';
 import { space } from '@/theme';
 
-import { ExerciseLine, SessionOrigin, StatusBadge } from './session-parts';
+import { ExerciseLine, ProgramDot, StatusBadge } from './session-parts';
 
 export function openSession(session: SessionSummary) {
   if (session.scheduledSessionId) {
@@ -30,11 +30,17 @@ const actionLabels = {
 
 /** A session on Today: where it comes from, its exercises, and one action. `highlighted` gives it the glow. */
 export function SessionCard({ session, highlighted }: { session: SessionSummary; highlighted?: boolean }) {
+  const { program } = session;
   return (
     <Card glow={highlighted && session.status !== 'done'} onPress={() => openSession(session)}>
       <View style={styles.header}>
-        <SessionOrigin session={session} />
-        <StatusBadge status={session.status} date={session.scheduledDate} />
+        <ProgramDot color={program?.color ?? null} />
+        <AppText variant="label" color="textSecondary" numberOfLines={1} style={styles.origin}>
+          {program?.name ?? 'Free session'}
+        </AppText>
+        {/* No "Today" badge: the section title says it. */}
+        {session.status === 'planned' ? null : <StatusBadge status={session.status} date={session.scheduledDate} />}
+        {program ? <Badge variant="neutral" label={`Week ${program.week}`} /> : null}
       </View>
       <View style={styles.title}>
         <AppText variant="title2">{session.title}</AppText>
@@ -57,6 +63,7 @@ export function SessionCard({ session, highlighted }: { session: SessionSummary;
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  origin: { flex: 1 },
   title: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   exercises: { gap: space[3] },
 });

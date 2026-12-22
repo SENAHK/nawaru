@@ -21,14 +21,15 @@ export function WeekView({
 }: {
   monday: string;
   sessions: SessionSummary[];
-  /** Day opened from Today's week strip: it takes the highlight from today. */
+  /** Day opened from Today's week strip: it takes the highlight from today in its week. */
   focus?: string | null;
   /** Position of that day in the list, once laid out. */
   onFocusLayout?: (y: number) => void;
 }) {
   const { colors, gradients } = useTheme();
   const now = useToday();
-  const selected = focus ?? now;
+  const hasFocus = focus != null && focus >= monday && focus <= addDays(monday, 6);
+  const selected = hasFocus ? focus : now;
 
   return (
     <View style={styles.root}>
