@@ -15,16 +15,13 @@ import {
   deleteWorkout,
   ensureWorkout,
   findExerciseLog,
-  finishWorkout,
-  getActiveWorkout,
   getFreeWorkouts,
   getScheduledSessions,
+  isSessionComplete,
   getTodayData,
   lastEdgeMm,
   lastLoadKg,
   setPerformedOn,
-  startWorkout,
-  startWorkoutOfLog,
 } from '../../src/db/queries/schedule';
 import {
   enrollInProgram,
@@ -108,8 +105,8 @@ describe('database flow', () => {
   it('logs the test session and creates a reference from the best successful set', () => {
     const [session] = getScheduledSessions({ from: monday, to: monday });
     assert.equal(session.isTest, true);
-    const workoutId = ensureWorkout(session.scheduledSessionId!, true);
-    assert.equal(ensureWorkout(session.scheduledSessionId!, true), workoutId);
+    const workoutId = ensureWorkout(session.scheduledSessionId!);
+    assert.equal(ensureWorkout(session.scheduledSessionId!), workoutId);
 
     const testItem = session.items[1];
     const exerciseLogId = findExerciseLog(workoutId, testItem.key)!;
@@ -144,7 +141,12 @@ describe('database flow', () => {
     assert.equal(after.status, 'in_progress');
     assert.deepEqual(after.items.map((item) => item.state), ['todo', 'partial']);
 
-    finishWorkout(workoutId);
+    // The last exercise ends the session, with nothing to press.
+    assert.equal(isSessionComplete(exerciseLogId), false);
+    const warmUpId = findExerciseLog(workoutId, session.items[0].key)!;
+    const warmUp = loadLogSession(warmUpId)!;
+    saveLog(warmUpId, buildPlannedRows(warmUp.dosage, null).map((row) => ({ ...row, done: true })), warmUp.details, warmUp.gradeSystem);
+    assert.equal(isSessionComplete(exerciseLogId), true);
     assert.equal(getScheduledSessions({ scheduledSessionId: session.scheduledSessionId! })[0].status, 'done');
     assert.equal(getTodayData(today()).lastReference?.valueKg, 24);
   });
@@ -153,7 +155,7 @@ describe('database flow', () => {
     const [session] = getScheduledSessions({ from: addDays(monday, 7), to: addDays(monday, 7) });
     assert.equal(session.items[1].loadLabel, '+20.5 kg (85% ref)');
 
-    const workoutId = ensureWorkout(session.scheduledSessionId!, false);
+    const workoutId = ensureWorkout(session.scheduledSessionId!);
     const log = db
       .select()
       .from(schema.exerciseLog)
@@ -163,26 +165,8 @@ describe('database flow', () => {
 
     const [withWorkout] = getScheduledSessions({ scheduledSessionId: session.scheduledSessionId! });
     assert.equal(withWorkout.items[1].loadLabel, '+20.5 kg (85% ref)');
-    // A workout created without "Start session" and nothing logged keeps the planned status.
+    // A workout opened with nothing logged keeps the planned status.
     assert.notEqual(withWorkout.status, 'in_progress');
-  });
-
-  it('starts the session when an exercise timer starts, not once finished', () => {
-    const date = addDays(monday, 21);
-    const [session] = getScheduledSessions({ from: date, to: date });
-    const workoutId = ensureWorkout(session.scheduledSessionId!, false);
-    const logId = findExerciseLog(workoutId, session.items[0].key)!;
-
-    startWorkoutOfLog(logId);
-    let [after] = getScheduledSessions({ scheduledSessionId: session.scheduledSessionId! });
-    assert.equal(after.status, 'in_progress');
-
-    finishWorkout(workoutId);
-    startWorkoutOfLog(logId);
-    [after] = getScheduledSessions({ scheduledSessionId: session.scheduledSessionId! });
-    assert.equal(after.status, 'done');
-
-    deleteWorkout(workoutId);
   });
 
   it('adds a free exercise to today, pre-filled from the last time', () => {
@@ -243,9 +227,6 @@ describe('database flow', () => {
     assert.equal(after.items.length, session.items.length + 1);
     assert.equal(after.items.at(-1)?.name, 'Pull-ups');
 
-    startWorkout(after.workoutId!);
-    assert.equal(getActiveWorkout()?.workoutId, after.workoutId);
-
     setPerformedOn(after.workoutId!, addDays(date, -1));
     [after] = getScheduledSessions({ scheduledSessionId: session.scheduledSessionId! });
     assert.deepEqual([after.scheduledDate, after.performedOn], [date, addDays(date, -1)]);
@@ -253,9 +234,8 @@ describe('database flow', () => {
     deleteWorkout(after.workoutId!);
     [after] = getScheduledSessions({ scheduledSessionId: session.scheduledSessionId! });
     assert.deepEqual([after.workoutId, after.items.length], [null, session.items.length]);
-    assert.equal(getActiveWorkout(), null);
     // It can be logged again.
-    assert.ok(ensureWorkout(session.scheduledSessionId!, false));
+    assert.ok(ensureWorkout(session.scheduledSessionId!));
   });
   it('proposes the last load of the same grip, whatever edge was used', () => {
     const [lifts] = db.select().from(schema.exercise).where(eq(schema.exercise.slug, 'finger-lifts')).all();

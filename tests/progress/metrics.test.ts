@@ -78,8 +78,6 @@ const log = (values: Partial<StatLog> = {}): StatLog => ({
 const workout = (values: Partial<StatWorkout> = {}): StatWorkout => ({
   id: 'w',
   date: '2026-11-16',
-  startedAt: null,
-  endedAt: null,
   week: 1,
   logs: [],
   ...values,
@@ -116,28 +114,18 @@ describe('training stats', () => {
     assert.equal(toRpe('feel', 3), 8);
   });
 
-  it('measures session length from the clock, or estimates it from the logs', () => {
-    const start = Date.UTC(2026, 10, 16, 18);
-    assert.deepEqual(workoutMinutes(workout({ startedAt: start, endedAt: start + 60 * 60000 })), {
-      minutes: 60,
-      estimated: false,
-    });
-    // A session left open overnight is not believed.
-    const estimate = workoutMinutes(workout({ startedAt: start, endedAt: start + 10 * 3600000, logs: [hangs] }));
-    assert.equal(estimate.estimated, true);
-    assert.equal(estimate.minutes, (3 * (10 + 180)) / 60);
+  it('estimates the session length from the work and rest logged', () => {
+    assert.equal(workoutMinutes(workout({ logs: [hangs] })), (3 * (10 + 180)) / 60);
+    assert.equal(workoutMinutes(workout({ logs: [hangs, hangs] })), (6 * (10 + 180)) / 60);
   });
 
   it('deduces the session effort from the exercises, weighted by their sets', () => {
-    const start = Date.UTC(2026, 10, 16, 18);
-    const clocked = { startedAt: start, endedAt: start + 50 * 60000 };
-    // Pull-ups at 2 RIR: RPE 8.
-    assert.deepEqual(workoutLoad(workout({ ...clocked, logs: [pullUps] })), { load: 400, rpe: 8, assumedRpe: false });
-    // 3 hang sets at RPE 9 and 2 pull-up sets at RPE 8: (27 + 16) / 5.
-    const both = workout({ ...clocked, logs: [{ ...hangs, effortValue: 9 }, pullUps] });
+    // 3 hang sets at RPE 9 and 2 pull-up sets at 2 RIR, RPE 8: (27 + 16) / 5.
+    const both = workout({ logs: [{ ...hangs, effortValue: 9 }, pullUps] });
     assert.equal(workoutRpe(both), 8.6);
-    assert.equal(workoutLoad(both).load, 430);
-    assert.deepEqual(workoutLoad(workout({ ...clocked, logs: [hangs] })), { load: 300, rpe: null, assumedRpe: true });
+    assert.equal(workoutLoad(both).load, Math.round(workoutMinutes(both) * 8.6));
+    // 9.5 minutes at the default RPE 6.
+    assert.deepEqual(workoutLoad(workout({ logs: [hangs] })), { load: 57, rpe: null, assumedRpe: true });
   });
 
   it('counts effective sets, time under tension and failures', () => {
@@ -201,18 +189,18 @@ describe('training stats', () => {
   });
 
   it('gives the acute : chronic ratio once there is enough history', () => {
-    const start = Date.UTC(2026, 10, 1, 18);
-    const session = (date: string, minutes: number) =>
-      workout({ id: date, date, startedAt: start, endedAt: start + minutes * 60000, logs: [{ ...hangs, effortScale: 'rir', effortValue: 5 }] });
+    // 9.5 minutes of hangs at RPE 5, repeated.
+    const session = (date: string, times: number) =>
+      workout({ id: date, date, logs: Array.from({ length: times }, () => ({ ...hangs, effortScale: 'rir' as const, effortValue: 5 })) });
     const workouts = [
-      session('2026-11-20', 60),
-      session('2026-11-27', 60),
-      session('2026-12-04', 60),
-      session('2026-12-11', 120),
+      session('2026-11-20', 2),
+      session('2026-11-27', 2),
+      session('2026-12-04', 2),
+      session('2026-12-11', 4),
     ];
     const ratio = loadRatio(workouts, '2026-12-13', '2026-10-01');
-    assert.equal(ratio.acute, 600);
-    assert.equal(ratio.chronic, 375);
+    assert.equal(ratio.acute, 190);
+    assert.equal(ratio.chronic, 119);
     assert.equal(ratio.ratio, 1.6);
     assert.equal(ratio.zone, 'high');
     assert.equal(loadRatio(workouts, '2026-12-13', '2026-12-01').ratio, null);

@@ -14,7 +14,7 @@ import type { BoulderGradeSystem } from '@/lib/grades';
 import { fingerCountLabels, gripTypeLabels } from '@/lib/labels';
 import { radius, size, space, useTheme } from '@/theme';
 
-import { formatHangTime, formatMinutes, formatNumber, formatPercent, formatTonnage } from './format';
+import { formatHangTime, formatNumber, formatPercent, formatTonnage } from './format';
 import {
   DEFAULT_RPE,
   gradeLabel,
@@ -213,7 +213,6 @@ export function FamilyTiles({ data, bodyweightKg, gradeSystem, showSessions }: T
         value={formatNumber(sessions.load)}
         detail={[
           `${sessions.count} ${sessions.count === 1 ? 'session' : 'sessions'}`,
-          formatMinutes(sessions.minutes),
           sessions.avgRpe != null ? `RPE ${formatNumber(Math.round(sessions.avgRpe * 10) / 10)}` : null,
         ]
           .filter(Boolean)

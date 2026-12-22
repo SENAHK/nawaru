@@ -216,7 +216,7 @@ function Legend() {
         ))}
       </View>
       <AppText variant="caption" color="textSecondary">
-        The number is the load of the day: minutes × RPE.
+        The number is the load of the day: work and rest × RPE.
       </AppText>
     </View>
   );

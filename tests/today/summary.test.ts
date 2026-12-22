@@ -31,6 +31,16 @@ describe('weekRings', () => {
   });
 });
 
+describe('sessions left incomplete', () => {
+  it('count once their day is over', () => {
+    const days = weekRings('2026-12-21', '2026-12-22', [
+      session('2026-12-21', 'in_progress'),
+      session('2026-12-22', 'in_progress'),
+    ]);
+    assert.deepEqual([days[0].done, days[1].done], [1, 0]);
+  });
+});
+
 describe('weekPages', () => {
   it('titles each week and counts its sessions', () => {
     const pages = weekPages('2026-12-22', [session('2026-12-21', 'done'), session('2026-12-24', 'planned'), session('2026-12-14', 'missed')], 2, 1);

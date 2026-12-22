@@ -14,6 +14,7 @@ import { ScreenFooter, useFooterSpace } from '@/components/screen-footer';
 import { TextField } from '@/components/text-field';
 import { showToast } from '@/components/toast';
 import { clearLog, hasLoggedSets, type SavedReference } from '@/db/queries/log';
+import { isSessionComplete } from '@/db/queries/schedule';
 import { useDbQuery } from '@/db/use-db-version';
 import { getExerciseHistory } from '@/db/queries/progress';
 import { EffortPicker } from '@/features/log/effort-picker';
@@ -94,9 +95,11 @@ export default function ExerciseLogScreen() {
     const reference = saveSession();
     // A new reference or a record gets a small celebration.
     const record = session.dirty && getExerciseHistory(session.exerciseId).some((entry) => entry.id === exerciseLogId && entry.pr);
-    if (reference || record) celebrate();
+    // Editing a finished session later does not finish it again.
+    const finished = !logged && isSessionComplete(exerciseLogId);
+    if (reference || record || finished) celebrate();
     router.back();
-    showToast(reference ? referenceToast(reference) : 'Exercise logged');
+    showToast(reference ? referenceToast(reference) : finished ? 'Session done' : 'Exercise logged');
   };
 
   const confirmStop = () =>

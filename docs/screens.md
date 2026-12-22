@@ -84,12 +84,12 @@ Bottom sheets (non routées, `Sheet` = feuille native `pageSheet`) : `GripSheet`
 
 | Règle | Détail |
 | --- | --- |
-| Séance en cours | Si un workout est commencé et non terminé, une barre persistante s'affiche au-dessus de la TabBar : nom de la séance, durée écoulée, bouton `Resume`. Elle survit à la fermeture de l'app. C'est le `BottomAccessory` natif de la TabBar (iOS 26+) ; il se réduit dans la TabBar quand on fait défiler. Avant iOS 26, un bouton `Resume` en haut de Today le remplace pour le timer. |
-| Timer actif | Si un timer tourne, la barre affiche la phase et le décompte ; un tap rouvre S4. Un timer terminé mais pas encore enregistré affiche `Tap to save`. |
+| Séance en cours | Une séance n'a ni début ni fin à déclarer : elle est en cours dès qu'un exercice est lancé ou logué, et faite quand tous le sont (§3.2). Pour la reprendre : `Continue session`, sur sa carte (S1) ou son écran (S3). |
+| Timer actif | Si un timer tourne, une barre persistante au-dessus de la TabBar affiche l'exercice, la phase et le décompte ; un tap rouvre S4. Elle survit à la fermeture de l'app. C'est le `BottomAccessory` natif de la TabBar (iOS 26+), qui se réduit dans la TabBar quand on fait défiler ; avant iOS 26, un bouton `Resume` en haut de Today le remplace. Un timer terminé mais pas encore enregistré affiche `Tap to save`. Lancer un autre exercice pendant ce temps demande confirmation (le timer et ses sets seraient perdus). |
 | Modifications non enregistrées | Quitter un éditeur ou un log modifié ouvre une confirmation `Discard changes?` (`Discard` / `Keep editing`). |
 | Suppression | Toujours confirmée ; suppression douce (`deleted_at`). |
 | Orientation | Portrait uniquement. |
-| Écran allumé | `expo-keep-awake` actif sur S3 (séance en cours), S4 et S5. |
+| Écran allumé | `expo-keep-awake` actif sur S4 et S5. |
 
 ## 2. Écrans
 
@@ -122,7 +122,7 @@ Action : `Get started` crée le `user_profile` et ouvre Today, sans coach ni pro
    - Ligne 1 : `ProgramDot`, nom du programme (ou `Free session`), `Badge` de statut si la séance est commencée, faite ou manquée, puis `Badge` `Week 3`. Pas de badge `Today` (le titre de section le dit) ni de numéro de jour.
    - Ligne 2 : nom de la séance (ou "Session" si vide), badge `TEST` si `is_test`.
    - Liste des exercices : pastille de catégorie, nom, `DosageSummary`, charge résolue à droite.
-   - Bouton : `Start session` (planned), `Resume` (workout en cours), `View` (done).
+   - Bouton : `Start session`, `Continue session` ou `View` (faite). Il lance directement l'exercice, avec les mêmes règles que le bouton principal de S3.
    - Tap sur la carte : ouvre S3.
 2. **Free session** : si un workout libre existe aujourd'hui, carte du même format.
 3. Bouton secondaire `Add exercise` : ouvre S6, ajoute au workout libre du jour (créé si besoin).
@@ -171,17 +171,24 @@ Même écran pour une séance prévue (`scheduled_session`) et pour un workout l
 
 En bas de liste : `Add exercise` (S6, ajoute un exercice libre à ce workout).
 
-**Bouton principal** : `Start session` (crée le workout, `started_at = now`), puis `Finish session` une fois commencé (`ended_at = now`, retour à l'écran précédent, toast `Session saved`).
+**Bouton principal** : il lance directement un exercice (S4, timer démarré).
+
+| Libellé | Quand | Action |
+| --- | --- | --- |
+| `Start session` | Aucun exercice lancé ni logué | Lance le premier exercice (le workout est créé) |
+| `Continue session` | Un exercice est lancé ou logué, il en reste | Rouvre l'exercice dont le timer n'est pas enregistré, sinon lance le premier exercice non logué de la liste |
+| Aucun bouton | Tous les exercices sont logués | |
+
+Enregistrer le dernier exercice d'une séance prévue termine la séance : célébration et toast `Session done`.
 
 **Règles :**
 
 | Situation | Comportement |
 | --- | --- |
-| Logguer un exercice sans avoir appuyé sur `Start session` | Le workout est créé automatiquement, sans `started_at` (la séance passe directement à `done`) |
-| Lancer le timer d'un exercice sans avoir appuyé sur `Start session` | La séance démarre (`started_at = now` si absent et workout non terminé) ; le bouton principal devient `Finish session` |
+| Logguer ou lancer un exercice depuis sa carte | Possible dans n'importe quel ordre ; le workout est créé automatiquement et le bouton principal devient `Continue session` |
 | Séance passée (manquée) | Loguable normalement ; `performed_on` = aujourd'hui, modifiable ; la séance reste à sa date prévue dans le calendrier |
 | Séance future | Loguable aussi ; confirmation `Log this session early?` |
-| `Finish session` avec des exercices non faits | Confirmation `2 exercises not logged. Finish anyway?` ; les exercices non faits restent `To do` |
+| Exercice sauté | La séance reste en cours (`Continue session`). Dans les décomptes hebdomadaires, elle compte comme faite une fois son jour passé |
 | Séance terminée | Les exercices restent modifiables (réouvrir S5) |
 | Supprimer le workout | Icône corbeille de l'en-tête (`Delete log`, confirmée) : supprime workout, exercise_logs, set_logs et les références qu'ils ont créées ; la séance redevient `planned` ou `missed` et peut être loguée à nouveau. Un workout libre supprimé ferme l'écran |
 
@@ -522,7 +529,7 @@ Espace Coach (`src/app/coach/library/index.tsx`) : la même liste que S11, un ta
 Côté coach (`src/app/coaching/client/[athleteId].tsx`), en ligne uniquement (`coach_pull` et 12 mois de `coach_logs`). Trois sections :
 
 - **Overview** : anneaux de la semaine (comme S1), ratio de charge et `See week by week` (S18), dernière séance avec la note du client, `Planned vs done` pour chaque programme du coach en cours (séances, volume, charges cibles, comme S8b), puis `Programs` (tap = S17, `New program`).
-- **Sessions** : semaine par semaine, la plus récente d'abord, avec séances faites sur prévues et charge. Faites : durée, RPE, charge, icône si le client a laissé une note, tap = S19. `Planned` et `Missed` en gris. `Show earlier weeks` en ajoute quatre.
+- **Sessions** : semaine par semaine, la plus récente d'abord, avec séances faites sur prévues et charge. Faites : RPE, charge, `3 of 5 exercises` s'il en reste, icône si le client a laissé une note, tap = S19. `Planned` et `Missed` en gris. `Show earlier weeks` en ajoute quatre.
 - **Progress** : max hangs par combinaison de prise (même graphique que S12), pyramide des blocs réussis sur 12 mois, exercices avec leur tendance.
 
 Menu `…` : `Stop coaching` (confirmation : les programmes restent chez le client, le coach n'a plus accès ni à eux ni aux logs).
@@ -533,7 +540,7 @@ Menu `…` : `Stop coaching` (confirmation : les programmes restent chez le clie
 
 ### S19 Session log (coach)
 
-`src/app/coaching/log.tsx`, lecture seule. Charge, durée, effort, séries faites sur prévues, note du client. Par exercice : cible, effort, séries (une seule ligne si elles sont toutes identiques et réussies, sinon une ligne par série avec `Done` ou `Failed`), blocs en pastilles de cotation, `Not logged` si rien n'a été noté. `Last time` ouvre la fois précédente de la même séance.
+`src/app/coaching/log.tsx`, lecture seule. Charge, effort, séries faites sur prévues, note du client. Par exercice : cible, effort, séries (une seule ligne si elles sont toutes identiques et réussies, sinon une ligne par série avec `Done` ou `Failed`), blocs en pastilles de cotation, `Not logged` si rien n'a été noté. `Last time` ouvre la fois précédente de la même séance.
 
 ### S17 Program editor (coach, version simple)
 
@@ -562,10 +569,10 @@ Les calculs en % sont arrondis à 0.5 kg (ou à 1 lb).
 
 | Statut | Condition | Badge |
 | --- | --- | --- |
-| `planned` | Date ≥ aujourd'hui, pas de workout | Aucun (ou `TODAY`) |
-| `in_progress` | Workout avec `started_at` et sans `ended_at` (prioritaire sur `done`) | `IN PROGRESS` (accent) |
-| `done` | Workout terminé, ou workout jamais commencé avec au moins un exercice logué | `DONE` (`success`) |
-| `missed` | Date < aujourd'hui, pas de workout | `MISSED` (`missed`, gris) |
+| `planned` | Date ≥ aujourd'hui, rien de logué | Aucun (ou `TODAY`) |
+| `in_progress` | Au moins un exercice logué, mais pas tous. À l'écran, un timer lancé suffit | `IN PROGRESS` (accent) |
+| `done` | Tous les exercices du workout sont logués | `DONE` (`success`) |
+| `missed` | Date < aujourd'hui, rien de logué | `MISSED` (`missed`, gris) |
 
 Les séances masquées par une pause (S7) n'ont aucun statut tant que l'inscription est en pause.
 
@@ -591,15 +598,15 @@ Le code est dans `src/features/stats/metrics.ts` (pur) et `src/db/queries/stats.
 | Tonnage | Exercices de force à reps : reps × charge déplacée. Charge déplacée = poids de corps + charge si `load_on_bodyweight` (inconnue sans poids de corps), sinon la charge |
 | Effort en RPE | RPE tel quel ; RIR → 10 − RIR (borné 1 à 10) ; Feel 1 à 5 → 5, 6.5, 8, 9, 10. Effort d'un exercice : effort global, sinon moyenne des sets |
 | Effort de séance | Déduit des logs, rien à saisir en plus : effort de chaque exercice (RIR, RPE ou Feel, converti en RPE) pondéré par ses sets effectifs ; sans aucun effort logué, RPE 6 supposé (signalé dans `LoadRatioCard`) |
-| Durée de séance | `ended_at − started_at` si entre 5 min et 4 h ; sinon estimée depuis ce qui a été logué (travail + repos de chaque set fait, 1 min par bloc de circuit, durée du créneau) |
-| Charge de séance | Durée (min) × effort de séance (méthode de Foster) |
+| Temps de travail | Estimé depuis ce qui a été logué (travail + repos de chaque set fait, 1 min par bloc de circuit, durée du créneau). Sert seulement à calculer la charge, jamais affiché : une séance n'a pas de chronomètre |
+| Charge de séance | Temps de travail (min) × effort de séance (méthode de Foster) |
 | Ratio aigu / chronique | Charge des 7 derniers jours ÷ (charge des 28 derniers jours ÷ 4). Zones : < 0,8 `Low`, 0,8 à 1,3 `Optimal`, 1,3 à 1,5 `Caution`, > 1,5 `High risk`. Affiché à partir de 21 jours depuis le premier set logué |
 | Cotations | Moyenne et maximum des blocs réussis (`circuit`, `slots` des exercices `climbing`) ; V-scale converti en Font pour comparer, affiché dans le système de l'athlète |
 | Volume prévu | Chaque prescription devient les sets qu'elle demande (tous réussis, charge en kg si `absolute`, `added` ou `assisted`) et suit les mêmes calculs |
 
 **WeeklyChart** : barres par semaine ; tap = lecture (`Week 3: 24 / 28 sets` puis le détail par catégorie). `Sets` : barres empilées par catégorie dans l'ordre Fingers, Strength, Climbing, Conditioning, Other (mobilité et échauffement réunis, pour garder cinq couleurs distinctes), 2 pt d'écart entre segments, sets prévus en contour ; légende sous le graphique. `Load`, `Effort` (RPE moyen, échelle 0 à 10), `Fails` (% de sets échoués) : une barre par semaine, la semaine sélectionnée en dégradé `accent`.
 
-**FamilyTiles** (n'affiche que les familles présentes) : `Session load` (total, détail séances · durée · RPE moyen), `Hang time` (temps sous tension des exercices `fingers`, détail sets · charge ajoutée moyenne des suspensions réussies · % BW), `Strength reps` (détail sets · tonnage · RPE moyen), `Climbs` (détail réussis · cotation moyenne · max).
+**FamilyTiles** (n'affiche que les familles présentes) : `Session load` (total, détail séances · RPE moyen), `Hang time` (temps sous tension des exercices `fingers`, détail sets · charge ajoutée moyenne des suspensions réussies · % BW), `Strength reps` (détail sets · tonnage · RPE moyen), `Climbs` (détail réussis · cotation moyenne · max).
 
 ### 3.4 Toasts standard
 

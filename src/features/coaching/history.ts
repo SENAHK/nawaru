@@ -31,7 +31,6 @@ import {
   plannedLog,
   planVsDone,
   workoutLoad,
-  workoutMinutes,
   type LoadRatio,
   type PlanVsDone,
   type StatDosage,
@@ -85,8 +84,6 @@ type WorkoutRow = {
   id: string;
   scheduled_session_id: string | null;
   performed_on: string;
-  started_at: number | null;
-  ended_at: number | null;
   notes: string;
 };
 
@@ -187,7 +184,7 @@ export type ClientSession = {
   note: string;
   logs: ClientLog[];
   /** Null until something is logged. */
-  result: { minutes: number; rpe: number | null; load: number; sets: number; category: Category } | null;
+  result: { rpe: number | null; load: number; sets: number; category: Category } | null;
 };
 
 export type ClientHistory = {
@@ -282,8 +279,6 @@ export function buildHistory(payload: ClientLogsPayload, since: string, today: s
   const workouts = payload.workouts.map((row) => ({
     id: row.id,
     date: row.performed_on,
-    startedAt: row.started_at,
-    endedAt: row.ended_at,
     week: row.scheduled_session_id ? (planned.get(row.scheduled_session_id)?.week_index ?? null) : null,
     logs: (logsByWorkout.get(row.id) ?? []).map(logOf).filter((log): log is ClientLog => log != null),
   }));
@@ -297,7 +292,7 @@ export function buildHistory(payload: ClientLogsPayload, since: string, today: s
           date,
           today,
           workout
-            ? { startedAt: workout.startedAt, endedAt: workout.endedAt, loggedExercises: isLogged(workout) ? 1 : 0 }
+            ? { exercises: workout.logs.length, loggedExercises: workout.logs.filter((log) => log.sets.length > 0).length }
             : null,
         ),
       note: row?.notes.trim() ?? '',
@@ -305,7 +300,6 @@ export function buildHistory(payload: ClientLogsPayload, since: string, today: s
       result:
         workout && isLogged(workout)
           ? {
-              minutes: Math.round(workoutMinutes(workout).minutes),
               rpe: workoutLoad(workout).rpe,
               load: workoutLoad(workout).load,
               sets: Math.round(workout.logs.reduce((sum, log) => sum + effectiveSets(log), 0) * 10) / 10,

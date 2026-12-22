@@ -22,7 +22,7 @@ import { enrollInProgram, nextProgramColor } from '../../src/db/queries/enrollme
 import { loadLogSession, saveLog } from '../../src/db/queries/log';
 import { completeOnboarding, requireAthlete } from '../../src/db/queries/profile';
 import { getConsistencySessions, getHangOverview } from '../../src/db/queries/progress';
-import { ensureWorkout, finishWorkout, getScheduledSessions, setPerformedOn } from '../../src/db/queries/schedule';
+import { ensureWorkout, getScheduledSessions, setPerformedOn } from '../../src/db/queries/schedule';
 import { seedDatabase, syncCatalog } from '../../src/db/seed';
 import { buildPlannedRows } from '../../src/features/timer/rows';
 import { addDays } from '../../src/lib/dates';
@@ -168,7 +168,7 @@ const toLog = getScheduledSessions({ from: program.startDate, to: lastLoggedDay 
 const eveningOf = (date: string) => new Date(`${date}T18:00:00`).getTime();
 
 for (const session of toLog) {
-  const workoutId = ensureWorkout(session.scheduledSessionId!, true);
+  const workoutId = ensureWorkout(session.scheduledSessionId!);
   setPerformedOn(workoutId, session.scheduledDate);
 
   const logs = db
@@ -191,13 +191,12 @@ for (const session of toLog) {
     }));
     saveLog(id, rows, { ...log.details, effortValue: rx?.targetEffort ?? null }, log.gradeSystem);
   }
-  finishWorkout(workoutId);
 
   // Timestamps of the day the session was done, so history sorts as on the phone.
   const start = eveningOf(session.scheduledDate);
   const end = start + 90 * 60 * 1000;
   db.update(schema.workout)
-    .set({ startedAt: start, endedAt: end, createdAt: start, updatedAt: end })
+    .set({ createdAt: start, updatedAt: end })
     .where(eq(schema.workout.id, workoutId))
     .run();
   db.run(sql`update exercise_log set created_at = ${start}, updated_at = ${end} where workout_id = ${workoutId}`);

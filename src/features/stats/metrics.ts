@@ -68,8 +68,6 @@ export type StatWorkout = {
   id: string;
   /** Day it was performed (YYYY-MM-DD). */
   date: string;
-  startedAt: number | null;
-  endedAt: number | null;
   /** Planned week of the program session it fulfils, null for a free session. */
   week: number | null;
   logs: StatLog[];
@@ -144,26 +142,15 @@ function logSeconds(log: StatLog): number {
   }
 }
 
-const MIN_CLOCKED_MIN = 5;
-const MAX_CLOCKED_MIN = 4 * 60;
-
-/**
- * Length of a session in minutes: start to end when both are known and
- * plausible, or else estimated from what was logged.
- */
-export function workoutMinutes(workout: StatWorkout): { minutes: number; estimated: boolean } {
-  if (workout.startedAt != null && workout.endedAt != null) {
-    const minutes = (workout.endedAt - workout.startedAt) / 60000;
-    if (minutes >= MIN_CLOCKED_MIN && minutes <= MAX_CLOCKED_MIN) return { minutes, estimated: false };
-  }
-  const seconds = workout.logs.reduce((sum, log) => sum + logSeconds(log), 0);
-  return { minutes: seconds / 60, estimated: true };
+/** Work and rest of what was logged, in minutes: sessions have no clock, people forget to stop it. */
+export function workoutMinutes(workout: StatWorkout): number {
+  return workout.logs.reduce((sum, log) => sum + logSeconds(log), 0) / 60;
 }
 
 /** Session load (Foster): minutes × RPE. `assumedRpe` when no effort was given at all. */
 export function workoutLoad(workout: StatWorkout): { load: number; rpe: number | null; assumedRpe: boolean } {
   const rpe = workoutRpe(workout);
-  const { minutes } = workoutMinutes(workout);
+  const minutes = workoutMinutes(workout);
   return { load: Math.round(minutes * (rpe ?? DEFAULT_RPE)), rpe, assumedRpe: rpe == null };
 }
 
@@ -252,7 +239,7 @@ export type FamilyTotals = {
   fingers: { hangSeconds: number; sets: number; avgLoadKg: number | null; avgPercentBw: number | null };
   strength: { reps: number; tonnageKg: number | null; sets: number; avgRpe: number | null };
   climbing: { climbs: number; sent: number; avgGrade: number | null; maxGrade: number | null };
-  sessions: { count: number; load: number; avgRpe: number | null; minutes: number; assumedRpe: number };
+  sessions: { count: number; load: number; avgRpe: number | null; assumedRpe: number };
 };
 
 export function familyTotals(workouts: StatWorkout[], bodyweightKg: number | null): FamilyTotals {
@@ -263,7 +250,7 @@ export function familyTotals(workouts: StatWorkout[], bodyweightKg: number | nul
     fingers: { hangSeconds: 0, sets: 0, avgLoadKg: null, avgPercentBw: null },
     strength: { reps: 0, tonnageKg: null, sets: 0, avgRpe: null },
     climbing: { climbs: 0, sent: 0, avgGrade: null, maxGrade: null },
-    sessions: { count: 0, load: 0, avgRpe: null, minutes: 0, assumedRpe: 0 },
+    sessions: { count: 0, load: 0, avgRpe: null, assumedRpe: 0 },
   };
   const sessionRpes: number[] = [];
 
@@ -272,7 +259,6 @@ export function familyTotals(workouts: StatWorkout[], bodyweightKg: number | nul
     const { load, rpe, assumedRpe } = workoutLoad(workout);
     totals.sessions.count += 1;
     totals.sessions.load += load;
-    totals.sessions.minutes += workoutMinutes(workout).minutes;
     if (rpe != null) sessionRpes.push(rpe);
     if (assumedRpe) totals.sessions.assumedRpe += 1;
 

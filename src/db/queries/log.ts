@@ -110,7 +110,7 @@ export function addFreeExercise(
   const [found] = db.select().from(exercise).where(eq(exercise.id, values.exerciseId)).limit(1).all();
   if (!found) throw new Error(`Unknown exercise ${values.exerciseId}`);
   const workoutId =
-    target && 'scheduledSessionId' in target ? ensureWorkout(target.scheduledSessionId, false) : null;
+    target && 'scheduledSessionId' in target ? ensureWorkout(target.scheduledSessionId) : null;
 
   return db.transaction((tx) => {
     let id = target && 'workoutId' in target ? target.workoutId : workoutId;

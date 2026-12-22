@@ -2,6 +2,7 @@
 // for the screen (docs/screens.md S1). Display rules only. Pure.
 
 import type { SessionSummary } from '@/db/queries/schedule';
+import { countsAsDone } from '@/features/schedule/schedule';
 import { addDays, isoWeekday, mondayOf } from '@/lib/dates';
 import { formatDate } from '@/lib/format';
 
@@ -29,7 +30,7 @@ export function weekRings(monday: string, today: string, sessions: RingSession[]
     const date = addDays(monday, index);
     const ofDay = sessions.filter((session) => session.scheduledDate === date);
     const scheduled = ofDay.filter((session) => session.scheduledSessionId != null);
-    const done = ofDay.filter((session) => session.status === 'done').length;
+    const done = ofDay.filter((session) => countsAsDone(session, today)).length;
     const planned = Math.max(scheduled.length, done);
     const missed = done === 0 && scheduled.some((session) => session.status === 'missed');
     const name = names[isoWeekday(date) - 1];

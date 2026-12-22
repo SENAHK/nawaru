@@ -1,7 +1,5 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 
-import { getActiveWorkout } from '@/db/queries/schedule';
-import { useDbQuery } from '@/db/use-db-version';
 import { SessionBarAccessory } from '@/features/session/session-bar';
 import { useSession } from '@/features/timer/store';
 import { useTheme } from '@/theme';
@@ -10,14 +8,13 @@ export default function TabsLayout() {
   const { colors } = useTheme();
   // State lives here: iOS renders the accessory content twice.
   const session = useSession();
-  const workout = useDbQuery(getActiveWorkout, 'active-workout');
-  const showBar = session?.timer != null || workout != null;
+  const showBar = session?.timer != null;
 
   return (
     <NativeTabs tintColor={colors.accent}>
       {showBar ? (
         <NativeTabs.BottomAccessory>
-          <SessionBarAccessory session={session} workout={workout} />
+          <SessionBarAccessory session={session} />
         </NativeTabs.BottomAccessory>
       ) : null}
 

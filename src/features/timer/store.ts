@@ -16,7 +16,6 @@ import {
   type LogSessionData,
   type SavedReference,
 } from '@/db/queries/log';
-import { startWorkoutOfLog } from '@/db/queries/schedule';
 
 import { keepAwakeWithSilence, loadSounds, playCue, stopSilence, unloadSounds } from './audio';
 import { buildSteps, climbRestS, setCount, withSetCount } from './build-steps';
@@ -213,8 +212,6 @@ export function startTimer(): void {
   if (!session || isActive(session.timer)) return;
   const steps = buildSteps(session.dosage, session.settings);
   if (steps.length === 0) return;
-  // Timing an exercise starts its session (docs/screens.md §3.2).
-  startWorkoutOfLog(session.exerciseLogId);
   const now = Date.now();
   if (session.settings.soundsEnabled) loadSounds(session.settings.volume);
   commitTimer(machine.start(steps, now), { silent: true });
