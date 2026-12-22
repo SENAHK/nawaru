@@ -204,7 +204,7 @@ Règles :
 - **Arrêt** : l'inscription passe en `archived` et ses lignes sans workout datées d'aujourd'hui ou après sont supprimées (suppression douce).
 - **Programme modifié** : on régénère les lignes futures sans workout ; les séances déjà loguées gardent leur lien.
 - **Pause** : tant que l'inscription est `paused`, ses lignes sans workout dont la date est `>= paused_at` sont masquées (Today, Calendar, stats d'assiduité) et ne deviennent jamais `missed`. Rien n'est décalé automatiquement : à la reprise, l'athlète choisit le décalage (voir `screens.md`, S7).
-- **Statut** (dérivé, non stocké) : `in_progress` si un workout lié est commencé et non terminé, `done` si un workout lié est terminé ou contient au moins un exercice logué, `missed` si date passée sans workout, sinon `planned`. `in_progress` l'emporte sur `done`. Détail dans `screens.md` §3.2.
+- **Statut** (dérivé, non stocké) : `done` si tous les exercices du workout lié sont logués, `in_progress` si seulement une partie l'est, sinon `missed` si la date est passée, `planned` autrement. Détail dans `screens.md` §3.2.
 
 ### `workout` (séance réalisée)
 
@@ -213,7 +213,7 @@ Règles :
 | `athlete_id` | fk | |
 | `scheduled_session_id` | fk nullable, unique | Null = séance libre. Valide la séance prévue **sans la déplacer** |
 | `performed_on` | date | Date réelle (peut différer de `scheduled_date`) |
-| `started_at`, `ended_at` | timestamp nullable | |
+| `started_at`, `ended_at` | timestamp nullable | Plus écrits ni lus par l'app (une séance n'a plus de début ni de fin) ; gardés pour les anciennes données et versions |
 | `notes` | text | |
 
 ### `exercise_log`
@@ -289,7 +289,7 @@ Une validation côté code (schéma Zod par `dosage_scheme`) garantit que les co
 | --- | --- |
 | Pré-remplissage du log | 1) prescription (kg ou % × référence) → 2) dernier `exercise_log` du même exercice avec même prise et mêmes doigts (une charge en pinch n'a rien à voir avec une charge en half crimp) ; le bord ne filtre que si la prescription en fixe un, sinon le bord choisi la dernière fois compte : meilleure charge de ses sets réussis (`lastLoadKg`, affichée `+5 kg · last`) → 3) vide. S6 reprend aussi le dosage du dernier log de l'exercice. Bord (`edge_mm`) : celui de la prescription, sinon le dernier bord logué sur cet exercice avec même prise et mêmes doigts, sinon le dernier bord logué sur cet exercice (`lastEdgeMm`) |
 | Statut d'une séance | `scheduled_session` + état du `workout` lié + pause de l'inscription (§6) |
-| Stats d'entraînement | Sets effectifs, temps sous tension, tonnage, charge de séance (durée × effort déduit des logs), ratio aigu / chronique, répartition par muscle et par prise, prévu contre fait : voir `screens.md` §3.5 |
+| Stats d'entraînement | Sets effectifs, temps sous tension, tonnage, charge de séance (temps de travail estimé × effort déduit des logs), ratio aigu / chronique, répartition par muscle et par prise, prévu contre fait : voir `screens.md` §3.5 |
 | Stats max hangs | `set_log` des exercices `isometric` filtrés, groupés par prise × bord × durée ; % du poids de corps si `bodyweight_kg` est renseigné |
 | Timer | Liste d'étapes générée depuis la prescription (préparation, ON, OFF, repos, changement de côté). L'état actif est persisté dans la table locale `active_timer` (une ligne, non synchronisée) pour que l'affichage se recale au retour au premier plan. Détail dans `timer.md` |
 

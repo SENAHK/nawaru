@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Info } from 'lucide-react-native';
+import { Check, Info } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
@@ -18,12 +18,30 @@ export function ProgramDot({ color }: { color: string | null }) {
   return color ? <View style={[styles.dot, { backgroundColor: programTone(color).main }]} /> : null;
 }
 
-export function StatusBadge({ status, date }: { status: SessionStatus; date: string }) {
+/**
+ * How far a session went: "2 / 3" exercises, a check once all are logged.
+ * `status` overrides the one of the session (an exercise being timed).
+ */
+export function SessionProgress({ session, status = session.status }: { session: SessionSummary; status?: SessionStatus }) {
   const now = useToday();
-  if (status === 'in_progress') return <Badge variant="in_progress" label="In progress" />;
-  if (status === 'done') return <Badge variant="done" label="Done" />;
+  const { colors } = useTheme();
+  if (status === 'in_progress') {
+    const logged = session.items.filter((item) => item.state !== 'todo').length;
+    return (
+      <View accessible accessibilityLabel={`${logged} of ${session.items.length} exercises done`}>
+        <Badge variant="progress" label={`${logged} / ${session.items.length}`} />
+      </View>
+    );
+  }
+  if (status === 'done') {
+    return (
+      <View accessible accessibilityLabel="All exercises done">
+        <Check size={size.icon.md} strokeWidth={size.iconStroke} color={colors.success} />
+      </View>
+    );
+  }
   if (status === 'missed') return <Badge variant="missed" label="Missed" />;
-  return date === now ? <Badge variant="today" label="Today" /> : null;
+  return session.scheduledDate === now ? <Badge variant="today" label="Today" /> : null;
 }
 
 /** "Week 3 · Day 2 · Finger strength block", or "Free session". */
@@ -44,12 +62,19 @@ const LINE_ICON = 36;
 /**
  * One exercise line: category icon, name, dosage, load on the right. With
  * `linked`, an info button opens the exercise detail (how to do it, history).
+ * With `checked`, a check replaces the icon of a logged exercise.
  */
-export function ExerciseLine({ item, linked }: { item: SessionItem; linked?: boolean }) {
+export function ExerciseLine({ item, linked, checked }: { item: SessionItem; linked?: boolean; checked?: boolean }) {
   const { categories, colors } = useTheme();
   const body = (
     <>
-      <IconCircle icon={categoryIcons[item.category]} tone={categories[item.category]} size={LINE_ICON} />
+      {checked && item.state !== 'todo' ? (
+        <View accessible accessibilityLabel="Done" style={[styles.check, { backgroundColor: colors.successSubtle }]}>
+          <Check size={size.icon.sm} strokeWidth={size.iconStroke} color={colors.success} />
+        </View>
+      ) : (
+        <IconCircle icon={categoryIcons[item.category]} tone={categories[item.category]} size={LINE_ICON} />
+      )}
       <View style={styles.lineText}>
         <AppText variant="bodyStrong" numberOfLines={1}>
           {item.name}
@@ -87,6 +112,13 @@ const styles = StyleSheet.create({
   dot: { width: size.dot, height: size.dot, borderRadius: radius.full },
   origin: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[2] },
   originText: { flex: 1 },
+  check: {
+    width: LINE_ICON,
+    height: LINE_ICON,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   line: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   lineText: { flex: 1 },
 });

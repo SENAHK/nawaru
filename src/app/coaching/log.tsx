@@ -6,11 +6,11 @@ import { Card } from '@/components/card';
 import { EmptyState } from '@/components/empty-state';
 import { Screen } from '@/components/screen';
 import { cachedClient, loadClient } from '@/features/coaching/client-data';
-import { DoneSessionRow, RemoteState } from '@/features/coaching/client-parts';
+import { DoneSessionRow, exercisesLogged, RemoteState } from '@/features/coaching/client-parts';
 import { ExerciseLogCard } from '@/features/coaching/exercise-log-card';
 import { plannedSets, previousSession, type ClientHistory, type ClientSession } from '@/features/coaching/history';
 import { useRemote } from '@/features/coaching/use-remote';
-import { formatMinutes, formatNumber } from '@/features/stats/format';
+import { formatNumber } from '@/features/stats/format';
 import { StatSection, StatTile, TileGrid } from '@/features/stats/stat-blocks';
 import { formatDate } from '@/lib/format';
 import { space } from '@/theme';
@@ -61,7 +61,7 @@ function Body({
           formatDate(session.date),
           program ? `${program.name}, week ${program.week}` : null,
           moved ? `planned ${formatDate(session.scheduledDate)}` : null,
-          session.status === 'in_progress' ? 'in progress' : null,
+          session.status === 'in_progress' ? exercisesLogged(session) : null,
         ]
           .filter(Boolean)
           .join(' · ')}
@@ -69,8 +69,7 @@ function Body({
 
       {result ? (
         <TileGrid>
-          <StatTile label="Load" value={formatNumber(result.load)} detail={result.rpe == null ? 'No effort logged: RPE 6 assumed' : 'minutes × RPE'} />
-          <StatTile label="Duration" value={formatMinutes(result.minutes)} />
+          <StatTile label="Load" value={formatNumber(result.load)} detail={result.rpe == null ? 'No effort logged: RPE 6 assumed' : 'work and rest × RPE'} />
           <StatTile label="Effort" value={result.rpe != null ? `RPE ${formatNumber(Math.round(result.rpe * 10) / 10)}` : '–'} />
           <StatTile
             label="Sets"

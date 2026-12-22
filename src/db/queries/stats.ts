@@ -1,7 +1,7 @@
 // Training statistics, global and per program (docs/screens.md S12, S8b).
 // Reads the logs; the calculations live in src/features/stats/metrics.ts.
 
-import { and, asc, eq, gte, inArray, isNotNull, isNull, lte } from 'drizzle-orm';
+import { and, asc, count, eq, gte, inArray, isNotNull, isNull, lte } from 'drizzle-orm';
 
 import { comboKey, formatCombo } from '@/features/progress/stats';
 import { programWeekOf, sessionStatus, type SessionStatus } from '@/features/schedule/schedule';
@@ -154,8 +154,6 @@ function loadWorkouts(athleteId: string, filter: WorkoutFilter): StatWorkout[] {
   return rows.map(({ workout: row, week }) => ({
     id: row.id,
     date: row.performedOn,
-    startedAt: row.startedAt,
-    endedAt: row.endedAt,
     week: week ?? null,
     logs: logsByWorkout.get(row.id) ?? [],
   }));
@@ -311,8 +309,6 @@ function plannedLogs(programId: string) {
   const sessions: StatWorkout[] = [...bySession.entries()].map(([id, logs]) => ({
     id,
     date: '',
-    startedAt: null,
-    endedAt: null,
     week: weekOf.get(id) ?? null,
     logs,
   }));
@@ -343,26 +339,16 @@ function enrollmentSessions(enrollmentId: string, today: string): EnrollmentSess
         row.status !== 'paused' ||
         (row.pausedAt != null && item.scheduled.scheduledDate < row.pausedAt),
     );
-  const logged = new Set(
-    sessions.length
-      ? db
-          .select({ workoutId: exerciseLog.workoutId })
-          .from(setLog)
-          .innerJoin(exerciseLog, eq(exerciseLog.id, setLog.exerciseLogId))
-          .where(
-            and(
-              inArray(
-                exerciseLog.workoutId,
-                sessions.flatMap((item) => (item.workout ? [item.workout.id] : [])),
-              ),
-              isNull(exerciseLog.deletedAt),
-              isNull(setLog.deletedAt),
-            ),
-          )
-          .all()
-          .map((item) => item.workoutId)
-      : [],
-  );
+  const workoutIds = sessions.flatMap((item) => (item.workout ? [item.workout.id] : []));
+  const exercises = workoutIds.length
+    ? db
+        .select({ workoutId: exerciseLog.workoutId, sets: count(setLog.id) })
+        .from(exerciseLog)
+        .leftJoin(setLog, and(eq(setLog.exerciseLogId, exerciseLog.id), isNull(setLog.deletedAt)))
+        .where(and(inArray(exerciseLog.workoutId, workoutIds), isNull(exerciseLog.deletedAt)))
+        .groupBy(exerciseLog.id)
+        .all()
+    : [];
   return sessions.map((item) => ({
     date: item.scheduled.scheduledDate,
     plannedSessionId: item.scheduled.plannedSessionId,
@@ -371,9 +357,8 @@ function enrollmentSessions(enrollmentId: string, today: string): EnrollmentSess
       item.scheduled.scheduledDate,
       today,
       item.workout && {
-        startedAt: item.workout.startedAt,
-        endedAt: item.workout.endedAt,
-        loggedExercises: logged.has(item.workout.id) ? 1 : 0,
+        exercises: exercises.filter((log) => log.workoutId === item.workout?.id).length,
+        loggedExercises: exercises.filter((log) => log.workoutId === item.workout?.id && log.sets > 0).length,
       },
     ),
   }));

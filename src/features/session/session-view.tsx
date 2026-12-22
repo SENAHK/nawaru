@@ -7,51 +7,34 @@ import { AppText } from '@/components/app-text';
 import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
-import { celebrate } from '@/components/celebration';
 import { EmptyState } from '@/components/empty-state';
 import { Enter } from '@/components/enter';
 import { IconButton } from '@/components/icon-button';
 import { Screen, ScreenHalo, useManualHeaderPadding } from '@/components/screen';
 import { ScreenFooter, useFooterSpace } from '@/components/screen-footer';
-import { showToast } from '@/components/toast';
 import {
   deleteWorkout,
-  ensureWorkout,
-  findExerciseLog,
-  finishWorkout,
-  getActiveWorkout,
   setPerformedOn,
-  startWorkout,
-  type SessionItem,
   type SessionSummary,
 } from '@/db/queries/schedule';
-import { useDbQuery } from '@/db/use-db-version';
 import { FloatingSessionBar } from '@/features/session/session-bar';
 import { closeSession, getSession, useSession } from '@/features/timer/store';
-import { parseCalendarDate, toCalendarDate, today } from '@/lib/dates';
+import { parseCalendarDate, toCalendarDate } from '@/lib/dates';
 import { formatDate } from '@/lib/format';
 import { border, opacity, radius, size, space, useTheme } from '@/theme';
 
-import { ExerciseLine, SessionOrigin, StatusBadge } from './session-parts';
-
-const confirm = (title: string, action: string, onConfirm: () => void) =>
-  Alert.alert(title, undefined, [
-    { text: 'Cancel', style: 'cancel' },
-    { text: action, onPress: onConfirm },
-  ]);
+import { confirmEarly, openExercise, useSessionAction } from './session-action';
+import { ExerciseLine, SessionOrigin, SessionProgress } from './session-parts';
 
 // S3 Session: same screen for a planned session and a free workout
 // (docs/screens.md).
 export function SessionView({ session }: { session: SessionSummary | null }) {
   const { colors, scheme } = useTheme();
-  // The tab bar's session bar is hidden here: show the running timer, or
-  // another workout in progress, above the footer.
+  // The tab bar's session bar is hidden here: show the running timer above the footer.
   const timerSession = useSession();
-  const activeWorkout = useDbQuery(getActiveWorkout, 'active-workout');
-  const barWorkout = activeWorkout?.workoutId !== session?.workoutId ? activeWorkout : null;
-  const hasBar = timerSession?.timer != null || barWorkout != null;
-  const hasActions = session?.status !== 'done';
-  const footerSpace = useFooterSpace(false, hasActions ? 1 : 0, hasBar);
+  const hasBar = timerSession?.timer != null;
+  const { status, next } = useSessionAction(session);
+  const footerSpace = useFooterSpace(false, next ? 1 : 0, hasBar);
   const headerPadding = useManualHeaderPadding();
 
   if (!session) {
@@ -62,56 +45,6 @@ export function SessionView({ session }: { session: SessionSummary | null }) {
     );
   }
 
-  const { status } = session;
-  const future = session.scheduledDate > today();
-  const notLogged = session.items.filter((item) => item.state === 'todo').length;
-
-  /** The workout is created on first use, with one log per prescription. */
-  const workoutId = (start: boolean): string | null =>
-    session.scheduledSessionId ? ensureWorkout(session.scheduledSessionId, start) : session.workoutId;
-
-  const openExercise = (item: SessionItem, withTimer: boolean) => {
-    const run = () => {
-      const id = workoutId(false);
-      if (!id) return;
-      // Before the workout exists, items are prescriptions: find the log just created for this one.
-      const exerciseLogId = item.exerciseLogId ?? findExerciseLog(id, item.key);
-      if (!exerciseLogId) return;
-      router.push({
-        pathname: '/log/[exerciseLogId]',
-        params: { exerciseLogId, ...(withTimer ? { autostart: '1' } : {}) },
-      });
-    };
-    if (future && !session.workoutId) confirm('Log this session early?', 'Log', run);
-    else run();
-  };
-
-  const start = () => {
-    const begin = () => {
-      const id = workoutId(true);
-      if (id) startWorkout(id);
-    };
-    if (future) confirm('Log this session early?', 'Start', begin);
-    else begin();
-  };
-
-  const finish = () => {
-    const end = () => {
-      const id = workoutId(false);
-      if (id) finishWorkout(id);
-      router.back();
-      showToast('Session saved');
-      celebrate();
-    };
-    if (notLogged > 0) {
-      confirm(
-        `${notLogged} ${notLogged === 1 ? 'exercise' : 'exercises'} not logged. Finish anyway?`,
-        'Finish',
-        end,
-      );
-    } else end();
-  };
-
   const addExercise = () => {
     const open = () =>
       router.push({
@@ -120,8 +53,7 @@ export function SessionView({ session }: { session: SessionSummary | null }) {
           ? { workoutId: session.workoutId }
           : { scheduledSessionId: session.scheduledSessionId ?? undefined },
       });
-    if (future && !session.workoutId) confirm('Log this session early?', 'Log', open);
-    else open();
+    confirmEarly(session, 'Log', open);
   };
 
   const remove = () => {
@@ -167,7 +99,7 @@ export function SessionView({ session }: { session: SessionSummary | null }) {
         <View style={styles.heading}>
           <View style={styles.row}>
             <SessionOrigin session={session} />
-            <StatusBadge status={status} date={session.scheduledDate} />
+            <SessionProgress session={session} status={status} />
           </View>
           <View style={[styles.row, styles.centeredRow]}>
             <AppText variant="title1" accessibilityRole="header" style={styles.centered}>
@@ -231,11 +163,11 @@ export function SessionView({ session }: { session: SessionSummary | null }) {
               </View>
               {item.state === 'todo' ? (
                 <>
-                  <Button title="Log" variant="ghost" onPress={() => openExercise(item, false)} />
-                  <Button title="Start" variant="secondary" onPress={() => openExercise(item, true)} />
+                  <Button title="Log" variant="ghost" onPress={() => openExercise(session, item, false)} />
+                  <Button title="Start" variant="secondary" onPress={() => openExercise(session, item, true)} />
                 </>
               ) : (
-                <Button title="Edit" variant="ghost" onPress={() => openExercise(item, false)} />
+                <Button title="Edit" variant="ghost" onPress={() => openExercise(session, item, false)} />
               )}
             </View>
           </Card>
@@ -252,20 +184,12 @@ export function SessionView({ session }: { session: SessionSummary | null }) {
         </View>
       </ScrollView>
 
-      {hasActions || hasBar ? (
+      {next || hasBar ? (
         <ScreenFooter
           accessory={
-            hasBar ? <FloatingSessionBar session={timerSession} workout={barWorkout} /> : undefined
+            hasBar ? <FloatingSessionBar session={timerSession} /> : undefined
           }
-          actions={
-            !hasActions
-              ? []
-              : [
-                  status === 'in_progress'
-                    ? { title: 'Finish session', onPress: finish, primary: true }
-                    : { title: 'Start session', onPress: start, primary: true },
-                ]
-          }
+          actions={next ? [{ title: next.title, onPress: next.run, primary: true }] : []}
         />
       ) : null}
     </Screen>

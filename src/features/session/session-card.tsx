@@ -8,7 +8,8 @@ import { Card } from '@/components/card';
 import type { SessionSummary } from '@/db/queries/schedule';
 import { space } from '@/theme';
 
-import { ExerciseLine, ProgramDot, StatusBadge } from './session-parts';
+import { useSessionAction } from './session-action';
+import { ExerciseLine, ProgramDot, SessionProgress } from './session-parts';
 
 export function openSession(session: SessionSummary) {
   if (session.scheduledSessionId) {
@@ -21,25 +22,19 @@ export function openSession(session: SessionSummary) {
   }
 }
 
-const actionLabels = {
-  planned: 'Start session',
-  missed: 'Log session',
-  in_progress: 'Resume',
-  done: 'View',
-} as const;
-
 /** A session on Today: where it comes from, its exercises, and one action. `highlighted` gives it the glow. */
 export function SessionCard({ session, highlighted }: { session: SessionSummary; highlighted?: boolean }) {
   const { program } = session;
+  const { status, next } = useSessionAction(session);
   return (
-    <Card glow={highlighted && session.status !== 'done'} onPress={() => openSession(session)}>
+    <Card glow={highlighted && status !== 'done'} onPress={() => openSession(session)}>
       <View style={styles.header}>
         <ProgramDot color={program?.color ?? null} />
         <AppText variant="label" color="textSecondary" numberOfLines={1} style={styles.origin}>
           {program?.name ?? 'Free session'}
         </AppText>
         {/* No "Today" badge: the section title says it. */}
-        {session.status === 'planned' ? null : <StatusBadge status={session.status} date={session.scheduledDate} />}
+        {status === 'planned' ? null : <SessionProgress session={session} status={status} />}
         {program ? <Badge variant="neutral" label={`Week ${program.week}`} /> : null}
       </View>
       <View style={styles.title}>
@@ -48,14 +43,14 @@ export function SessionCard({ session, highlighted }: { session: SessionSummary;
       </View>
       <View style={styles.exercises}>
         {session.items.map((item) => (
-          <ExerciseLine key={item.key} item={item} />
+          <ExerciseLine key={item.key} item={item} checked />
         ))}
       </View>
       <Button
-        title={actionLabels[session.status]}
-        variant={session.status === 'done' ? 'secondary' : 'primary'}
+        title={next?.title ?? 'View'}
+        variant={next ? 'primary' : 'secondary'}
         glass={false}
-        onPress={() => openSession(session)}
+        onPress={next?.run ?? (() => openSession(session))}
       />
     </Card>
   );

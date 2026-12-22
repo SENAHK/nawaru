@@ -25,13 +25,11 @@ const session = (id: string, date: string, week: number, extra: Partial<ClientLo
   week_index: week, day_of_week: 1, enrollment_status: 'active' as const, paused_at: null, color: null,
   program_id: 'prog', program_name: 'Fingers', duration_days: 56, own: true, ...extra,
 });
-const MINUTE = 60_000;
-const workout = (id: string, date: string, scheduled: string | null, minutes: number | null = 60) => ({
+const workout = (id: string, date: string, scheduled: string | null) => ({
   id, scheduled_session_id: scheduled, performed_on: date, notes: '',
-  started_at: minutes == null ? null : 1_000_000, ended_at: minutes == null ? null : 1_000_000 + minutes * MINUTE,
 });
 const log = (id: string, workoutId: string, rpe = 8) => ({
-  id, workout_id: workoutId, exercise_id: 'hang', notes: '', sets: 2, duration_s: 10, target_load_kg: 20,
+  id, workout_id: workoutId, exercise_id: 'hang', notes: '', sets: 2, duration_s: 10, rest_between_sets_s: 590, target_load_kg: 20,
   grip_type: 'half_crimp' as const, finger_count: 'four' as const, edge_mm: 20, effort_scale: 'rpe' as const, effort_value: rpe,
 });
 const set = (logId: string, index: number, kg: number, result: 'success' | 'fail' = 'success') => ({
@@ -52,9 +50,9 @@ function payload(): ClientLogsPayload {
       workout('w1', '2026-12-07', 's1'),
       // Planned on Monday, done on Tuesday.
       workout('w2', '2026-12-15', 's2'),
-      workout('free', '2026-12-17', null, 30),
+      workout('free', '2026-12-17', null),
       // Opened, nothing logged.
-      workout('opened', '2026-12-18', null, null),
+      workout('opened', '2026-12-18', null),
     ],
     logs: [log('l1', 'w1', 7), log('l2', 'w2'), log('l3', 'free', 6)],
     sets: [set('l1', 1, 15), set('l1', 2, 17.5), set('l2', 1, 20), set('l2', 2, 22.5, 'fail'), set('l3', 1, 10)],
@@ -70,13 +68,13 @@ describe('client week', () => {
   it('places a session on the day it was done, and counts it in its planned week', () => {
     const week = clientWeek(history(), MONDAY, TODAY);
     assert.deepEqual(week.days.map((day) => day.state), ['rest', 'done', 'missed', 'free', 'rest', 'planned', 'rest']);
-    assert.deepEqual(week.days.map((day) => day.load), [null, 480, null, 180, null, null, null]);
-    assert.deepEqual([week.done, week.planned, week.free, week.load], [1, 3, 1, 660]);
+    assert.deepEqual(week.days.map((day) => day.load), [null, 160, null, 60, null, null, null]);
+    assert.deepEqual([week.done, week.planned, week.free, week.load], [1, 3, 1, 220]);
   });
 
   it('gives the ratio at the end of a past week, today for this one, none ahead', () => {
-    // 7 days: 480 + 180. 28 days: 420 more, a quarter of 1080.
-    assert.equal(clientWeek(history(), MONDAY, TODAY).ratio?.ratio, Math.round((660 / 270) * 100) / 100);
+    // 7 days: 160 + 60. 28 days: 140 more, a quarter of 360.
+    assert.equal(clientWeek(history(), MONDAY, TODAY).ratio?.ratio, Math.round((220 / 90) * 100) / 100);
     assert.equal(clientWeek(history(), '2026-12-07', TODAY).ratio?.ratio, 4);
     assert.equal(clientWeek(history(), '2026-12-21', TODAY).ratio, null);
     assert.deepEqual(weeklyRatios(history(), TODAY, 2).map((week) => week.ratio), [4, 2.44]);
@@ -95,13 +93,20 @@ describe('client week', () => {
   });
 
   it('adds up the load of each week', () => {
-    assert.deepEqual(weeklyLoads(history(), TODAY, 3), [0, 420, 660]);
+    assert.deepEqual(weeklyLoads(history(), TODAY, 3), [0, 140, 220]);
   });
 });
 
 describe('client sessions and program', () => {
   it('lists what was done, newest first, without a workout only opened', () => {
     assert.deepEqual(doneSessions(history()).map((item) => item.workoutId), ['free', 'w2', 'w1']);
+  });
+
+  it('marks a session with exercises left as in progress, and still counts it', () => {
+    const data = payload();
+    data.logs = [...data.logs, log('l4', 'w2')];
+    const [, last] = doneSessions(buildHistory(data, '2026-09-28', TODAY));
+    assert.deepEqual([last.workoutId, last.status], ['w2', 'in_progress']);
   });
 
   it('finds the previous time of the same session', () => {

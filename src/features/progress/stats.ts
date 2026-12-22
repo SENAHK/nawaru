@@ -1,7 +1,7 @@
 // Progress calculations (docs/screens.md S12). Pure.
 
 import type { Category, FingerCount, GripType } from '@/db/enums';
-import type { SessionStatus } from '@/features/schedule/schedule';
+import { countsAsDone, type SessionStatus } from '@/features/schedule/schedule';
 import { addDays, mondayOf } from '@/lib/dates';
 import { formatGrip } from '@/lib/format';
 
@@ -72,7 +72,7 @@ export function weeklyConsistency(
     );
     return {
       monday,
-      done: inWeek.filter((session) => session.status === 'done').length,
+      done: inWeek.filter((session) => countsAsDone(session, today)).length,
       planned: inWeek.length,
     };
   });

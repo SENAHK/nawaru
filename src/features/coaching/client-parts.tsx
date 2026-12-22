@@ -7,7 +7,7 @@ import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { categoryIcons } from '@/components/category-icon';
 import { ListItem } from '@/components/list-item';
-import { formatMinutes, formatNumber } from '@/features/stats/format';
+import { formatNumber } from '@/features/stats/format';
 import type { LoadRatio } from '@/features/stats/metrics';
 import { useZoneColors, zoneInfo } from '@/features/stats/stat-blocks';
 import { formatDate } from '@/lib/format';
@@ -24,14 +24,18 @@ export const openClient = (athleteId: string, section?: 'sessions') =>
 export const openLog = (athleteId: string, workoutId: string) =>
   router.push({ pathname: '/coaching/log', params: { athleteId, workoutId } });
 
-/** "60 min · RPE 8 · load 480". */
+/** "3 / 5 exercises". */
+export const exercisesLogged = (session: ClientSession) =>
+  `${session.logs.filter((log) => log.sets.length > 0).length} / ${session.logs.length} exercises`;
+
+/** "RPE 8 · load 480", and how far a session left incomplete went. */
 export function sessionFigures(session: ClientSession): string {
   if (!session.result) return 'Nothing logged yet';
-  const { minutes, rpe, load } = session.result;
+  const { rpe, load } = session.result;
   return [
-    formatMinutes(minutes),
     rpe != null ? `RPE ${formatNumber(Math.round(rpe * 10) / 10)}` : null,
     `load ${formatNumber(load)}`,
+    session.status === 'in_progress' ? exercisesLogged(session) : null,
   ]
     .filter(Boolean)
     .join(' · ');

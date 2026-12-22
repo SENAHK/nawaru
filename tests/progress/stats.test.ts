@@ -50,7 +50,7 @@ describe('progress stats', () => {
         { scheduledDate: '2026-11-16', status: 'done' },
         { scheduledDate: '2026-11-19', status: 'planned' },
         { scheduledDate: '2026-11-09', status: 'missed' },
-        { scheduledDate: '2026-11-12', status: 'done' },
+        { scheduledDate: '2026-11-12', status: 'in_progress' },
         { scheduledDate: '2026-09-01', status: 'done' },
       ],
       '2026-11-18',

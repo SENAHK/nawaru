@@ -21,22 +21,21 @@ export function programWeekOf(startDate: string, date: string): number {
 }
 
 export type WorkoutProgress = {
-  startedAt: number | null;
-  endedAt: number | null;
   loggedExercises: number;
+  exercises: number;
 };
 
-export function sessionStatus(
-  date: string,
-  today: string,
-  workout: WorkoutProgress | null,
-): SessionStatus {
-  if (workout) {
-    if (workout.startedAt != null && workout.endedAt == null) return 'in_progress';
-    if (workout.endedAt != null || workout.loggedExercises > 0) return 'done';
+/** Deduced from the exercises: there is nothing to start or finish by hand (docs/screens.md §3.2). */
+export function sessionStatus(date: string, today: string, workout: WorkoutProgress | null): SessionStatus {
+  if (workout && workout.loggedExercises > 0) {
+    return workout.loggedExercises < workout.exercises ? 'in_progress' : 'done';
   }
   return date < today ? 'missed' : 'planned';
 }
+
+/** For weekly counts: a session left incomplete was still a session, once its day is over. */
+export const countsAsDone = (session: { status: SessionStatus; scheduledDate: string }, today: string): boolean =>
+  session.status === 'done' || (session.status === 'in_progress' && session.scheduledDate < today);
 
 const roundToHalf = (kg: number) => Math.round(kg * 2) / 2;
 

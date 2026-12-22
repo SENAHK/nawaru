@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
 
 import {
+  countsAsDone,
   resolveLoad,
   sessionStatus,
   type SessionStatus,
@@ -260,6 +261,11 @@ function workoutItems(workoutIds: string[]): Map<string, SessionItem[]> {
   return items;
 }
 
+const progressOf = (items: SessionItem[]) => ({
+  loggedExercises: items.filter((item) => item.state !== 'todo').length,
+  exercises: items.length,
+});
+
 type Filter = { from: string; to: string } | { scheduledSessionId: string };
 
 /** Scheduled sessions of the athlete's enrollments, with their status and exercises. */
@@ -319,11 +325,7 @@ export function getScheduledSessions(filter: Filter): SessionSummary[] {
       status: sessionStatus(
         row.scheduled.scheduledDate,
         now,
-        row.workout && {
-          startedAt: row.workout.startedAt,
-          endedAt: row.workout.endedAt,
-          loggedExercises: items.filter((item) => item.state !== 'todo').length,
-        },
+        row.workout && progressOf(items),
       ),
       program: {
         id: row.program.id,
@@ -368,11 +370,7 @@ export function getFreeWorkouts(filter: { from: string; to: string } | { workout
       isTest: false,
       scheduledDate: row.performedOn,
       performedOn: row.performedOn,
-      status: sessionStatus(row.performedOn, now, {
-        startedAt: row.startedAt,
-        endedAt: row.endedAt,
-        loggedExercises: items.filter((item) => item.state !== 'todo').length,
-      }),
+      status: sessionStatus(row.performedOn, now, progressOf(items)),
       program: null,
       items,
     };
@@ -420,18 +418,15 @@ export function getTodayData(date: string): TodayData {
     next: upcoming.find((session) => session.status === 'planned') ?? null,
     hasActiveProgram: active != null,
     week: {
-      done: weekSessions.filter((session) => session.status === 'done').length,
+      done: weekSessions.filter((session) => countsAsDone(session, date)).length,
       planned: weekSessions.length,
     },
     lastReference: lastReference ?? null,
   };
 }
 
-/**
- * Makes sure a workout (with one exercise log per prescription) exists for a
- * scheduled session. `start` records the start time ("Start session").
- */
-export function ensureWorkout(scheduledSessionId: string, start: boolean): string {
+/** Makes sure a workout (with one exercise log per prescription) exists for a scheduled session. */
+export function ensureWorkout(scheduledSessionId: string): string {
   const athlete = requireAthlete();
   return db.transaction((tx) => {
     const [existing] = tx
@@ -440,12 +435,7 @@ export function ensureWorkout(scheduledSessionId: string, start: boolean): strin
       .where(and(eq(workout.scheduledSessionId, scheduledSessionId), isNull(workout.deletedAt)))
       .limit(1)
       .all();
-    if (existing) {
-      if (start && existing.startedAt == null && existing.endedAt == null) {
-        tx.update(workout).set({ startedAt: Date.now() }).where(eq(workout.id, existing.id)).run();
-      }
-      return existing.id;
-    }
+    if (existing) return existing.id;
 
     const [scheduled] = tx
       .select()
@@ -461,7 +451,6 @@ export function ensureWorkout(scheduledSessionId: string, start: boolean): strin
         athleteId: athlete.id,
         scheduledSessionId,
         performedOn: today(),
-        startedAt: start ? Date.now() : null,
       })
       .returning({ id: workout.id })
       .all();
@@ -511,36 +500,6 @@ export function ensureWorkout(scheduledSessionId: string, start: boolean): strin
   });
 }
 
-export function startWorkout(workoutId: string): void {
-  db.update(workout)
-    .set({ startedAt: Date.now() })
-    .where(and(eq(workout.id, workoutId), isNull(workout.startedAt)))
-    .run();
-}
-
-/** Starts the workout of an exercise log when its timer starts; a finished one stays finished. */
-export function startWorkoutOfLog(exerciseLogId: string): void {
-  const [row] = db
-    .select({ workoutId: exerciseLog.workoutId })
-    .from(exerciseLog)
-    .where(eq(exerciseLog.id, exerciseLogId))
-    .limit(1)
-    .all();
-  if (!row) return;
-  db.update(workout)
-    .set({ startedAt: Date.now() })
-    .where(and(eq(workout.id, row.workoutId), isNull(workout.startedAt), isNull(workout.endedAt)))
-    .run();
-}
-
-export function finishWorkout(workoutId: string): void {
-  const now = Date.now();
-  db.update(workout)
-    .set({ endedAt: now, startedAt: sql`coalesce(${workout.startedAt}, ${now})` })
-    .where(eq(workout.id, workoutId))
-    .run();
-}
-
 /** The exercise log created in a workout for a given prescription. */
 export function findExerciseLog(workoutId: string, prescriptionId: string): string | null {
   const [row] = db
@@ -556,6 +515,19 @@ export function findExerciseLog(workoutId: string, prescriptionId: string): stri
     .limit(1)
     .all();
   return row?.id ?? null;
+}
+
+/** Whether every exercise of the planned session of this log is logged; a free session has no end. */
+export function isSessionComplete(exerciseLogId: string): boolean {
+  const [log] = db
+    .select({ workoutId: exerciseLog.workoutId })
+    .from(exerciseLog)
+    .innerJoin(workout, eq(workout.id, exerciseLog.workoutId))
+    .where(and(eq(exerciseLog.id, exerciseLogId), isNotNull(workout.scheduledSessionId)))
+    .limit(1)
+    .all();
+  const items = log ? (workoutItems([log.workoutId]).get(log.workoutId) ?? []) : [];
+  return items.length > 0 && items.every((item) => item.state !== 'todo');
 }
 
 /** Changes the date a workout was performed on (the session keeps its planned date). */
@@ -604,41 +576,6 @@ export function deleteWorkout(workoutId: string): void {
       .where(eq(workout.id, workoutId))
       .run();
   });
-}
-
-export type ActiveWorkout = {
-  workoutId: string;
-  scheduledSessionId: string | null;
-  title: string;
-  startedAt: number;
-};
-
-/** The workout started and not finished, shown in the session bar. */
-export function getActiveWorkout(): ActiveWorkout | null {
-  const athlete = requireAthlete();
-  const [row] = db
-    .select({ workout, name: plannedSession.name })
-    .from(workout)
-    .leftJoin(scheduledSession, eq(scheduledSession.id, workout.scheduledSessionId))
-    .leftJoin(plannedSession, eq(plannedSession.id, scheduledSession.plannedSessionId))
-    .where(
-      and(
-        eq(workout.athleteId, athlete.id),
-        isNull(workout.deletedAt),
-        sql`${workout.startedAt} is not null`,
-        isNull(workout.endedAt),
-      ),
-    )
-    .orderBy(desc(workout.startedAt))
-    .limit(1)
-    .all();
-  if (!row?.workout.startedAt) return null;
-  return {
-    workoutId: row.workout.id,
-    scheduledSessionId: row.workout.scheduledSessionId,
-    title: row.workout.scheduledSessionId ? (row.name ?? 'Session') : 'Free session',
-    startedAt: row.workout.startedAt,
-  };
 }
 
 /** Planned sessions and free workouts between two dates, for the calendar. */

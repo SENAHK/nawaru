@@ -61,7 +61,7 @@ describe('sync between two devices', () => {
     completeOnboarding({ displayName: 'Mike', weightUnit: 'kg', boulderGradeSystem: 'font', routeGradeSystem: 'french', bodyweightKg: 66 });
     enrollInDemoProgram(mondayOf(today()));
     const [session] = getScheduledSessions({ from: mondayOf(today()), to: mondayOf(today()) });
-    const workoutId = ensureWorkout(session.scheduledSessionId!, true);
+    const workoutId = ensureWorkout(session.scheduledSessionId!);
     const logId = findExerciseLog(workoutId, session.items[1].key)!;
     const log = loadLogSession(logId)!;
     saveLog(logId, buildPlannedRows(log.dosage, 20).map((row) => ({ ...row, done: true })), log.details, 'font');

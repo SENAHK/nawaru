@@ -5,7 +5,7 @@ import { Enter } from '@/components/enter';
 import { PressableScale } from '@/components/pressable-scale';
 import type { SessionSummary } from '@/db/queries/schedule';
 import { openSession } from '@/features/session/session-card';
-import { ProgramDot, StatusBadge } from '@/features/session/session-parts';
+import { ProgramDot, SessionProgress } from '@/features/session/session-parts';
 import { addDays } from '@/lib/dates';
 import { useToday } from '@/lib/use-today';
 import { border, linearGradient, radius, space, touch, useTheme } from '@/theme';
@@ -87,7 +87,7 @@ export function SessionLine({ session, onPress }: { session: SessionSummary; onP
         {session.title}
       </AppText>
       <View>
-        <StatusBadge status={session.status} date={session.scheduledDate} />
+        <SessionProgress session={session} />
       </View>
     </PressableScale>
   );

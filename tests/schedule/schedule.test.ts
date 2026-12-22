@@ -46,12 +46,11 @@ describe('schedule', () => {
     assert.equal(sessionStatus('2026-11-17', today, null), 'planned');
     assert.equal(sessionStatus('2026-11-19', today, null), 'planned');
     assert.equal(sessionStatus('2026-11-16', today, null), 'missed');
-    const started = { startedAt: 1, endedAt: null, loggedExercises: 2 };
-    assert.equal(sessionStatus('2026-11-16', today, started), 'in_progress');
-    assert.equal(sessionStatus('2026-11-16', today, { ...started, endedAt: 2 }), 'done');
-    // Logged without pressing "Start session".
-    assert.equal(sessionStatus('2026-11-16', today, { startedAt: null, endedAt: null, loggedExercises: 1 }), 'done');
-    assert.equal(sessionStatus('2026-11-16', today, { startedAt: null, endedAt: null, loggedExercises: 0 }), 'missed');
+    // Some exercises logged: in progress, whatever the day, until the last one.
+    assert.equal(sessionStatus('2026-11-16', today, { loggedExercises: 2, exercises: 3 }), 'in_progress');
+    assert.equal(sessionStatus('2026-11-17', today, { loggedExercises: 3, exercises: 3 }), 'done');
+    // Only opened.
+    assert.equal(sessionStatus('2026-11-16', today, { loggedExercises: 0, exercises: 3 }), 'missed');
   });
 });
 
