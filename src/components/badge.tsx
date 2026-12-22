@@ -6,6 +6,7 @@ import { radius, space, useTheme, type ColorTokens } from '@/theme';
 type Look = { text: keyof ColorTokens; bg: keyof ColorTokens };
 
 const variants = {
+  neutral: { text: 'textSecondary', bg: 'track' },
   today: { text: 'textSecondary', bg: 'track' },
   in_progress: { text: 'accentText', bg: 'accentSubtle' },
   done: { text: 'success', bg: 'successSubtle' },
