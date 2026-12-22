@@ -24,7 +24,7 @@ async function loadPrograms(): Promise<ClientPrograms[]> {
   const clients = (await listCoachClients()).filter((client) => client.status === 'active');
   return Promise.all(
     clients.map(async (client) => {
-      const rows = await pullClient(client.athlete_account_id);
+      const { rows } = await pullClient(client.athlete_account_id);
       const programs = rows
         .filter((row) => row.t === 'program' && row.r.deleted_at == null)
         .map((row) => ({

@@ -20,6 +20,7 @@ import { seedDatabase, syncCatalog } from '../../src/db/seed';
 import { adoptAccount, readSyncState, syncOnce, type SyncTransport } from '../../src/sync/engine';
 import { buildPlannedRows } from '../../src/features/timer/rows';
 import { mondayOf, today } from '../../src/lib/dates';
+import { enrollInDemoProgram } from '../fixtures/demo-program';
 import { createServer, rpc, userA, userB } from './pg';
 
 function prepare(database: Database) {
@@ -58,6 +59,7 @@ after(async () => {
 describe('sync between two devices', () => {
   it('uploads the data of a device whose account is new on the server', async () => {
     completeOnboarding({ displayName: 'Mike', weightUnit: 'kg', boulderGradeSystem: 'font', routeGradeSystem: 'french', bodyweightKg: 66 });
+    enrollInDemoProgram(mondayOf(today()));
     const [session] = getScheduledSessions({ from: mondayOf(today()), to: mondayOf(today()) });
     const workoutId = ensureWorkout(session.scheduledSessionId!, true);
     const logId = findExerciseLog(workoutId, session.items[1].key)!;

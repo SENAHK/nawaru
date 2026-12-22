@@ -1,11 +1,8 @@
 import { Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { HAS_FLOATING_BARS } from '@/lib/platform';
 import { size, typography, useTheme } from '@/theme';
-
-// From iOS 26 the system fades the content under the bar by itself (scroll
-// edge effect); earlier versions need a blur material for the same reading.
-const HAS_SCROLL_EDGE_EFFECT = Platform.OS === 'ios' && parseInt(String(Platform.Version), 10) >= 26;
 
 /**
  * Options of every native stack: a transparent header the content scrolls
@@ -22,7 +19,9 @@ export function useStackHeaderOptions() {
     headerBackButtonDisplayMode: 'minimal',
     headerTintColor: colors.textPrimary,
     headerTitleStyle: { fontFamily: typography.title3.fontFamily, color: colors.textPrimary },
-    headerBlurEffect: Platform.OS === 'ios' && !HAS_SCROLL_EDGE_EFFECT ? 'systemChromeMaterial' : undefined,
+    // From iOS 26 the system fades the content under the bar by itself (scroll
+    // edge effect); earlier versions need a blur material for the same reading.
+    headerBlurEffect: Platform.OS === 'ios' && !HAS_FLOATING_BARS ? 'systemChromeMaterial' : undefined,
     // `automatic` turns into a hard bar with a divider in the tabs: ask for the fade.
     scrollEdgeEffects: { top: 'soft', bottom: 'soft' },
     contentStyle: { backgroundColor: colors.bg },

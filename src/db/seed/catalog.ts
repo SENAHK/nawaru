@@ -477,6 +477,22 @@ export const exercises: ExerciseSeed[] = [
       'Lean back under one ring with straight legs and a rigid body. Start from a fully straight arm, set the shoulder blade first, then row slowly. Lower under control to a straight arm.',
   },
   {
+    slug: 'one-arm-dumbbell-row',
+    name: 'One-arm dumbbell row',
+    category: 'strength',
+    scheme: 'reps',
+    externalLoad: true,
+    effort: 'rir',
+    unilateral: true,
+    measures: STRENGTH_MEASURES,
+    equipment: ['dumbbells'],
+    primary: ['lats', 'rhomboids'],
+    secondary: ['biceps', 'trapezius', 'deltoids'],
+    description: 'Single-arm row with one knee and one hand on a bench, for pulling strength and a balanced back.',
+    instructions:
+      'Put one knee and the same-side hand on a bench, back flat and close to horizontal. Let the dumbbell hang from a straight arm, then row it towards your hip without twisting your torso. Lower slowly to a straight arm. Finish the set, then switch sides.',
+  },
+  {
     slug: 'bench-press',
     name: 'Barbell bench press',
     category: 'strength',

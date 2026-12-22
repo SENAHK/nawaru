@@ -8,14 +8,8 @@ import {
   exerciseMeasure,
   exerciseMuscle,
   muscle,
-  plannedSession,
-  prescription,
-  program,
-  programPhase,
-  userProfile,
 } from '../schema';
-import { buildSeed, type SeedRows } from './build';
-import { catalogRows, catalogTables } from './catalog-rows';
+import { catalogRows, catalogTables, type CatalogRows } from './catalog-rows';
 
 /** Seeded tables, in an insert order that respects foreign keys. */
 export const seedTables = {
@@ -25,24 +19,19 @@ export const seedTables = {
   exerciseMuscle,
   exerciseEquipment,
   exerciseMeasure,
-  userProfile,
-  program,
-  programPhase,
-  plannedSession,
-  prescription,
-} as const satisfies Record<keyof SeedRows, unknown>;
+} as const satisfies Record<keyof CatalogRows, unknown>;
 
-export const seedOrder = Object.keys(seedTables) as (keyof SeedRows)[];
+export const seedOrder = Object.keys(seedTables) as (keyof CatalogRows)[];
 
-/** Seeds the library, dummy coach and demo program on first launch only. */
+/** Seeds the exercise library on first launch only. */
 export function seedDatabase(db: Database): void {
   const [{ value: exerciseCount }] = db.select({ value: count() }).from(exercise).all();
   if (exerciseCount > 0) return;
 
-  const rows = buildSeed();
+  const rows = catalogRows();
   db.transaction((tx) => {
     for (const table of seedOrder) {
-      // Each key of SeedRows holds rows typed for the table of the same name.
+      // Each key of CatalogRows holds rows typed for the table of the same name.
       tx.insert(seedTables[table])
         .values(rows[table] as never)
         .run();

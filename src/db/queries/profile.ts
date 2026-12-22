@@ -1,12 +1,10 @@
 import { and, eq, isNull } from 'drizzle-orm';
 
 import { scheduledDate } from '@/features/schedule/schedule';
-import { mondayOf, today } from '@/lib/dates';
-import { programColors } from '@/theme/tokens';
 
 import { db, schema } from '../client';
 
-const { coachAthlete, enrollment, plannedSession, program, scheduledSession, userProfile } = schema;
+const { enrollment, plannedSession, scheduledSession, userProfile } = schema;
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -57,35 +55,11 @@ export function enroll(tx: Transaction, athleteId: string, programId: string, st
   return created.id;
 }
 
-/**
- * Creates the athlete profile, then hands them the coach programs waiting in
- * the seed: each one is attached to the athlete and starts this week's Monday.
- */
+/** Creates the athlete profile. Programs come later: from a coach, or the athlete's own. */
 export function completeOnboarding(values: OnboardingValues): void {
-  db.transaction((tx) => {
-    const [athlete] = tx
-      .insert(userProfile)
-      .values({ ...values, sideSwitchRestS: DEFAULT_SIDE_SWITCH_REST_S })
-      .returning()
-      .all();
-
-    const coachPrograms = tx
-      .select({ id: program.id, ownerId: program.ownerId })
-      .from(program)
-      .innerJoin(userProfile, eq(userProfile.id, program.ownerId))
-      .where(and(eq(userProfile.isCoach, true), eq(program.isTemplate, false), isNull(program.athleteId)))
-      .all();
-
-    const startDate = mondayOf(today());
-    coachPrograms.forEach((coachProgram, index) => {
-      tx.update(program).set({ athleteId: athlete.id }).where(eq(program.id, coachProgram.id)).run();
-      tx.insert(coachAthlete)
-        .values({ coachId: coachProgram.ownerId, athleteId: athlete.id })
-        .onConflictDoNothing()
-        .run();
-      enroll(tx, athlete.id, coachProgram.id, startDate, programColors[index % programColors.length]);
-    });
-  });
+  db.insert(userProfile)
+    .values({ ...values, sideSwitchRestS: DEFAULT_SIDE_SWITCH_REST_S })
+    .run();
 }
 
 export type ProfileSettings = Pick<

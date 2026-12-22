@@ -43,9 +43,15 @@ export const endCoachLink = (linkId: string) => call<null>('end_coach_link', { l
 /** This account's clients, newest first. */
 export const listCoachClients = () => call<CoachClient[]>('coach_clients');
 
+export type ClientData = {
+  rows: CoachRow[];
+  /** Enrollments with a session already logged: their start date is fixed. */
+  logged_enrollments: string[];
+};
+
 /** The coach's programs for a client and everything under them. */
 export const pullClient = (athleteAccountId: string) =>
-  call<{ rows: CoachRow[] }>('coach_pull', { athlete: athleteAccountId }).then((result) => result.rows);
+  call<ClientData>('coach_pull', { athlete: athleteAccountId });
 
 /** Writes rows into a client's account, in the sync row format. */
 export const pushToClient = (athleteAccountId: string, changes: CoachRow[]) =>

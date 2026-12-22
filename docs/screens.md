@@ -105,7 +105,7 @@ Un seul écran, défilant.
 | Route grades | SegmentedControl `French` / `YDS` | `French` | Oui |
 | Bodyweight | Stepper décimal | vide | Non (texte d'aide : "Used to show hangs as % of bodyweight") |
 
-Action : `Get started` crée le `user_profile`, inscrit l'athlète aux programmes de son coach (début le lundi de la semaine en cours) et ouvre Today. Le seed (bibliothèque, coach factice, programme de démo) est déjà dans la base du téléphone au premier lancement de l'app. Les programmes des testeurs sont ensuite écrits sur le serveur et arrivent par la synchro (`sync.md` §6).
+Action : `Get started` crée le `user_profile` et ouvre Today, sans coach ni programme. Le seed (bibliothèque d'exercices) est déjà dans la base du téléphone au premier lancement de l'app. Les programmes sont ensuite écrits par un coach et arrivent par la synchro (`sync.md` §6).
 
 ### S1 Today
 
@@ -281,7 +281,7 @@ Trois sections :
 
 | Section | Contenu | Actions par ligne |
 | --- | --- | --- |
-| `Active` | Inscriptions actives : `ProgramDot`, nom, auteur (`by Coach Alex` ou `by you`), progression `Week 3 of 8` (semaine prévue de la dernière séance passée, donc juste après un décalage ; `Starts Mon 23 Nov` avant le début), barre de progression | Icône `chart-column` : S8b de cette inscription. Bouton `…` : feuille d'actions native `Shift weeks`, `Pause` (ou `Resume` si en pause, avec un badge `PAUSED`), `Stop` (confirmé) |
+| `Active` | Inscriptions actives : `ProgramDot`, nom, auteur (`by Mike` ou `by you`), progression `Week 3 of 8` (semaine prévue de la dernière séance passée, donc juste après un décalage ; `Starts Mon 23 Nov` avant le début), barre de progression | Icône `chart-column` : S8b de cette inscription. Bouton `…` : feuille d'actions native `Shift weeks`, `Pause` (ou `Resume` si en pause, avec un badge `PAUSED`), `Stop` (confirmé) |
 | `My programs` | Programmes dont je suis l'auteur, sans inscription active | Icône `chart-column` (S8b), `Enroll`, `Edit`, `Duplicate`, `Delete` |
 | `Archived` | Inscriptions arrêtées ou terminées (repliée) | Icône `chart-column` (S8b de cette inscription), `Enroll again` |
 
@@ -513,10 +513,10 @@ Côté coach (`src/app/coaching/client/[athleteId].tsx`), en ligne uniquement (`
 
 Côté coach (`src/app/coaching/program.tsx` et `session.tsx`), en ligne uniquement. Version réduite de S9 : pas de phases, de progression automatique, de vue grille ni de glisser-déposer. Le brouillon (`src/features/coaching/program-draft.ts`) vit en mémoire tant que l'écran est ouvert ; quitter sans enregistrer l'abandonne.
 
-- **Program** : nom (obligatoire), description, `Weeks` (Stepper 1 à 52 ; réduire supprime les séances des semaines retirées après confirmation), `Starts on` (lundis proposés comme dans l'EnrollSheet, défaut : lundi qui vient) pour un nouveau programme ; ensuite la date est fixe (`Started on 21 Dec`).
+- **Program** : nom (obligatoire), description, `Weeks` (Stepper 1 à 52 ; réduire supprime les séances des semaines retirées après confirmation), `Starts on` (lundis proposés comme dans l'EnrollSheet, défaut : lundi qui vient) pour un nouveau programme, et ensuite tant que le client n'a logué aucune séance de ce programme (inscription active). La date déjà enregistrée reste proposée même si elle est passée. Dès la première séance commencée ou loguée, la date est fixe (`Started on 21 Dec`).
 - **Sessions** : onglets `Week 1`... ; 7 jours, chacun avec ses séances (nom ou `Session`, nombre d'exercices) et `+` pour en ajouter une. `Copy week 2 to the next weeks` remplace les semaines suivantes par une copie (confirmation).
 - **Séance** (S17b) : nom facultatif, jour (`Mon` à `Sun`), notes pour le client ; exercices dans l'ordre, chacun avec les champs de dosage de son schéma (mêmes Steppers que S6, valeurs par défaut de §3.3), charge cible si l'exercice mesure la charge (`No target load` pour l'enlever ; négative = assistance sur un exercice au poids du corps), notes, monter / descendre / retirer. `Add exercise` ouvre la bibliothèque en feuille. `Delete session`.
-- **Enregistrer** : `Send to client` (nouveau) ou `Save changes`, désactivé tant qu'il manque un nom, une séance, ou un exercice dans une séance (messages au-dessus du bouton). Envoie par `coach_push` seulement les lignes nouvelles ou changées : programme, séances, prescriptions, inscription (à la création, couleur libre parmi celles du coach chez ce client) et séances planifiées. En modification, l'inscription n'est pas touchée (le client a pu décaler ou mettre en pause) ; une séance déplacée décale ses dates à venir du même nombre de jours, une séance retirée garde ses dates passées, une séance ajoutée n'est planifiée que si sa date n'est pas passée. Les champs que la version simple n'affiche pas (prise, réglette, tempo...) sont conservés. Toast `Program sent` / `Program saved`.
+- **Enregistrer** : `Send to client` (nouveau) ou `Save changes`, désactivé tant qu'il manque un nom, une séance, ou un exercice dans une séance (messages au-dessus du bouton). Envoie par `coach_push` seulement les lignes nouvelles ou changées : programme, séances, prescriptions, inscription (à la création, couleur libre parmi celles du coach chez ce client) et séances planifiées. En modification, l'inscription n'est pas touchée (le client a pu décaler ou mettre en pause), sauf nouvelle date de début : toutes les séances, passées comprises, reprennent alors leur jour prévu à partir de cette date, ce qui annule un décalage fait par le client. Sinon, une séance déplacée décale ses dates à venir du même nombre de jours, une séance retirée garde ses dates passées, une séance ajoutée n'est planifiée que si sa date n'est pas passée. Les champs que la version simple n'affiche pas (prise, réglette, tempo...) sont conservés. Toast `Program sent` / `Program saved`.
 
 ## 3. Règles transverses
 

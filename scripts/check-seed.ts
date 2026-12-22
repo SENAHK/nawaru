@@ -9,7 +9,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { drizzle } from 'drizzle-orm/sqlite-proxy';
 
 import { seedOrder, seedTables } from '../src/db/seed';
-import { buildSeed } from '../src/db/seed/build';
+import { catalogRows } from '../src/db/seed/catalog-rows';
 
 const migrationsDir = join(__dirname, '..', 'drizzle');
 const sqlite = new DatabaseSync(':memory:');
@@ -23,7 +23,7 @@ for (const file of readdirSync(migrationsDir).filter((name) => name.endsWith('.s
 
 // The proxy driver is only used to turn Drizzle inserts into SQL.
 const builder = drizzle(async () => ({ rows: [] }));
-const rows = buildSeed();
+const rows = catalogRows();
 
 for (const table of seedOrder) {
   const { sql, params } = builder

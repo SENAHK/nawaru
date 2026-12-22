@@ -19,6 +19,7 @@ import { getCatalogExercises } from '@/db/queries/coaching';
 import { listCoachClients, pullClient, pushToClient } from '@/features/coaching/api';
 import { startEditing, stopEditing, updateDraft, useEditing } from '@/features/coaching/draft-store';
 import {
+  canMoveStartDate,
   copyWeekForward,
   DAY_LABELS,
   draftFromRows,
@@ -37,19 +38,21 @@ import { programColors, space, useTheme } from '@/theme';
 
 /** Loads a client's program into the draft store, or starts a new one. */
 async function load(athleteId: string, programId: string | undefined) {
-  const [clients, rows] = await Promise.all([listCoachClients(), pullClient(athleteId)]);
+  const [clients, { rows, logged_enrollments: logged }] = await Promise.all([listCoachClients(), pullClient(athleteId)]);
   const client = clients.find((entry) => entry.athlete_account_id === athleteId && entry.status === 'active');
   if (!client) throw new Error('You no longer coach this client.');
   const link = { coachProfileId: client.coach_profile_id, athleteProfileId: client.athlete_profile_id };
   if (programId) {
-    startEditing({ athleteId, link, existing: rows, isNew: false, draft: draftFromRows(programId, rows) });
+    const draft = draftFromRows(programId, rows);
+    const canMoveStart = canMoveStartDate(draft, rows, logged);
+    startEditing({ athleteId, link, existing: rows, isNew: false, canMoveStart, draft });
     return;
   }
   const used = new Set(rows.filter((row) => row.t === 'enrollment').map((row) => row.r.color));
   const color = programColors.find((candidate) => !used.has(candidate)) ?? programColors[0];
   const { defaultMonday } = enrollMondays(today());
   const draft = newProgramDraft({ id: uuidv7(), enrollmentId: uuidv7() }, defaultMonday, color);
-  startEditing({ athleteId, link, existing: rows, isNew: true, draft });
+  startEditing({ athleteId, link, existing: rows, isNew: true, canMoveStart: true, draft });
 }
 
 // S17 Program editor for a client (docs/screens.md): the simple coach version.
@@ -85,7 +88,10 @@ export default function CoachProgramScreen() {
     );
   }
 
-  const { draft, isNew } = editing;
+  const { draft, isNew, canMoveStart } = editing;
+  // The saved start may be before this week: keep it among the choices.
+  const savedStart = editing.existing.find((row) => row.t === 'enrollment' && row.r.id === draft.enrollmentId)?.r.start_date;
+  const starts = [...new Set([...mondays, ...(savedStart ? [String(savedStart)] : [])])].sort();
   const shownWeek = Math.min(week, draft.weeks);
   const problems = draftProblems(draft);
 
@@ -175,19 +181,24 @@ export default function CoachProgramScreen() {
               onChange={changeWeeks}
             />
           </View>
-          {isNew ? (
+          {canMoveStart ? (
             <View style={styles.gap}>
               <AppText color="textSecondary">Starts on</AppText>
               <View style={styles.chips}>
-                {mondays.map((monday, index) => (
+                {starts.map((monday) => (
                   <ChoiceChip
                     key={monday}
-                    label={index === 0 ? `This week · ${formatDate(monday)}` : formatDate(monday)}
+                    label={monday === mondays[0] ? `This week · ${formatDate(monday)}` : formatDate(monday)}
                     selected={draft.startDate === monday}
                     onPress={() => updateDraft((current) => ({ ...current, startDate: monday }))}
                   />
                 ))}
               </View>
+              {isNew ? null : (
+                <AppText variant="bodySm" color="textSecondary">
+                  You can change the start until your client logs a session. Every session moves with it.
+                </AppText>
+              )}
             </View>
           ) : (
             <AppText variant="bodySm" color="textSecondary">

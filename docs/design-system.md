@@ -262,7 +262,7 @@ Liste fermée pour la V1. Chaque composant consomme uniquement des tokens.
 | `TabBar` | 5 onglets (`Today`, `Calendar`, `Programs`, `Library`, `Progress`) | Icône + libellé, actif en `accent` |
 | `EmptyState` | icône, titre, texte, action | |
 | `Toast` | info, succès | Bas d'écran au-dessus de la TabBar, 3s ; `showToast(text)` depuis n'importe quel écran |
-| `ScreenFooter` | actions de bas d'écran, une `primary` | iOS, écran poussé : toolbar native du bas (flou et fondu du système) portant nos propres `Button` en pleine largeur, le scroll a `contentInsetAdjustmentBehavior="automatic"`. Modales (pas de toolbar native) et autres plateformes : boutons flottants sur un dégradé vers le fond ; le scroll réserve `useFooterSpace()` |
+| `ScreenFooter` | actions de bas d'écran, une `primary` | iOS 26+, écran poussé : toolbar native du bas (flou et fondu du système) portant nos propres `Button` en pleine largeur, le scroll a `contentInsetAdjustmentBehavior="automatic"`. Modales (pas de toolbar native), iOS < 26 (barre opaque trop basse pour nos boutons, et laissée vide sous la tab bar au retour) et autres plateformes : boutons flottants sur un dégradé vers le fond ; le scroll réserve `useFooterSpace()` |
 | `TimerPanel` | `compact` (au-dessus du log), `focus` (plein écran) ; phases §2.3 | Commandes `Back`, `Pause`, `Skip` ; barre de progression de l'étape ; ligne `Up next` |
 | `TimerLiveActivity` | écran verrouillé, Dynamic Island | Composants SwiftUI (`@expo/ui/swift-ui`), hors tokens RN : reprendre les couleurs de `timerPhases` |
 
