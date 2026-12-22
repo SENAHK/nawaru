@@ -1,5 +1,5 @@
 import { Stack } from 'expo-router';
-import type { ReactNode } from 'react';
+import type { ComponentRef, ReactNode, Ref } from 'react';
 import { Platform, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Halo } from '@/components/halo';
@@ -14,6 +14,8 @@ type ScreenProps = {
   headerRight?: ReactNode;
   /** The content scrolls under the transparent header. */
   scroll?: boolean;
+  /** The scroll view of a `scroll` screen, to move it from code. */
+  scrollRef?: Ref<ComponentRef<typeof ScrollView>>;
   /**
    * The children bring their own scroll view (a list, a view with a footer).
    * It must come first in them, with `contentInsetAdjustmentBehavior="automatic"`
@@ -66,6 +68,7 @@ export function Screen({
   headerLeft,
   headerRight,
   scroll,
+  scrollRef,
   ownScroll,
   halo = true,
   style,
@@ -87,6 +90,7 @@ export function Screen({
   if (scroll) {
     return (
       <ScrollView
+        ref={scrollRef}
         contentInsetAdjustmentBehavior="automatic"
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"

@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import type { StyleProp, ViewStyle } from 'react-native';
+import type { LayoutChangeEvent, StyleProp, ViewStyle } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
 import { motion } from '@/theme';
@@ -10,6 +10,7 @@ type EnterProps = {
   /** False for a plain fade, without the rise. */
   rise?: boolean;
   style?: StyleProp<ViewStyle>;
+  onLayout?: (event: LayoutChangeEvent) => void;
   children: ReactNode;
 };
 
@@ -17,7 +18,7 @@ type EnterProps = {
  * Entrance of a block: fade with a slight rise, staggered by `index`. With
  * "Reduce Motion" on, Reanimated jumps to the end state.
  */
-export function Enter({ index = 0, rise = true, style, children }: EnterProps) {
+export function Enter({ index = 0, rise = true, style, onLayout, children }: EnterProps) {
   const shown = useSharedValue(0);
   useEffect(() => {
     shown.value = withDelay(
@@ -29,5 +30,9 @@ export function Enter({ index = 0, rise = true, style, children }: EnterProps) {
     opacity: shown.value,
     transform: [{ translateY: rise ? (1 - shown.value) * motion.enterOffset : 0 }],
   }));
-  return <Animated.View style={[style, animated]}>{children}</Animated.View>;
+  return (
+    <Animated.View style={[style, animated]} onLayout={onLayout}>
+      {children}
+    </Animated.View>
+  );
 }

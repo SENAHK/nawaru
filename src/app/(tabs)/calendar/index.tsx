@@ -1,12 +1,12 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useRef, useState, type ComponentRef } from 'react';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { ChoiceChip } from '@/components/choice-chip';
 import { IconButton } from '@/components/icon-button';
-import { Screen } from '@/components/screen';
+import { Screen, useTopScrollOffset } from '@/components/screen';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Sheet } from '@/components/sheet';
 import { getCalendarPrograms } from '@/db/queries/enrollment';
@@ -22,6 +22,8 @@ import { space, useTheme } from '@/theme';
 
 type Mode = 'week' | 'month';
 const FREE = 'free';
+// Share of the screen height where a day opened from Today lands, at the lowest.
+const FOCUS_LINE = 0.4;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 // S2 Calendar (docs/screens.md).
@@ -49,6 +51,7 @@ export default function CalendarScreen() {
   const [lastMove, setLastMove] = useState<1 | -1>(1);
   const move = (direction: 1 | -1) => {
     setLastMove(direction);
+    setFocus(null);
     setAnchor(mode === 'week' ? addDays(monday, direction * 7) : startOfMonth(anchor, direction));
   };
   // Adjusted during render (not in an effect) when a new tap arrives.
@@ -61,6 +64,18 @@ export default function CalendarScreen() {
       setFocus(params.date);
     }
   }
+
+  // The tapped day may sit below the fold: scroll to it, once per tap.
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const pagerTop = useRef(0);
+  const scrolledFor = useRef<string | undefined>(undefined);
+  const top = useTopScrollOffset();
+  const { height } = useWindowDimensions();
+  const showFocus = (y: number) => {
+    if (scrolledFor.current === seenAt) return;
+    scrolledFor.current = seenAt;
+    scroll.current?.scrollTo({ y: Math.max(top, pagerTop.current + y - height * FOCUS_LINE), animated: false });
+  };
 
   const toggle = (id: string) =>
     setHidden((current) => {
@@ -75,6 +90,7 @@ export default function CalendarScreen() {
   return (
     <Screen
       scroll
+      scrollRef={scroll}
       title={mode === 'week' ? formatWeekRange(from, to) : formatMonth(month)}
       headerLeft={<IconButton icon={ChevronLeft} label={`Previous ${mode}`} variant="plain" onPress={() => move(-1)} />}
       headerRight={<IconButton icon={ChevronRight} label={`Next ${mode}`} variant="plain" onPress={() => move(1)} />}
@@ -90,7 +106,14 @@ export default function CalendarScreen() {
               onChange={setMode}
             />
           </View>
-          <Button title="Today" variant="secondary" onPress={() => setAnchor(today())} />
+          <Button
+            title="Today"
+            variant="secondary"
+            onPress={() => {
+              setAnchor(today());
+              setFocus(null);
+            }}
+          />
         </View>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
@@ -106,13 +129,16 @@ export default function CalendarScreen() {
           <ChoiceChip label="Free sessions" selected={!hidden.has(FREE)} onPress={() => toggle(FREE)} />
         </ScrollView>
 
-        <SwipePager pageKey={`${mode}:${from}`} direction={lastMove} onPrevious={() => move(-1)} onNext={() => move(1)}>
-          {mode === 'week' ? (
-            <WeekView monday={monday} sessions={sessions} focus={focus} />
-          ) : (
-            <MonthView from={from} to={to} month={month} sessions={sessions} onPressDay={setDay} />
-          )}
-        </SwipePager>
+        <View onLayout={(event) => (pagerTop.current = event.nativeEvent.layout.y)}>
+          <SwipePager pageKey={`${mode}:${from}`} direction={lastMove} onPrevious={() => move(-1)} onNext={() => move(1)}>
+            {mode === 'week' ? (
+              // A new tap mounts the week again, which lays the day out and scrolls to it.
+              <WeekView key={seenAt} monday={monday} sessions={sessions} focus={focus} onFocusLayout={showFocus} />
+            ) : (
+              <MonthView from={from} to={to} month={month} sessions={sessions} onPressDay={setDay} />
+            )}
+          </SwipePager>
+        </View>
 
       <Sheet
         visible={day != null}

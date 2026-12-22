@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, {
   Easing,
@@ -101,7 +101,6 @@ function Ring({ day, index, diameter }: RingProps) {
 }
 
 function Day({ day, index, onPress }: { day: DayRing; index: number; onPress: (date: string) => void }) {
-  const { colors, programTone } = useTheme();
   return (
     <PressableScale
       accessibilityRole="button"
@@ -117,50 +116,7 @@ function Day({ day, index, onPress }: { day: DayRing; index: number; onPress: (d
         {day.isToday ? 'Today' : day.label}
       </AppText>
       <Ring day={day} index={index} diameter={size.ring} />
-      <View style={styles.dots}>
-        {day.dots.map((color, dot) => (
-          <View
-            key={dot}
-            style={[styles.dot, { backgroundColor: color == null ? colors.textSecondary : programTone(color).main }]}
-          />
-        ))}
-      </View>
     </PressableScale>
-  );
-}
-
-function Legend() {
-  const { colors } = useTheme();
-  const s = 14;
-  const r = 5.5;
-  const items: { label: string; mark: ReactNode }[] = [
-    { label: 'Today', mark: <Circle cx={7} cy={7} r={7} fill={colors.textPrimary} /> },
-    {
-      label: 'Done',
-      mark: <Circle cx={7} cy={7} r={r} fill={colors.successSubtle} stroke={colors.success} strokeWidth={2.5} />,
-    },
-    {
-      label: 'Planned',
-      mark: <Circle cx={7} cy={7} r={r} fill="none" stroke={colors.textTertiary} strokeWidth={1.5} />,
-    },
-    {
-      label: 'Missed',
-      mark: <Circle cx={7} cy={7} r={r} fill="none" stroke={colors.missed} strokeWidth={1.5} strokeDasharray={[2.5, 2]} />,
-    },
-  ];
-  return (
-    <View style={styles.legend} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {items.map((item) => (
-        <View key={item.label} style={styles.legendItem}>
-          <Svg width={s} height={s}>
-            {item.mark}
-          </Svg>
-          <AppText variant="caption" color="textSecondary">
-            {item.label}
-          </AppText>
-        </View>
-      ))}
-    </View>
   );
 }
 
@@ -246,14 +202,12 @@ export function WeekRings({ weeks, onPressDay }: WeekRingsProps) {
           />
         ))}
       </View>
-
-      <Legend />
     </View>
   );
 }
 
-// Weekday label, gaps and dots around a ring.
-const DAY_EXTRA = 42;
+// Weekday label and gaps around a ring.
+const DAY_EXTRA = 32;
 const PAGER_ACTIVE = 16;
 
 const styles = StyleSheet.create({
@@ -271,10 +225,6 @@ const styles = StyleSheet.create({
   day: { flex: 1, alignItems: 'center', gap: space[1], paddingVertical: space[1] },
   todayLabel: { fontWeight: '700' },
   number: { position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' },
-  dots: { flexDirection: 'row', gap: 3, height: 6 },
-  dot: { width: 6, height: 6, borderRadius: 3 },
   pager: { flexDirection: 'row', justifyContent: 'center', gap: space[1] + 2 },
   pagerDot: { width: 6, height: 6, borderRadius: 3 },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: space[4], rowGap: space[1] },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: space[1] + 2 },
 });

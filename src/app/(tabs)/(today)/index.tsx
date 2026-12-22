@@ -24,7 +24,7 @@ import { getCalendarSessions, getTodayData } from '@/db/queries/schedule';
 import { useDbQuery } from '@/db/use-db-version';
 import { openSession, SessionCard } from '@/features/session/session-card';
 import { useSession } from '@/features/timer/store';
-import { todayHero, weekPages } from '@/features/today/summary';
+import { emptyDay, weekPages } from '@/features/today/summary';
 import { addDays, mondayOf } from '@/lib/dates';
 import { HAS_FLOATING_BARS } from '@/lib/platform';
 import { useToday } from '@/lib/use-today';
@@ -53,7 +53,7 @@ export default function TodayScreen() {
 
   const sessionsToday = [...data.sessions, ...data.freeSessions];
   const nothingToday = sessionsToday.length === 0;
-  const hero = todayHero({ ...data, sessions: sessionsToday });
+  const empty = emptyDay(data.next, data.hasActiveProgram);
   const reference = data.lastReference;
 
   return (
@@ -73,19 +73,16 @@ export default function TodayScreen() {
         />
       </Enter>
 
-      <Enter index={1} style={[styles.padded, styles.hero]}>
-        <AppText variant="hero" accessibilityRole="header" style={styles.centered}>
-          {hero.title}
-        </AppText>
-        {hero.subtitle ? (
-          <AppText color="textSecondary" style={styles.centered}>
-            {hero.subtitle}
-          </AppText>
-        ) : null}
-      </Enter>
-
       {nothingToday ? (
-        <Enter index={2} style={[styles.padded, styles.empty]}>
+        <Enter index={1} style={[styles.padded, styles.empty]}>
+          <View style={styles.heading}>
+            <AppText variant="hero" accessibilityRole="header" style={styles.centered}>
+              {empty.title}
+            </AppText>
+            <AppText color="textSecondary" style={styles.centered}>
+              {empty.subtitle}
+            </AppText>
+          </View>
           <Illustration
             name={data.hasActiveProgram ? 'mountain' : 'hold'}
             size={ILLUSTRATION_SIZE}
@@ -113,7 +110,7 @@ export default function TodayScreen() {
 
         {sessionsToday.length > 0 ? <SectionTitle>Today</SectionTitle> : null}
         {sessionsToday.map((session, index) => (
-          <Enter key={session.scheduledSessionId ?? session.workoutId} index={3 + index}>
+          <Enter key={session.scheduledSessionId ?? session.workoutId} index={1 + index}>
             <SessionCard session={session} />
           </Enter>
         ))}
@@ -219,7 +216,7 @@ const styles = StyleSheet.create({
   screen: { paddingHorizontal: 0, gap: space[6], paddingTop: space[3] },
   padded: { paddingHorizontal: space[4] },
   centered: { textAlign: 'center' },
-  hero: { gap: space[2], paddingTop: space[2] },
+  heading: { gap: space[2] },
   empty: { alignItems: 'center', gap: space[4] },
   sections: { gap: space[3] },
   section: { gap: space[3] },

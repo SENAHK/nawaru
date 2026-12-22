@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import type { SessionSummary } from '@/db/queries/schedule';
-import { weekPages, weekRings } from '@/features/today/summary';
+import { emptyDay, weekPages, weekRings } from '@/features/today/summary';
 
 const session = (date: string, status: SessionSummary['status'], color: string | null = 'sage', free = false): SessionSummary => ({
   scheduledSessionId: free ? null : `s-${date}-${status}`,
@@ -17,16 +17,16 @@ const session = (date: string, status: SessionSummary['status'], color: string |
 });
 
 describe('weekRings', () => {
-  it('gives the day of month and one dot per counted session', () => {
+  it('gives the day of month and counts its sessions', () => {
     const days = weekRings('2026-12-21', '2026-12-22', [
       session('2026-12-21', 'done'),
       session('2026-12-21', 'planned', 'blue'),
       session('2026-12-23', 'planned', null, true),
     ]);
     assert.equal(days[0].dayOfMonth, 21);
-    assert.deepEqual(days[0].dots, ['sage', 'blue']);
+    assert.deepEqual([days[0].done, days[0].planned], [1, 2]);
     // A free workout not done yet counts for nothing.
-    assert.deepEqual(days[2].dots, []);
+    assert.deepEqual([days[2].done, days[2].planned], [0, 0]);
     assert.equal(days[1].isToday, true);
   });
 });
@@ -43,5 +43,13 @@ describe('weekPages', () => {
         ['2026-12-28', 'Next week', 'Nothing planned', false],
       ],
     );
+  });
+});
+
+describe('emptyDay', () => {
+  it('names the next session on a rest day, or invites to start a program', () => {
+    assert.deepEqual(emptyDay(session('2026-12-23', 'planned'), true), { title: 'Rest day', subtitle: 'Next: Wed 23 Dec · Day 1' });
+    assert.equal(emptyDay(null, true).subtitle, 'No session planned');
+    assert.equal(emptyDay(null, false).title, 'Start a program');
   });
 });
