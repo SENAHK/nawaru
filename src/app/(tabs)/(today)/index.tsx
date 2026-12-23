@@ -76,8 +76,14 @@ export default function TodayScreen() {
         />
       </Enter>
 
+      {programs.length > 0 ? (
+        <Enter index={1} style={styles.padded}>
+          <ProgramsCard programs={programs} />
+        </Enter>
+      ) : null}
+
       {nothingToday ? (
-        <Enter index={1} style={[styles.padded, styles.empty]}>
+        <Enter index={2} style={[styles.padded, styles.empty]}>
           <View style={styles.heading}>
             <AppText variant="hero" accessibilityRole="header" style={styles.centered}>
               {empty.title}
@@ -113,7 +119,7 @@ export default function TodayScreen() {
 
         {sessionsToday.length > 0 ? <SectionTitle>Today</SectionTitle> : null}
         {sessionsToday.map((session, index) => (
-          <Enter key={session.scheduledSessionId ?? session.workoutId} index={1 + index}>
+          <Enter key={session.scheduledSessionId ?? session.workoutId} index={2 + index}>
             <SessionCard session={session} />
           </Enter>
         ))}
@@ -125,14 +131,8 @@ export default function TodayScreen() {
           onPress={() => router.push('/add-exercise')}
         />
 
-        {programs.length > 0 ? (
-          <Enter index={3}>
-            <ProgramsCard programs={programs} />
-          </Enter>
-        ) : null}
-
         {data.hasActiveProgram ? (
-          <Enter index={4} style={styles.section}>
+          <Enter index={5} style={styles.section}>
             <SectionTitle>This week</SectionTitle>
             <View style={styles.stats}>
               <Card style={styles.stat}>
