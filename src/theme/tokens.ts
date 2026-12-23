@@ -524,6 +524,8 @@ export const size = {
   ringStrokeThin: 1.5,
   /** Small pill buttons (week strip `Today`), padded to `touch.min` by hit slop. */
   pill: 32,
+  /** One week in the progress bar of a program. */
+  segment: { height: 6, radius: 2 },
   handle: { width: 36, height: 4 },
 } as const;
 

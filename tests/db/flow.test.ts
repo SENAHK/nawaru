@@ -26,6 +26,7 @@ import {
 import {
   enrollInProgram,
   getProgramsOverview,
+  getProgramsProgress,
   getShiftPlan,
   pauseEnrollment,
   resumeEnrollment,
@@ -46,6 +47,7 @@ import { BackupError, exportBackup, importBackup, validateBackup } from '../../s
 import { updateProfile } from '../../src/db/queries/profile';
 import { seedDatabase, syncCatalog } from '../../src/db/seed';
 import { addClimbRow, buildPlannedRows, removeClimbRow } from '../../src/features/timer/rows';
+import { countsAsDone } from '../../src/features/schedule/schedule';
 import { addDays, mondayOf, today } from '../../src/lib/dates';
 import { enrollInDemoProgram } from '../fixtures/demo-program';
 
@@ -314,6 +316,14 @@ describe('enrollments', () => {
     ]);
     assert.deepEqual([archived.length, mine.length], [0, 0]);
     assert.throws(() => enrollInProgram(active[0].programId, monday, '#fff'), /Already enrolled/);
+  });
+
+  it('counts the sessions done of the program followed, as Today does', () => {
+    const [progress] = getProgramsProgress(today());
+    const all = range().filter((session) => session.program != null);
+    assert.equal(progress.planned, all.length);
+    assert.equal(progress.done, all.filter((session) => countsAsDone(session, today())).length);
+    assert.equal(progress.weeks.length, 4);
   });
 
   it('shifts unlogged sessions from a week on, keeping weekdays', () => {

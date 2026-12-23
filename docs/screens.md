@@ -126,8 +126,9 @@ Action : `Get started` crée le `user_profile` et ouvre Today, sans coach ni pro
    - Tap sur la carte : ouvre S3.
 2. **Free session** : si un workout libre existe aujourd'hui, carte du même format.
 3. Bouton secondaire `Add exercise` : ouvre S6, ajoute au workout libre du jour (créé si besoin).
-4. **Missed** (section repliée par défaut, visible seulement s'il y en a) : séances manquées des 7 derniers jours. Un tap ouvre S3.
-5. **This week** : deux petites stats côte à côte, `Sessions` (`3 / 5` faites / prévues cette semaine) et `Last max hang` (valeur et prise de la dernière référence, ou `No test yet`).
+4. **Programs** (`ProgramsCard`, visible dès qu'un programme est actif ou en pause) : une ligne par programme, avec sa couleur, son nom et `14 / 24` (séances faites / prévues sur tout le programme). La barre a un segment par semaine, rempli selon la part de séances faites ; le reste de la semaine en cours est plus clair (`trackStrong`). Dessous, à gauche `Week 5 of 8 · Force` (la phase seulement si le programme en a) ; à droite ce qui vient : `Paused`, `Starts Mon 4 Jan`, la prochaine phase (`Deload in 2 wk`), sinon la fin (`Ends Sun` cette semaine, `Ends 14 Mar` plus loin, `Ended 10 Jan`). Tap sur une ligne : stats du programme ; `All` : onglet Programs.
+5. **Missed** (section repliée par défaut, visible seulement s'il y en a) : séances manquées des 7 derniers jours. Un tap ouvre S3.
+6. **This week** : deux petites stats côte à côte, `Sessions` (`3 / 5` faites / prévues cette semaine) et `Last max hang` (valeur et prise de la dernière référence, ou `No test yet`).
 
 **État vide** (aucune séance aujourd'hui ; sinon la carte de séance suit directement la barre des jours) : le titre `Rest day` et le texte `Next: Wed 14 Jan · Finger strength`, ou `No session planned` s'il n'y a rien à venir. Le bouton `Add exercise` reste visible.
 

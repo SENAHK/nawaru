@@ -231,6 +231,21 @@ export function getGlobalStats(today: string): GlobalStats {
 
 export type ProgramPhase = { name: string; startWeek: number; endWeek: number; isTest: boolean };
 
+/** Phases of a program, in order. */
+export function getProgramPhases(programId: string): ProgramPhase[] {
+  return db
+    .select({
+      name: programPhase.name,
+      startWeek: programPhase.startWeek,
+      endWeek: programPhase.endWeek,
+      isTest: programPhase.isTest,
+    })
+    .from(programPhase)
+    .where(and(eq(programPhase.programId, programId), isNull(programPhase.deletedAt)))
+    .orderBy(asc(programPhase.startWeek), asc(programPhase.sort))
+    .all();
+}
+
 export type ProgramEnrollment = { id: string; startDate: string; status: EnrollmentStatus; color: string | null };
 
 export type ProgramStatsHeader = {
@@ -245,17 +260,7 @@ export function getProgramStatsHeader(programId: string): ProgramStatsHeader | n
   const athlete = requireAthlete();
   const [row] = db.select().from(program).where(eq(program.id, programId)).limit(1).all();
   if (!row) return null;
-  const phases = db
-    .select({
-      name: programPhase.name,
-      startWeek: programPhase.startWeek,
-      endWeek: programPhase.endWeek,
-      isTest: programPhase.isTest,
-    })
-    .from(programPhase)
-    .where(and(eq(programPhase.programId, programId), isNull(programPhase.deletedAt)))
-    .orderBy(asc(programPhase.startWeek), asc(programPhase.sort))
-    .all();
+  const phases = getProgramPhases(programId);
   const enrollments = db
     .select({ id: enrollment.id, startDate: enrollment.startDate, status: enrollment.status, color: enrollment.color })
     .from(enrollment)
