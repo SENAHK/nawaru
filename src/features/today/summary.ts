@@ -1,4 +1,4 @@
-// What Today says above the fold, derived from the sessions already loaded
+// What Home says above the fold, derived from the sessions already loaded
 // for the screen (docs/screens.md S1). Display rules only. Pure.
 
 import type { SessionSummary } from '@/db/queries/schedule';
@@ -99,6 +99,8 @@ export type ProgramWeek = {
 export type ProgramProgress = {
   done: number;
   planned: number;
+  /** Sessions done out of the whole program; 100 only once all are done. */
+  percent: number;
   weeks: ProgramWeek[];
   /** "Week 5 of 8 · Force". */
   position: string;
@@ -122,9 +124,11 @@ export function programProgress(input: ProgressInput): ProgramProgress {
   const started = startDate <= today;
   const current = Math.min(currentProgramWeek(sessions, today), totalWeeks);
   const phase = phases.find((item) => item.startWeek <= current && current <= item.endWeek);
+  const done = sessions.filter((session) => session.done).length;
   return {
-    done: sessions.filter((session) => session.done).length,
+    done,
     planned: sessions.length,
+    percent: sessions.length > 0 ? Math.floor((done / sessions.length) * 100) : 0,
     weeks: Array.from({ length: totalWeeks }, (_, index) => {
       const ofWeek = sessions.filter((session) => session.week === index + 1);
       return {
@@ -162,7 +166,7 @@ function upcomingLabel({ today, startDate, paused, sessions, phases }: ProgressI
 
 export type EmptyDay = { title: string; subtitle: string };
 
-/** What Today says when the day has no session. */
+/** What Home says when the day has no session. */
 export function emptyDay(next: SessionSummary | null, hasActiveProgram: boolean): EmptyDay {
   if (!hasActiveProgram) {
     return { title: 'Start a program', subtitle: 'Create your own or follow one from your coach.' };

@@ -38,7 +38,7 @@ const ILLUSTRATION_SIZE = 140;
 const WEEKS_PAST = 3;
 const WEEKS_AHEAD = 1;
 
-// S1 Today (docs/screens.md).
+// S1 Home (docs/screens.md).
 export default function TodayScreen() {
   const { colors, programTone } = useTheme();
   const date = useToday();

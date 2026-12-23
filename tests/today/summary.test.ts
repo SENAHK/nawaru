@@ -78,7 +78,7 @@ describe('programProgress', () => {
 
   it('fills a segment per week and starts the week on Monday', () => {
     const progress = programProgress(base);
-    assert.deepEqual([progress.done, progress.planned], [2, 8]);
+    assert.deepEqual([progress.done, progress.planned, progress.percent], [2, 8, 25]);
     assert.deepEqual(progress.weeks.map((week) => week.done), [1, 0, 0, 0]);
     assert.deepEqual(progress.weeks.map((week) => week.isCurrent), [false, false, true, false]);
     assert.deepEqual([progress.position, progress.upcoming], ['Week 3 of 4', 'Ends 3 Jan']);

@@ -36,11 +36,11 @@ export function ProgramsCard({ programs }: { programs: ProgramProgressRow[] }) {
 function ProgramLine({ program }: { program: ProgramProgressRow }) {
   const { colors, programTone } = useTheme();
   const tone = programTone(program.color);
-  const { enrollmentId, programId, name, done, planned, position, upcoming } = program;
+  const { enrollmentId, programId, name, percent, position, upcoming } = program;
   return (
     <PressableScale
       accessibilityRole="button"
-      accessibilityLabel={[name, `${done} of ${planned} sessions done`, position, upcoming].filter(Boolean).join('. ')}
+      accessibilityLabel={[name, `${percent}% done`, position, upcoming].filter(Boolean).join('. ')}
       onPress={() =>
         router.push({ pathname: '/program/[programId]/stats', params: { programId, enrollmentId } })
       }
@@ -52,7 +52,7 @@ function ProgramLine({ program }: { program: ProgramProgressRow }) {
           {name}
         </AppText>
         <AppText variant="bodySm" color="textSecondary">
-          {done} / {planned}
+          {percent}%
         </AppText>
       </View>
       <View style={styles.weeks}>

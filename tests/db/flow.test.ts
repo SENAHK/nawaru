@@ -318,7 +318,7 @@ describe('enrollments', () => {
     assert.throws(() => enrollInProgram(active[0].programId, monday, '#fff'), /Already enrolled/);
   });
 
-  it('counts the sessions done of the program followed, as Today does', () => {
+  it('counts the sessions done of the program followed, as Home does', () => {
     const [progress] = getProgramsProgress(today());
     const all = range().filter((session) => session.program != null);
     assert.equal(progress.planned, all.length);

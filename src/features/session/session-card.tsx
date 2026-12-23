@@ -22,7 +22,7 @@ export function openSession(session: SessionSummary) {
   }
 }
 
-/** A session on Today: where it comes from, its exercises, and one action. `highlighted` gives it the glow. */
+/** A session on Home: where it comes from, its exercises, and one action. `highlighted` gives it the glow. */
 export function SessionCard({ session, highlighted }: { session: SessionSummary; highlighted?: boolean }) {
   const { program } = session;
   const { status, next } = useSessionAction(session);
