@@ -21,9 +21,11 @@ import { Screen } from '@/components/screen';
 import { SectionTitle } from '@/components/section-title';
 import { WeekRings } from '@/components/week-rings';
 import { getCalendarSessions, getTodayData } from '@/db/queries/schedule';
+import { getProgramsProgress } from '@/db/queries/enrollment';
 import { useDbQuery } from '@/db/use-db-version';
 import { openSession, SessionCard } from '@/features/session/session-card';
 import { useSession } from '@/features/timer/store';
+import { ProgramsCard } from '@/features/today/programs-card';
 import { emptyDay, weekPages } from '@/features/today/summary';
 import { addDays, mondayOf } from '@/lib/dates';
 import { HAS_FLOATING_BARS } from '@/lib/platform';
@@ -36,7 +38,7 @@ const ILLUSTRATION_SIZE = 140;
 const WEEKS_PAST = 3;
 const WEEKS_AHEAD = 1;
 
-// S1 Today (docs/screens.md).
+// S1 Home (docs/screens.md).
 export default function TodayScreen() {
   const { colors, programTone } = useTheme();
   const date = useToday();
@@ -48,6 +50,7 @@ export default function TodayScreen() {
     () => getCalendarSessions(stripFrom, stripTo),
     `week-strip-${stripFrom}:${stripTo}`,
   );
+  const programs = useDbQuery(() => getProgramsProgress(date), `programs-progress-${date}`);
   const activeSession = useSession();
   const [missedOpen, setMissedOpen] = useState(false);
 
@@ -121,6 +124,12 @@ export default function TodayScreen() {
           icon={Plus}
           onPress={() => router.push('/add-exercise')}
         />
+
+        {programs.length > 0 ? (
+          <Enter index={3}>
+            <ProgramsCard programs={programs} />
+          </Enter>
+        ) : null}
 
         {data.hasActiveProgram ? (
           <Enter index={4} style={styles.section}>

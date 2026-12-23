@@ -203,7 +203,7 @@ Règles :
 - **Décalage** : toujours en **semaines entières**. `UPDATE scheduled_date = scheduled_date + 7 * n` pour les lignes sans workout lié dont la **semaine prévue** (`planned_session.week_index`) est `>=` à la semaine choisie. Les semaines précédentes et les séances déjà loguées ne bougent pas ; un mardi reste un mardi. La semaine affichée sur une séance (`Week 3 · Day 2`) vient de `week_index`, pas de la date, pour rester juste après un décalage.
 - **Arrêt** : l'inscription passe en `archived` et ses lignes sans workout datées d'aujourd'hui ou après sont supprimées (suppression douce).
 - **Programme modifié** : on régénère les lignes futures sans workout ; les séances déjà loguées gardent leur lien.
-- **Pause** : tant que l'inscription est `paused`, ses lignes sans workout dont la date est `>= paused_at` sont masquées (Today, Calendar, stats d'assiduité) et ne deviennent jamais `missed`. Rien n'est décalé automatiquement : à la reprise, l'athlète choisit le décalage (voir `screens.md`, S7).
+- **Pause** : tant que l'inscription est `paused`, ses lignes sans workout dont la date est `>= paused_at` sont masquées (Home, Calendar, stats d'assiduité) et ne deviennent jamais `missed`. Rien n'est décalé automatiquement : à la reprise, l'athlète choisit le décalage (voir `screens.md`, S7).
 - **Statut** (dérivé, non stocké) : `done` si tous les exercices du workout lié sont logués, `in_progress` si seulement une partie l'est, sinon `missed` si la date est passée, `planned` autrement. Détail dans `screens.md` §3.2.
 
 ### `workout` (séance réalisée)

@@ -1,10 +1,11 @@
-// What Today says above the fold, derived from the sessions already loaded
+// What Home says above the fold, derived from the sessions already loaded
 // for the screen (docs/screens.md S1). Display rules only. Pure.
 
 import type { SessionSummary } from '@/db/queries/schedule';
-import { countsAsDone } from '@/features/schedule/schedule';
-import { addDays, isoWeekday, mondayOf } from '@/lib/dates';
-import { formatDate } from '@/lib/format';
+import type { ProgramPhase } from '@/db/queries/stats';
+import { countsAsDone, currentProgramWeek } from '@/features/schedule/schedule';
+import { addDays, diffDays, isoWeekday, mondayOf } from '@/lib/dates';
+import { formatDate, formatShortDate } from '@/lib/format';
 
 export type DayRing = {
   date: string;
@@ -89,9 +90,83 @@ export function weekPages(
   });
 }
 
+export type ProgramWeek = {
+  /** Share of the sessions of the week done, 0 to 1. */
+  done: number;
+  isCurrent: boolean;
+};
+
+export type ProgramProgress = {
+  done: number;
+  planned: number;
+  /** Sessions done out of the whole program; 100 only once all are done. */
+  percent: number;
+  weeks: ProgramWeek[];
+  /** "Week 5 of 8 · Force". */
+  position: string;
+  /** What comes next: "Deload in 2 wk", "Ends Sun", "Paused". */
+  upcoming: string;
+};
+
+type ProgressInput = {
+  today: string;
+  startDate: string;
+  paused: boolean;
+  totalWeeks: number;
+  /** Every session of the enrollment, sorted by date. */
+  sessions: { date: string; week: number; done: boolean }[];
+  phases: ProgramPhase[];
+};
+
+/** Where the athlete stands in a program: one segment per week. */
+export function programProgress(input: ProgressInput): ProgramProgress {
+  const { today, startDate, totalWeeks, sessions, phases } = input;
+  const started = startDate <= today;
+  const current = Math.min(currentProgramWeek(sessions, today), totalWeeks);
+  const phase = phases.find((item) => item.startWeek <= current && current <= item.endWeek);
+  const done = sessions.filter((session) => session.done).length;
+  return {
+    done,
+    planned: sessions.length,
+    percent: sessions.length > 0 ? Math.floor((done / sessions.length) * 100) : 0,
+    weeks: Array.from({ length: totalWeeks }, (_, index) => {
+      const ofWeek = sessions.filter((session) => session.week === index + 1);
+      return {
+        done: ofWeek.length > 0 ? ofWeek.filter((session) => session.done).length / ofWeek.length : 0,
+        isCurrent: started && index + 1 === current,
+      };
+    }),
+    position: started
+      ? [`Week ${current} of ${totalWeeks}`, phase?.name].filter(Boolean).join(' · ')
+      : `${totalWeeks} ${totalWeeks === 1 ? 'week' : 'weeks'}`,
+    upcoming: upcomingLabel(input, current),
+  };
+}
+
+function upcomingLabel({ today, startDate, paused, sessions, phases }: ProgressInput, current: number): string {
+  if (paused) return 'Paused';
+  if (startDate > today) return `Starts ${formatDate(startDate)}`;
+
+  const next = phases.find((phase) => phase.startWeek > current);
+  // Dated from its sessions: a shift moves the phase with them.
+  const nextDate = next && sessions.find((session) => session.week >= next.startWeek)?.date;
+  if (next && nextDate) {
+    const weeks = Math.round(diffDays(mondayOf(today), mondayOf(nextDate)) / 7);
+    if (weeks > 0) return `${next.name} in ${weeks} wk`;
+  }
+
+  const end = sessions.at(-1)?.date;
+  if (!end) return '';
+  if (end < today) return `Ended ${formatShortDate(end)}`;
+  if (end === today) return 'Ends today';
+  return mondayOf(end) === mondayOf(today)
+    ? `Ends ${names[isoWeekday(end) - 1].slice(0, 3)}`
+    : `Ends ${formatShortDate(end)}`;
+}
+
 export type EmptyDay = { title: string; subtitle: string };
 
-/** What Today says when the day has no session. */
+/** What Home says when the day has no session. */
 export function emptyDay(next: SessionSummary | null, hasActiveProgram: boolean): EmptyDay {
   if (!hasActiveProgram) {
     return { title: 'Start a program', subtitle: 'Create your own or follow one from your coach.' };

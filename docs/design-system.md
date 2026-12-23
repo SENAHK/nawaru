@@ -259,7 +259,7 @@ Liste fermée pour la V1. Chaque composant consomme uniquement des tokens.
 | `DosageSummary` | texte compact | `6 sets × 5 reps × 7s:3s · 20 mm · 4F HC · +5 kg` |
 | `ProgramDot` | 6 couleurs | Distinction des programmes |
 | `BottomSheet` | hauteur auto, plein écran | Ajout d'exercice, filtres, sélecteurs |
-| `TabBar` | 5 onglets (`Today`, `Calendar`, `Programs`, `Library`, `Progress`) | Icône + libellé, actif en `accent` |
+| `TabBar` | 5 onglets (`Home`, `Calendar`, `Programs`, `Library`, `Progress`) | Icône + libellé, actif en `accent` |
 | `EmptyState` | icône, titre, texte, action | |
 | `Toast` | info, succès | Bas d'écran au-dessus de la TabBar, 3s ; `showToast(text)` depuis n'importe quel écran |
 | `ScreenFooter` | actions de bas d'écran, une `primary` | iOS 26+, écran poussé : toolbar native du bas (flou et fondu du système) portant nos propres `Button` en pleine largeur, le scroll a `contentInsetAdjustmentBehavior="automatic"`. Modales (pas de toolbar native), iOS < 26 (barre opaque trop basse pour nos boutons, et laissée vide sous la tab bar au retour) et autres plateformes : boutons flottants sur un dégradé vers le fond ; le scroll réserve `useFooterSpace()` |

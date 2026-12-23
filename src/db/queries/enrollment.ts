@@ -3,15 +3,23 @@
 
 import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 
-import { assertMonday, weeksPaused } from '@/features/schedule/schedule';
+import {
+  assertMonday,
+  countsAsDone,
+  currentProgramWeek,
+  sessionStatus,
+  weeksPaused,
+} from '@/features/schedule/schedule';
+import { programProgress, type ProgramProgress } from '@/features/today/summary';
 import { mondayOf, today } from '@/lib/dates';
 import { programColors } from '@/theme/tokens';
 
 import { db, schema } from '../client';
 import type { EnrollmentStatus } from '../enums';
 import { enroll, requireAthlete } from './profile';
+import { getProgramPhases } from './stats';
 
-const { enrollment, plannedSession, program, scheduledSession, userProfile, workout } = schema;
+const { enrollment, exerciseLog, plannedSession, program, scheduledSession, setLog, userProfile, workout } = schema;
 
 type Reader = Pick<typeof db, 'select'>;
 
@@ -98,7 +106,7 @@ export function getProgramsOverview(): ProgramsOverview {
       status: row.enrollment.status,
       pausedAt: row.enrollment.pausedAt,
       startDate: row.enrollment.startDate,
-      currentWeek: weekAt(sessions, now),
+      currentWeek: currentProgramWeek(sessions, now),
       totalWeeks: weeksOf(row.durationDays),
       finished: sessions.length > 0 && sessions.every((session) => session.date < now),
     };
@@ -124,6 +132,78 @@ export function getProgramsOverview(): ProgramsOverview {
     .map((row) => ({ programId: row.id, name: row.name, author: 'you', totalWeeks: weeksOf(row.durationDays) }));
 
   return { active, mine, archived };
+}
+
+export type ProgramProgressRow = ProgramProgress & {
+  enrollmentId: string;
+  programId: string;
+  name: string;
+  color: string | null;
+};
+
+/** Exercises, and exercises logged, of each workout of an enrollment. */
+function workoutProgress(enrollmentId: string) {
+  const logs = db
+    .select({ workoutId: exerciseLog.workoutId, sets: sql<number>`count(${setLog.id})` })
+    .from(exerciseLog)
+    .innerJoin(workout, eq(workout.id, exerciseLog.workoutId))
+    .innerJoin(scheduledSession, eq(scheduledSession.id, workout.scheduledSessionId))
+    .leftJoin(setLog, and(eq(setLog.exerciseLogId, exerciseLog.id), isNull(setLog.deletedAt)))
+    .where(
+      and(eq(scheduledSession.enrollmentId, enrollmentId), isNull(workout.deletedAt), isNull(exerciseLog.deletedAt)),
+    )
+    .groupBy(exerciseLog.id)
+    .all();
+  const progress = new Map<string, { loggedExercises: number; exercises: number }>();
+  for (const log of logs) {
+    const { loggedExercises, exercises } = progress.get(log.workoutId) ?? { loggedExercises: 0, exercises: 0 };
+    progress.set(log.workoutId, {
+      loggedExercises: loggedExercises + (log.sets > 0 ? 1 : 0),
+      exercises: exercises + 1,
+    });
+  }
+  return progress;
+}
+
+/** The programs being followed, week by week, oldest first (docs/screens.md S1). */
+export function getProgramsProgress(date: string): ProgramProgressRow[] {
+  const athlete = requireAthlete();
+  return db
+    .select({ enrollment, name: program.name, durationDays: program.durationDays })
+    .from(enrollment)
+    .innerJoin(program, eq(program.id, enrollment.programId))
+    .where(
+      and(
+        eq(enrollment.athleteId, athlete.id),
+        inArray(enrollment.status, ['active', 'paused']),
+        isNull(enrollment.deletedAt),
+        isNull(program.deletedAt),
+      ),
+    )
+    .orderBy(asc(enrollment.startDate), asc(program.name))
+    .all()
+    .map((row) => {
+      const workouts = workoutProgress(row.enrollment.id);
+      const sessions = sessionsOf(db, row.enrollment.id).map((session) => {
+        const progress = session.workoutId ? (workouts.get(session.workoutId) ?? null) : null;
+        const status = sessionStatus(session.date, date, progress);
+        return { date: session.date, week: session.week, done: countsAsDone({ status, scheduledDate: session.date }, date) };
+      });
+      return {
+        enrollmentId: row.enrollment.id,
+        programId: row.enrollment.programId,
+        name: row.name,
+        color: row.enrollment.color,
+        ...programProgress({
+          today: date,
+          startDate: row.enrollment.startDate,
+          paused: row.enrollment.status === 'paused',
+          totalWeeks: weeksOf(row.durationDays),
+          sessions,
+          phases: getProgramPhases(row.enrollment.programId),
+        }),
+      };
+    });
 }
 
 /** First program colour not used by an active enrollment. */

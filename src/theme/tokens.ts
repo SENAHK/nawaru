@@ -516,7 +516,7 @@ export const size = {
   /** Height of the native navigation bar, under the status bar. */
   navBar: 44,
   iconCircle: 44,
-  /** Day ring of the week strip on Today. */
+  /** Day ring of the week strip on Home. */
   ring: 40,
   /** Arc of a done or partly done day. */
   ringStroke: 3.5,
@@ -524,6 +524,8 @@ export const size = {
   ringStrokeThin: 1.5,
   /** Small pill buttons (week strip `Today`), padded to `touch.min` by hit slop. */
   pill: 32,
+  /** One week in the progress bar of a program. */
+  segment: { height: 6, radius: 2 },
   handle: { width: 36, height: 4 },
 } as const;
 

@@ -1,7 +1,7 @@
 // Calendar and load rules (docs/data-model.md §6, docs/screens.md §3.1–3.2). Pure.
 
 import type { LoadMode } from '@/db/enums';
-import { addDays, diffDays, isoWeekday } from '@/lib/dates';
+import { addDays, diffDays, isoWeekday, mondayOf } from '@/lib/dates';
 import { formatLoad } from '@/lib/format';
 
 export type SessionStatus = 'planned' | 'in_progress' | 'done' | 'missed';
@@ -18,6 +18,15 @@ export function assertMonday(date: string): void {
 /** 1-based program week containing `date`; can be < 1 before the start. */
 export function programWeekOf(startDate: string, date: string): number {
   return Math.floor(diffDays(startDate, date) / 7) + 1;
+}
+
+/**
+ * Program week the athlete is in, from sessions sorted by date (dates alone no
+ * longer tell it after a shift). A week starts on its Monday, whatever the day
+ * of its first session; 1 before the start.
+ */
+export function currentProgramWeek(sessions: { date: string; week: number }[], today: string): number {
+  return sessions.filter((session) => mondayOf(session.date) <= today).at(-1)?.week ?? 1;
 }
 
 export type WorkoutProgress = {

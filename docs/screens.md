@@ -10,13 +10,13 @@ La TabBar est la barre d'onglets native d'iOS (`NativeTabs` d'Expo Router, effet
 
 | Onglet | Icône (SF Symbol) | Écran racine |
 | --- | --- | --- |
-| `Today` | `sun.max` | S1 Today |
+| `Home` | `house` | S1 Home |
 | `Calendar` | `calendar` | S2 Calendar |
 | `Programs` | `square.stack.3d.up` | S7 Programs |
 | `Library` | `book` | S11 Library |
 | `Progress` | `chart.line.uptrend.xyaxis` | S12 Progress |
 
-Les réglages (S13) s'ouvrent depuis l'icône `settings` en haut à droite de Today, ou depuis le profil (S13a).
+Les réglages (S13) s'ouvrent depuis l'icône `settings` en haut à droite de Home, ou depuis le profil (S13a).
 
 **Deux espaces.** L'app a un espace Athlète (la TabBar ci-dessus, groupe `(tabs)`) et un espace Coach (`coach/`, TabBar teintée `success`) :
 
@@ -27,7 +27,7 @@ Les réglages (S13) s'ouvrent depuis l'icône `settings` en haut à droite de To
 | `Programs` | `square.stack.3d.up` | C2 Programs |
 | `Library` | `book` | C3 Library |
 
-- L'avatar en haut à gauche des racines (Today, Activity, Clients, Programs, Library de l'espace Coach) ouvre le profil (S13a), où l'on change d'espace.
+- L'avatar en haut à gauche des racines (Home, Activity, Clients, Programs, Library de l'espace Coach) ouvre le profil (S13a), où l'on change d'espace.
 - L'espace courant est gardé sur le téléphone (`src/features/coaching/space.ts`, `localStorage` d'expo-sqlite), pas synchronisé. Le changement passe par les `Stack.Protected` de `src/app/_layout.tsx` : un seul des deux espaces est atteignable à la fois.
 - Le choix d'espace apparaît (`coachEnabled`) dès que le serveur répond que le compte a au moins un client actif (vérifié au lancement et à chaque ouverture de C0 ou C1), ou une fois l'espace Coach ouvert depuis `Coach athletes` dans le profil. L'avatar porte alors un badge. Se déconnecter remet l'espace Athlète sans choix.
 - Plus tard : un profil « coach uniquement » (choix Train / Coach / Both à l'onboarding) qui n'aurait que l'espace Coach.
@@ -42,7 +42,7 @@ src/app/
   profile.tsx                    # S13a Profile (modal)
   (tabs)/
     _layout.tsx                  # TabBar (athlete space)
-    index.tsx                    # S1 Today
+    index.tsx                    # S1 Home
     calendar.tsx                 # S2 Calendar
     programs.tsx                 # S7 Programs
     library.tsx                  # S11 Library
@@ -109,9 +109,9 @@ Un seul écran, défilant.
 | Route grades | SegmentedControl `French` / `YDS` | `French` | Oui |
 | Bodyweight | Stepper décimal | vide | Non (texte d'aide : "Used to show hangs as % of bodyweight") |
 
-Action : `Get started` crée le `user_profile` et ouvre Today, sans coach ni programme. Le seed (bibliothèque d'exercices) est déjà dans la base du téléphone au premier lancement de l'app. Les programmes sont ensuite écrits par un coach et arrivent par la synchro (`sync.md` §6).
+Action : `Get started` crée le `user_profile` et ouvre Home, sans coach ni programme. Le seed (bibliothèque d'exercices) est déjà dans la base du téléphone au premier lancement de l'app. Les programmes sont ensuite écrits par un coach et arrivent par la synchro (`sync.md` §6).
 
-### S1 Today
+### S1 Home
 
 **En-tête** : date du jour (`Mon 12 Jan`, style `title1`), icône réglages.
 
@@ -126,8 +126,9 @@ Action : `Get started` crée le `user_profile` et ouvre Today, sans coach ni pro
    - Tap sur la carte : ouvre S3.
 2. **Free session** : si un workout libre existe aujourd'hui, carte du même format.
 3. Bouton secondaire `Add exercise` : ouvre S6, ajoute au workout libre du jour (créé si besoin).
-4. **Missed** (section repliée par défaut, visible seulement s'il y en a) : séances manquées des 7 derniers jours. Un tap ouvre S3.
-5. **This week** : deux petites stats côte à côte, `Sessions` (`3 / 5` faites / prévues cette semaine) et `Last max hang` (valeur et prise de la dernière référence, ou `No test yet`).
+4. **Programs** (`ProgramsCard`, visible dès qu'un programme est actif ou en pause) : une ligne par programme, avec sa couleur, son nom et `58%` (part des séances faites sur tout le programme, arrondie en dessous). La barre a un segment par semaine, rempli selon la part de séances faites ; le reste de la semaine en cours est plus clair (`trackStrong`). Dessous, à gauche `Week 5 of 8 · Force` (la phase seulement si le programme en a) ; à droite ce qui vient : `Paused`, `Starts Mon 4 Jan`, la prochaine phase (`Deload in 2 wk`), sinon la fin (`Ends Sun` cette semaine, `Ends 14 Mar` plus loin, `Ended 10 Jan`). Tap sur une ligne : stats du programme ; `All` : onglet Programs.
+5. **Missed** (section repliée par défaut, visible seulement s'il y en a) : séances manquées des 7 derniers jours. Un tap ouvre S3.
+6. **This week** : deux petites stats côte à côte, `Sessions` (`3 / 5` faites / prévues cette semaine) et `Last max hang` (valeur et prise de la dernière référence, ou `No test yet`).
 
 **État vide** (aucune séance aujourd'hui ; sinon la carte de séance suit directement la barre des jours) : le titre `Rest day` et le texte `Next: Wed 14 Jan · Finger strength`, ou `No session planned` s'il n'y a rien à venir. Le bouton `Add exercise` reste visible.
 
@@ -280,7 +281,7 @@ Cotations : `GradeSheet`, grille de pastilles dans le système de bloc de l'athl
 
 ### S6 Add exercise (modal)
 
-Ouvert depuis Today (workout libre du jour), depuis S3 (`Add exercise` en bas de liste : ce workout, créé si besoin) ou depuis S11b (`Add to today`, qui passe directement à l'étape 2).
+Ouvert depuis Home (workout libre du jour), depuis S3 (`Add exercise` en bas de liste : ce workout, créé si besoin) ou depuis S11b (`Add to today`, qui passe directement à l'étape 2).
 
 1. Recherche dans la bibliothèque : la liste de S11 en mode sélection, avec recherche, filtres, groupement et favoris.
 2. Après sélection : formulaire de dosage rapide (identique à S10, sans les options de test ni de progression), pré-rempli avec la dernière réalisation de cet exercice (dosage et meilleure charge réussie), sinon avec des valeurs par défaut par schéma (§3.3). La ligne d'aide indique `Pre-filled from your last time` ou `Default values`. Bouton `Change exercise` pour revenir à la liste.
@@ -302,7 +303,7 @@ Bouton principal : `New program` (ouvre S9 sur un programme vide d'une semaine).
 
 **ShiftSheet** : `From week` (pastilles des semaines du programme, défaut = semaine en cours), `Shift by` (Stepper, de −4 à +8 semaines), aperçu `Week 4 will start on Mon 2 Feb`, bouton `Shift`. Toutes les séances non loguées de cette semaine et des suivantes bougent, y compris celles déjà passées (c'est ce qui permet de rattraper une pause) ; les séances déjà loguées ne bougent pas.
 
-**Pause / Resume** : `Pause` garde l'inscription et enregistre `paused_at` = aujourd'hui. Les séances non loguées à partir de cette date sont masquées dans Today et Calendar, ne passent jamais en `missed` et ne comptent pas dans l'assiduité. `Resume` ouvre la `ShiftSheet` pré-remplie : `From week` = semaine de la mise en pause, `Shift by` = nombre de semaines entières écoulées depuis (sans le plafond de +8). L'athlète peut ajuster ; avec 0, le programme reprend à sa place et les séances sautées pendant la pause apparaissent `missed`.
+**Pause / Resume** : `Pause` garde l'inscription et enregistre `paused_at` = aujourd'hui. Les séances non loguées à partir de cette date sont masquées dans Home et Calendar, ne passent jamais en `missed` et ne comptent pas dans l'assiduité. `Resume` ouvre la `ShiftSheet` pré-remplie : `From week` = semaine de la mise en pause, `Shift by` = nombre de semaines entières écoulées depuis (sans le plafond de +8). L'athlète peut ajuster ; avec 0, le programme reprend à sa place et les séances sautées pendant la pause apparaissent `missed`.
 
 **Stop** : `Stop` passe l'inscription en `archived` et supprime ses `scheduled_session` futures sans workout.
 
