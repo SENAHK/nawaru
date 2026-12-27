@@ -10,6 +10,7 @@ import {
   shortDosage,
   volumeLabel,
 } from '../../src/features/film/figures';
+import { nextTick } from '../../src/features/timer/rows';
 import { canCut, cutPaths } from '../../src/features/film/glyphs';
 
 const reps = { scheme: 'reps', sets: 4, reps: 8 } as const;
@@ -58,5 +59,15 @@ describe('film figures', () => {
     for (const word of words) assert.ok(canCut(word), word);
     assert.deepEqual(cutPaths('DAY 2'), cutPaths('Day 2'));
     assert.ok(!canCut('★'));
+  });
+
+  it('taps a set from to do to done, to missed, and back', () => {
+    const done = nextTick({ done: false, result: 'success' });
+    const missed = nextTick(done);
+    assert.deepEqual([done, missed, nextTick(missed)], [
+      { done: true, edited: true, result: 'success' },
+      { done: true, edited: true, result: 'fail' },
+      { done: false, edited: false, result: 'success' },
+    ]);
   });
 });

@@ -170,3 +170,10 @@ export function removeClimbRow(rows: LogRow[], key: string): LogRow[] {
     .filter((row) => row.key !== key)
     .map((row) => (row.setIndex > removed.setIndex ? { ...row, setIndex: row.setIndex - 1 } : row));
 }
+
+/** State of a set after a tap on its tick: to do, done, missed, to do. */
+export function nextTick({ done, result }: Pick<LogRow, 'done' | 'result'>): Pick<LogRow, 'done' | 'edited' | 'result'> {
+  if (!done) return { done: true, edited: true, result: 'success' };
+  if (result === 'success') return { done: true, edited: true, result: 'fail' };
+  return { done: false, edited: false, result: 'success' };
+}

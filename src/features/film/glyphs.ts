@@ -94,15 +94,23 @@ export function cutPaths(text: string, stroke = CUT_STROKE): CutPaths {
     const width = Math.max(...lines.flat().map(([x]) => x));
     const lift = shake(0.22);
     for (const line of lines) {
-      const points = line.map(([x, y]): Point => [x + shake(0.14), y + lift + shake(0.16)]);
+      // A dot keeps its short stroke level: shaken, its two squares would cross into a star.
+      const dot = line.length === 2 && Math.abs(line[1][0] - line[0][0]) < 0.5 && line[0][1] === line[1][1];
+      const [dx, dy] = [shake(0.14), shake(0.16)];
+      const points = line.map(([x, y]): Point =>
+        dot ? [x + dx, y + lift + dy] : [x + shake(0.14), y + lift + shake(0.16)],
+      );
       const [first, last] = [line[0], line[line.length - 1]];
-      if (first[0] === last[0] && first[1] === last[1]) points[points.length - 1] = points[0];
+      const closed = first[0] === last[0] && first[1] === last[1];
+      if (closed) points.pop();
       for (const pass of [0, 1] as const) {
+        const [px, py] = [pass * shake(0.2), pass * shake(0.2)];
         paths[pass] +=
           'M' +
           points
-            .map(([x, y]) => `${(left + x + pass * shake(0.2)).toFixed(2)} ${(1.6 + y + pass * shake(0.2)).toFixed(2)}`)
-            .join('L');
+            .map(([x, y]) => `${(left + x + (dot ? px : pass * shake(0.2))).toFixed(2)} ${(1.6 + y + (dot ? py : pass * shake(0.2))).toFixed(2)}`)
+            .join('L') +
+          (closed ? 'Z' : '');
       }
     }
     left += width + stroke + 0.75;

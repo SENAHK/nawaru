@@ -28,6 +28,8 @@ const REPEAT_DELAY_MS = 350;
 const REPEAT_EVERY_MS = 80;
 // Narrow buttons keep the full 48 pt height.
 const COMPACT_WIDTH = 36;
+// The small round buttons of the Film theme are pressed on 48 pt too.
+const ROUND_SLOP = { top: 7, bottom: 7, left: 4, right: 4 };
 
 /** "2:30" → 150, "12.5" → 12.5, "−5" → -5. */
 function parseInput(text: string): number | null {
@@ -113,11 +115,13 @@ export function Stepper({
         onPress={() => change(-1)}
         onLongPress={() => startRepeat(-1)}
         delayLongPress={REPEAT_DELAY_MS}
+        hitSlop={film && compact ? ROUND_SLOP : undefined}
         onPressOut={stopRepeat}
         style={({ pressed }) => [
           styles.button,
           compact && styles.compact,
           round,
+          film && compact && styles.roundCompact,
           pressed && styles.pressed,
         ]}>
         <Minus size={size.icon.md} strokeWidth={size.iconStroke} color={colors.textSecondary} />
@@ -146,11 +150,13 @@ export function Stepper({
         onPress={() => change(1)}
         onLongPress={() => startRepeat(1)}
         delayLongPress={REPEAT_DELAY_MS}
+        hitSlop={film && compact ? ROUND_SLOP : undefined}
         onPressOut={stopRepeat}
         style={({ pressed }) => [
           styles.button,
           compact && styles.compact,
           round,
+          film && compact && styles.roundCompact,
           pressed && styles.pressed,
         ]}>
         <Plus size={size.icon.md} strokeWidth={size.iconStroke} color={colors.textSecondary} />
@@ -170,6 +176,7 @@ const styles = StyleSheet.create({
   button: { width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center' },
   compact: { width: COMPACT_WIDTH },
   round: { width: 44, height: 44, borderRadius: 22 },
+  roundCompact: { width: 34, height: 34 },
   pressed: { opacity: opacity.pressed },
   valueBox: { flex: 1, alignSelf: 'stretch', justifyContent: 'center' },
   // No fixed line height: when iOS shrinks the text to fit, a fixed one pushes

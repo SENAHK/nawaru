@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '@/components/app-text';
 import { PressableScale } from '@/components/pressable-scale';
 import type { Category } from '@/db/enums';
+import { LogParams } from '@/features/log/log-params';
 import { climbRestS } from '@/features/timer/build-steps';
 import { phaseLabel, sideName, timerContext, upNext } from '@/features/timer/labels';
 import { currentStep, progress, remainingMs } from '@/features/timer/machine';
@@ -18,12 +19,16 @@ import { linearGradient, space, touch, useTheme } from '@/theme';
 
 import { CutText } from './cut-text';
 import { CONTROL_RADIUS, FilmButton, RoundButton, useFilm } from './parts';
-import { SetList } from './set-list';
+import { SetsCard } from './set-list';
 
-const PHOTO_SHARE = 0.62;
+/** Heights inside the photo, under the status bar. */
+const COUNTDOWN = 124;
+const WORD = 44;
+const PHOTO = touch.min + COUNTDOWN + 78;
 const CONTROLS = 60;
 /** The light leak where the photo burns away. */
 const LEAK = 130;
+const WORDS_SHARE = 0.42;
 const PLATE = '#0B0A09';
 
 type FilmTimerProps = {
@@ -37,13 +42,14 @@ type FilmTimerProps = {
 
 /**
  * The timer of the Film theme: a photo of rock that burns away from the top as
- * the step goes by, the countdown cut out over it, the sets below.
+ * the step goes by, the countdown cut out over it. Below, the same grip, edge,
+ * load and sets as in the log, to change on the way.
  */
 export function FilmTimer({ session, timer, category, onPickGrade, onClose, onStop }: FilmTimerProps) {
   const { colors } = useTheme();
   const film = useFilm();
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
+  const { width } = useWindowDimensions();
   const paused = timer.status === 'paused';
   // The refresh clock can lag one frame behind a transition.
   const now = Math.max(useNow(timer.status === 'running'), timer.stepStartedAt);
@@ -59,12 +65,12 @@ export function FilmTimer({ session, timer, category, onPickGrade, onClose, onSt
   const count = byClimb ? (step?.repIndex ?? 0) : dosage.scheme === 'circuit' ? (dosage.itemsPerRound ?? 0) : (dosage.reps ?? 0);
   const unit = byClimb ? `of ${dosage.itemsPerRound ?? 0}` : dosage.scheme === 'circuit' ? 'climbs' : 'reps';
 
-  const photo = Math.round(height * PHOTO_SHARE);
+  const photo = insets.top + PHOTO;
   const level = Math.round(photo * Math.min(1, progress(timer, now) ?? 0));
   const side = step?.side != null && phase !== 'switch' ? sideName(step.side) : null;
   const headline = paused ? 'PAUSED' : phaseLabel(step, session.usesHangboard);
-  // The left word shares the line with the hand, or with the unit of a manual step.
-  const right = side ?? (manual ? unit : null);
+  // Stacked beside the countdown: "HANG", "LEFT".
+  const words = [...headline.split(' '), ...(side ? [side] : [])];
   const line = width - space[5] * 2;
   const value = manual ? String(count) : formatCountdown(remaining ?? 0);
   const next = upNext(timer, session.usesHangboard, dosage).replace('Up next: ', 'Next: ').replaceAll(' · ', ', ');
@@ -75,9 +81,6 @@ export function FilmTimer({ session, timer, category, onPickGrade, onClose, onSt
   ]
     .filter(Boolean)
     .join(', ');
-  const figureTop = insets.top + touch.min + 78;
-  const figureHeight = Math.min(276, photo - figureTop - 64);
-
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <StatusBar style="light" />
@@ -118,25 +121,28 @@ export function FilmTimer({ session, timer, category, onPickGrade, onClose, onSt
           />
         </View>
 
-        <View style={styles.words}>
-          <CutText height={50} maxWidth={right ? line * 0.56 : line} color={film.lemon}>
-            {headline}
-          </CutText>
-          {right ? (
-            <CutText height={50} maxWidth={line * 0.4} color={film.lemon} label={side ? `${side} hand` : right}>
-              {right}
+        <View style={styles.now}>
+          <View accessible accessibilityLabel={words.join(' ')} style={styles.words}>
+            {words.map((word) => (
+              <CutText key={word} height={WORD} maxWidth={line * WORDS_SHARE} color={film.lemon} label="">
+                {word}
+              </CutText>
+            ))}
+          </View>
+          <View accessible accessibilityLabel={manual ? `${value} ${unit}` : `${value} left`} style={styles.figure}>
+            <CutText height={COUNTDOWN} maxWidth={line * (1 - WORDS_SHARE) - space[3]} color={film.lemon} label="">
+              {value}
             </CutText>
-          ) : null}
-        </View>
-
-        <View style={styles.figure}>
-          <CutText height={Math.max(96, figureHeight)} maxWidth={line} stroke={2.5} color={film.lemon} label={manual ? `${value} ${unit}` : `${value} left`}>
-            {value}
-          </CutText>
+            {manual ? (
+              <AppText variant="title3" style={{ color: film.lemon }}>
+                {unit}
+              </AppText>
+            ) : null}
+          </View>
         </View>
 
         <View style={styles.plates}>
-          {context ? <Plate>{context}</Plate> : <View />}
+          {context ? <Plate whole>{context}</Plate> : <View />}
           {phase === 'rest' ? (
             <PressableScale
               accessibilityRole="button"
@@ -156,8 +162,10 @@ export function FilmTimer({ session, timer, category, onPickGrade, onClose, onSt
       <ScrollView
         style={styles.flex}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.sets, { paddingBottom: CONTROLS + insets.bottom + space[8] }]}>
-        <SetList session={session} category={category} timerActive onPickGrade={onPickGrade} />
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[styles.sets, { paddingBottom: CONTROLS * (paused ? 2 : 1) + insets.bottom + space[10] }]}>
+        <LogParams session={session} />
+        <SetsCard session={session} category={category} timerActive onPickGrade={onPickGrade} />
       </ScrollView>
 
       <View
@@ -205,10 +213,10 @@ const LEAK_STOPS = [
 ];
 
 /** A label punched on a black plate, readable over the photo. */
-function Plate({ children }: { children: string }) {
+function Plate({ children, whole }: { children: string; whole?: boolean }) {
   const film = useFilm();
   return (
-    <View style={styles.plate}>
+    <View style={[styles.plate, whole && styles.whole]}>
       <AppText variant="label" numberOfLines={1} style={{ color: film.lemon }}>
         {children}
       </AppText>
@@ -242,12 +250,14 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[4] },
   title: { flex: 1, alignItems: 'center' },
   name: { color: '#F5F2E8' },
-  words: { height: 50, marginTop: space[3], paddingHorizontal: space[5], flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  figure: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  plates: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2], padding: space[4] },
-  plate: { flexShrink: 1, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 7, backgroundColor: PLATE },
+  now: { flex: 1, paddingHorizontal: space[5], flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  words: { gap: space[2] },
+  figure: { flexDirection: 'row', alignItems: 'flex-end', gap: space[1] },
+  plates: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6, paddingHorizontal: space[4], paddingBottom: space[3] },
+  whole: { flexShrink: 0 },
+  plate: { flexShrink: 1, paddingHorizontal: space[2], paddingVertical: 6, borderRadius: 7, backgroundColor: PLATE },
   more: { minHeight: 40, paddingHorizontal: space[3], borderRadius: 12, justifyContent: 'center' },
-  sets: { paddingHorizontal: space[5], paddingTop: space[2] },
+  sets: { paddingHorizontal: space[4], paddingTop: space[2], gap: space[2] },
   footer: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: space[6], paddingHorizontal: space[4], gap: space[2] },
   controls: { flexDirection: 'row', gap: space[2] },
   side: { width: 62, minHeight: CONTROLS, borderRadius: CONTROL_RADIUS, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', gap: 3 },

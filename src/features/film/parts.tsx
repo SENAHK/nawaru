@@ -117,6 +117,22 @@ export function SectionHead({ title, note }: { title: string; note?: string }) {
   );
 }
 
+/** Title of a card, with a short note at the end of the line. */
+export function CardHead({ title, note }: { title: string; note?: string }) {
+  return (
+    <View style={styles.cardHead}>
+      <AppText variant="title3" accessibilityRole="header" style={styles.cardTitle}>
+        {title}
+      </AppText>
+      {note ? (
+        <AppText variant="label" color="textSecondary">
+          {note}
+        </AppText>
+      ) : null}
+    </View>
+  );
+}
+
 type FilmButtonProps = {
   title: string;
   onPress: () => void;
@@ -259,6 +275,8 @@ const styles = StyleSheet.create({
     marginHorizontal: space[1],
     marginBottom: space[2],
   },
+  cardHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: space[2], marginBottom: space[2] },
+  cardTitle: { fontSize: 19 },
   button: {
     minHeight: 60,
     paddingHorizontal: space[4],

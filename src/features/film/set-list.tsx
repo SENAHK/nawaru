@@ -1,43 +1,65 @@
-import { Check, X } from 'lucide-react-native';
-import { useState } from 'react';
+import { Check, Minus, Plus, X } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { PressableScale } from '@/components/pressable-scale';
 import { Stepper } from '@/components/stepper';
 import type { Category } from '@/db/enums';
+import { setCount } from '@/features/timer/build-steps';
 import { setUnit } from '@/features/timer/labels';
 import type { LogRow } from '@/features/timer/rows';
-import { editRow, toggleRowDone, type Session } from '@/features/timer/store';
-import { formatDuration, formatLoad, loadStepper } from '@/lib/format';
+import { addClimb, addSet, cycleRow, editRow, skipLastSet, type Session } from '@/features/timer/store';
+import { formatAddedLoad, formatDuration, loadStepper } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
-import { size, space, touch, useTheme } from '@/theme';
+import { size, space, useTheme } from '@/theme';
 
-import { Mono, printInk, useFilm } from './parts';
+import { CardHead, FilmButton, FilmCard, printInk, useFilm } from './parts';
 
 const LOAD_SCHEMES = new Set(['reps', 'isometric', 'intervals']);
 
-type SetListProps = {
+type SetsCardProps = {
   session: Session;
   category: Category;
-  /** The timer fills the sets: no tick by hand. */
+  /** The timer ticks the sets: by hand, a done set can only be marked missed. */
   timerActive: boolean;
   onPickGrade: (key: string) => void;
 };
 
-/**
- * Sets of an exercise. The set to do has a stepper; tapping another one opens
- * it, with its load and whether it was missed.
- */
-export function SetList({ session, category, timerActive, onPickGrade }: SetListProps) {
+/** Sets of an exercise as a table: one column per value, always editable. The log and the timer share it. */
+export function SetsCard({ session, category, timerActive, onPickGrade }: SetsCardProps) {
   const { colors } = useTheme();
-  const [openKey, setOpenKey] = useState<string | null>(null);
-  const { rows, dosage } = session;
+  const { rows, dosage, measures } = session;
+  const { scheme } = dosage;
+  const freeDuration = scheme === 'free_duration';
+  const inReps = scheme === 'reps' || scheme === 'intervals';
+  const showLoad = measures.includes('load') && LOAD_SCHEMES.has(scheme);
+  const table = inReps || scheme === 'isometric';
   const currentKey = rows.find((row) => !row.done)?.key ?? null;
+  const doneCount = rows.filter((row) => row.done).length;
+  const unit = scheme === 'slots' ? 'slot' : setUnit(dosage).toLowerCase();
+
   return (
-    <View>
+    <FilmCard style={styles.card}>
+      <CardHead
+        title={freeDuration ? 'Time and climbs' : scheme === 'slots' ? 'Slots' : scheme === 'circuit' ? 'Climbs' : 'Sets'}
+        note={freeDuration ? undefined : doneCount > 0 || timerActive ? `${doneCount} of ${rows.length} done` : 'Tick when done'}
+      />
+      {table ? (
+        <View style={styles.columns} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <View style={styles.number} />
+          <AppText variant="label" color="textSecondary" style={styles.column}>
+            {inReps ? 'Reps' : 'Time'}
+          </AppText>
+          {showLoad ? (
+            <AppText variant="label" color="textSecondary" style={styles.column}>
+              Load, kg
+            </AppText>
+          ) : null}
+          <View style={styles.tickColumn} />
+        </View>
+      ) : null}
       {rows.map((row, index) => {
-        const firstOfRound = dosage.scheme === 'circuit' && row.setIndex !== rows[index - 1]?.setIndex;
+        const firstOfRound = scheme === 'circuit' && row.setIndex !== rows[index - 1]?.setIndex;
         return (
           <View key={row.key}>
             {firstOfRound ? (
@@ -51,15 +73,45 @@ export function SetList({ session, category, timerActive, onPickGrade }: SetList
               category={category}
               timerActive={timerActive}
               current={row.key === currentKey}
-              open={row.key === openKey}
-              onOpen={() => setOpenKey(row.key === openKey ? null : row.key)}
+              showLoad={showLoad}
               onPickGrade={() => onPickGrade(row.key)}
               line={index > 0 && !firstOfRound ? colors.border : null}
             />
           </View>
         );
       })}
-    </View>
+      {doneCount > 0 && (!freeDuration || rows.length > 1) ? (
+        <AppText variant="caption" color="textSecondary" style={styles.hint}>
+          {table ? 'Missed one? Tap its tick again.' : 'Not sent? Tap its tick again.'}
+        </AppText>
+      ) : null}
+      <View style={[styles.actions, { borderTopColor: colors.border }]}>
+        {freeDuration ? (
+          <FilmButton
+            look="quiet"
+            icon={Plus}
+            title="Add climb"
+            onPress={() => {
+              const key = addClimb();
+              if (key) onPickGrade(key);
+            }}
+            style={styles.flex}
+          />
+        ) : (
+          <>
+            <FilmButton
+              look="quiet"
+              icon={Minus}
+              title={`Remove ${unit}`}
+              disabled={setCount(dosage) <= 1}
+              onPress={() => skipLastSet()}
+              style={styles.flex}
+            />
+            <FilmButton look="quiet" icon={Plus} title={`Add ${unit}`} onPress={addSet} style={styles.flex} />
+          </>
+        )}
+      </View>
+    </FilmCard>
   );
 }
 
@@ -69,96 +121,93 @@ type SetLineProps = {
   category: Category;
   timerActive: boolean;
   current: boolean;
-  open: boolean;
+  showLoad: boolean;
   line: string | null;
-  onOpen: () => void;
   onPickGrade: () => void;
 };
 
-function SetLine({ row, session, category, timerActive, current, open, line, onOpen, onPickGrade }: SetLineProps) {
+function SetLine({ row, session, category, timerActive, current, showLoad, line, onPickGrade }: SetLineProps) {
   const { colors } = useTheme();
   const film = useFilm();
-  const { dosage, measures, loadOnBodyweight } = session;
+  const { dosage, loadOnBodyweight } = session;
   const { scheme } = dosage;
   const failed = row.result === 'fail';
-  const climb = scheme === 'circuit' || scheme === 'slots' || (scheme === 'free_duration' && row.setIndex > 1);
-  const showLoad = measures.includes('load') && LOAD_SCHEMES.has(scheme);
+  const freeDuration = scheme === 'free_duration';
+  const climb = scheme === 'circuit' || scheme === 'slots' || (freeDuration && row.setIndex > 1);
   const inReps = scheme === 'reps' || scheme === 'intervals';
-  const number =
-    row.itemIndex ?? (scheme === 'free_duration' && row.setIndex > 1 ? row.setIndex - 1 : row.setIndex);
+  const number = row.itemIndex ?? (freeDuration && row.setIndex > 1 ? row.setIndex - 1 : row.setIndex);
   const side = row.side === 'left' ? 'L' : row.side === 'right' ? 'R' : '';
-  // In the timer, the steppers only open on a tap: the sets are read from afar.
-  const editing = !climb && (open || (current && !timerActive));
-
-  const formatReps = (reps: number) =>
-    scheme === 'intervals' && dosage.reps ? `${reps}/${dosage.reps}` : `${reps} ${reps === 1 ? 'rep' : 'reps'}`;
-  const value = climb
-    ? (row.grade ?? 'Add grade')
-    : inReps
-      ? row.reps == null
-        ? '–'
-        : formatReps(row.reps)
-      : row.durationS == null
-        ? '–'
-        : formatDuration(row.durationS);
   const name = climb ? `Climb ${number}` : `Set ${number}${side ? ` ${side === 'L' ? 'left' : 'right'}` : ''}`;
-  const load = showLoad && row.loadKg != null ? formatLoad(row.loadKg, loadOnBodyweight) : null;
+  const muted = !row.done && !row.edited && !current;
+  // The timer, or the climb itself, says it is done: a tap only changes the result.
+  const resultOnly = timerActive || freeDuration;
+  // The time of a free session has nothing to tick.
+  const hasTick = climb || !freeDuration;
 
   return (
-    <View style={line ? { borderTopWidth: 1, borderTopColor: line } : undefined}>
-      <View style={styles.line}>
-        <Mono strong color="textSecondary" style={styles.number}>
-          {number}
-          {side}
-        </Mono>
-        {editing ? (
-          <View style={styles.flex}>
-            <Stepper
-              label={inReps ? 'reps' : 'duration'}
-              value={inReps ? row.reps : row.durationS}
-              step={scheme === 'free_duration' ? 60 : 1}
-              max={inReps ? 100 : scheme === 'free_duration' ? 6 * 3600 : 3600}
-              format={inReps ? formatReps : formatDuration}
-              inputHint={inReps ? undefined : 'Seconds, or m:ss'}
-              onChange={(next) => editRow(row.key, inReps ? { reps: next } : { durationS: next })}
-            />
-          </View>
-        ) : (
-          <PressableScale
-            accessibilityRole="button"
-            accessibilityLabel={`${name}, ${value}${load ? `, ${load}` : ''}`}
-            accessibilityHint={climb ? 'Picks a grade' : 'Edits this set'}
-            onPress={climb ? onPickGrade : onOpen}
-            style={styles.value}>
-            <View style={current && timerActive ? [styles.now, { backgroundColor: film.lemon }] : undefined}>
-              <AppText
-                variant="bodyStrong"
-                color={climb && !row.grade ? 'textSecondary' : row.done || current ? 'textPrimary' : 'textSecondary'}
-                style={current && timerActive ? { color: film.ink } : undefined}>
-                {value}
-              </AppText>
-            </View>
-          </PressableScale>
-        )}
-        {load && !open ? (
-          <PressableScale
-            accessibilityRole="button"
-            accessibilityLabel={`Load of ${name}, ${load}`}
-            onPress={onOpen}
-            style={styles.load}>
-            <Mono strong size={14} color={row.done ? 'textPrimary' : 'textSecondary'}>
-              {load}
-            </Mono>
-          </PressableScale>
-        ) : null}
+    <View style={[styles.line, line ? { borderTopWidth: 1, borderTopColor: line } : null]}>
+      <View style={[styles.number, current && hasTick && { backgroundColor: film.lemon }]}>
+        <AppText
+          variant="bodyStrong"
+          color="textSecondary"
+          maxFontSizeMultiplier={1.2}
+          style={current && hasTick ? { color: film.ink } : undefined}>
+          {freeDuration && !climb ? '' : `${number}${side}`}
+        </AppText>
+      </View>
+
+      {climb ? (
         <PressableScale
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: row.done, disabled: timerActive }}
-          accessibilityLabel={`${name}${failed ? ', missed' : ''}`}
-          disabled={timerActive}
+          accessibilityRole="button"
+          accessibilityLabel={`${name}, ${row.grade ?? 'no grade'}`}
+          accessibilityHint="Picks a grade"
+          onPress={onPickGrade}
+          style={[styles.grade, { backgroundColor: colors.track }]}>
+          <AppText variant="bodyStrong" color={row.grade ? 'textPrimary' : 'textSecondary'}>
+            {row.grade ?? 'Add grade'}
+          </AppText>
+        </PressableScale>
+      ) : (
+        <Stepper
+          label={inReps ? 'reps' : 'duration'}
+          value={inReps ? row.reps : row.durationS}
+          muted={muted}
+          compact
+          step={freeDuration ? 60 : 1}
+          max={inReps ? 100 : freeDuration ? 6 * 3600 : 3600}
+          format={
+            inReps
+              ? (reps) => (scheme === 'intervals' && dosage.reps ? `${reps}/${dosage.reps}` : String(reps))
+              : formatDuration
+          }
+          inputHint={inReps ? undefined : 'Seconds, or m:ss'}
+          onChange={(next) => editRow(row.key, inReps ? { reps: next } : { durationS: next })}
+        />
+      )}
+      {showLoad ? (
+        <Stepper
+          label="load"
+          value={row.loadKg}
+          muted={muted}
+          compact
+          {...loadStepper(loadOnBodyweight)}
+          // The unit is in the column head: room for "+12.5".
+          format={(kg) => (loadOnBodyweight ? formatAddedLoad(kg).replace(' kg', '') : String(kg))}
+          onChange={(loadKg) => editRow(row.key, { loadKg })}
+        />
+      ) : null}
+
+      {hasTick ? (
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityState={{ disabled: resultOnly && !row.done }}
+          accessibilityLabel={`${name}, ${row.done ? (failed ? 'missed' : 'done') : 'to do'}`}
+          accessibilityHint={row.done ? (failed ? undefined : 'Marks it missed') : 'Marks it done'}
+          disabled={resultOnly && !row.done}
           onPress={() => {
             haptic.selection();
-            toggleRowDone(row.key);
+            if (resultOnly) editRow(row.key, { result: failed ? 'success' : 'fail' });
+            else cycleRow(row.key);
           }}
           style={[
             styles.tick,
@@ -172,49 +221,24 @@ function SetLine({ row, session, category, timerActive, current, open, line, onO
             <Check size={size.icon.md} strokeWidth={2.8} color={row.done ? printInk(category) : colors.textPrimary} />
           ) : null}
         </PressableScale>
-      </View>
-      {open || (climb && row.done && !timerActive) ? (
-        <View style={styles.details}>
-          {showLoad ? (
-            <View style={styles.flex}>
-              <Stepper
-                label="load"
-                value={row.loadKg}
-                {...loadStepper(loadOnBodyweight)}
-                onChange={(loadKg) => editRow(row.key, { loadKg })}
-              />
-            </View>
-          ) : (
-            <View style={styles.flex} />
-          )}
-          <PressableScale
-            accessibilityRole="switch"
-            accessibilityState={{ checked: failed }}
-            accessibilityLabel={`${name} missed`}
-            onPress={() => {
-              haptic.selection();
-              editRow(row.key, { result: failed ? 'success' : 'fail' });
-            }}
-            style={[styles.missed, { backgroundColor: failed ? colors.dangerSubtle : colors.track }]}>
-            <AppText variant="bodyStrong" color={failed ? 'danger' : 'textPrimary'}>
-              {climb ? 'Not sent' : 'Missed'}
-            </AppText>
-          </PressableScale>
-        </View>
       ) : null}
     </View>
   );
 }
 
+const TICK = 44;
+
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  card: { paddingBottom: space[1], paddingHorizontal: space[4] },
+  columns: { flexDirection: 'row', gap: space[2] },
+  column: { flex: 1, textAlign: 'center' },
+  tickColumn: { width: TICK },
   round: { paddingTop: space[4] },
   line: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: space[2] },
-  number: { width: 28 },
-  value: { flex: 1, minHeight: 44, justifyContent: 'center', alignItems: 'flex-start' },
-  now: { marginLeft: -10, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 9 },
-  load: { minHeight: 44, justifyContent: 'center' },
-  tick: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  details: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingLeft: 36, paddingBottom: space[2] },
-  missed: { minHeight: touch.min - 4, paddingHorizontal: space[4], borderRadius: 14, justifyContent: 'center' },
+  number: { width: 30, height: 30, borderRadius: 9, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  grade: { flex: 1, minHeight: TICK, borderRadius: 14, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  tick: { width: TICK, height: TICK, borderRadius: TICK / 2, alignItems: 'center', justifyContent: 'center' },
+  hint: { paddingBottom: space[2] },
+  actions: { flexDirection: 'row', borderTopWidth: 1, marginTop: space[1] },
 });
