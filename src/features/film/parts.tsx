@@ -6,6 +6,7 @@ import { StyleSheet, View, type StyleProp, type TextProps, type ViewStyle } from
 import Svg, { Path } from 'react-native-svg';
 
 import { AppText } from '@/components/app-text';
+import { Enter } from '@/components/enter';
 import { PressableScale } from '@/components/pressable-scale';
 import type { Category } from '@/db/enums';
 import { filmDarkCategories, filmMono, size, space, touch, useTheme, type FilmTokens } from '@/theme';
@@ -99,6 +100,15 @@ export function FilmCard({ children, onPress, accessibilityLabel, style }: { chi
     <PressableScale accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onPress} style={look}>
       {children}
     </PressableScale>
+  );
+}
+
+/** `Enter` inside a plain view that holds its place, for blocks that can appear while their screen is covered. */
+export function Rise({ index, style, children }: { index?: number; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  return (
+    <View style={style}>
+      <Enter index={index}>{children}</Enter>
+    </View>
   );
 }
 
