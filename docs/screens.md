@@ -124,7 +124,7 @@ Action : `Get started` crée le `user_profile` et ouvre Home, sans coach ni prog
    - Ligne 1 : `ProgramDot`, nom du programme (ou `Free session`), progression (`2 / 3`, coche verte une fois tout logué) ou badge `Missed` (§3.2), puis `Badge` `Week 3`. Pas de badge `Today` (le titre de section le dit) ni de numéro de jour.
    - Ligne 2 : nom de la séance (ou "Session" si vide), badge `TEST` si `is_test`.
    - Liste des exercices : pastille de catégorie (une coche verte une fois l'exercice logué), nom, `DosageSummary`, charge résolue à droite.
-   - Bouton : `Start session`, `Continue session` ou `View` (faite). Il lance directement l'exercice, avec les mêmes règles que le bouton principal de S3. L'écran de la séance (S3) s'ouvre dessous : fermer ou enregistrer l'exercice y mène, pas à Home.
+   - Bouton : `Start session`, `Continue session` ou `View` (faite). Il lance directement l'exercice, avec les mêmes règles que le bouton principal de S3. L'écran de la séance (S3) s'ouvre d'abord, puis l'exercice par-dessus une fois la transition finie (ensemble, iOS n'afficherait pas la barre du haut de la séance) : fermer ou enregistrer l'exercice y mène, pas à Home.
    - Tap sur la carte : ouvre S3.
 3. **Free session** : si un workout libre existe aujourd'hui, carte du même format.
 4. Bouton secondaire `Add exercise` : ouvre S6, ajoute au workout libre du jour (créé si besoin).
@@ -202,7 +202,7 @@ Mise en page propre au thème Film (docs/design-system.md §2.0). S'ouvre après
 - Chiffres : sets, minutes de grimpe ou exercices, effort (RPE). Puis `New best` (records battus, jamais une première fois), `Not done` (exercices restants, ouvre la séance) et l'avancement du programme avec la prochaine date.
 - `Done` revient aux onglets ; `Review` ouvre la séance ; `Resume` rouvre une séance arrêtée (`ended_at` remis à `null`).
 
-Dans la séance Film, `Change date` n'existe pas. Dans l'exercice Film, les séries forment un tableau (reps ou temps, charge, coche) dont les `−` / `+` sont toujours visibles (un seul bloc discret par valeur, sans fond propre aux boutons) ; un tap sur la coche passe de à faire à faite, puis ratée, puis à faire. Le timer Film occupe le haut de l'écran (compte à rebours de 124 pt) et garde dessous les mêmes blocs prise, edge, charge et séries, modifiables en cours de route. Dès qu'une série est cochée, `Save exercise` n'enregistre que les séries cochées, sinon `Log all N sets` les enregistre toutes.
+Dans la séance Film, `Change date` n'existe pas. Dans l'exercice Film, les séries forment un tableau (reps ou temps, charge, coche) dont les `−` / `+` sont toujours visibles (un seul bloc discret par valeur, sans fond propre aux boutons) ; un tap sur la coche passe de à faire à faite, puis ratée, puis à faire. Le timer Film occupe le haut de l'écran (compte à rebours de 156 pt) et garde dessous les mêmes blocs prise, edge, charge et séries, modifiables en cours de route. Dès qu'une série est cochée, `Save exercise` n'enregistre que les séries cochées, sinon `Log all N sets` les enregistre toutes.
 
 ### S4 Exercise (timer + log)
 

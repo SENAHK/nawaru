@@ -6,7 +6,6 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 
 import { AppText } from '@/components/app-text';
 import { ProfileButton } from '@/components/avatar';
-import { Enter } from '@/components/enter';
 import { IconButton } from '@/components/icon-button';
 import { PressableScale } from '@/components/pressable-scale';
 import { Screen, useManualHeaderPadding } from '@/components/screen';
@@ -24,7 +23,7 @@ import { useToday } from '@/lib/use-today';
 import { CutText } from './cut-text';
 import { ExerciseGroups } from './exercise-groups';
 import { loadFigure, volumeLabel } from './figures';
-import { AddExerciseButton, Chevron, FilmButton, FilmCard, printInk, SectionHead, useFilm, WeekBar } from './parts';
+import { AddExerciseButton, Chevron, FilmButton, FilmCard, printInk, Rise, SectionHead, useFilm, WeekBar } from './parts';
 
 // Weeks reachable by swiping the day strip.
 const WEEKS_PAST = 3;
@@ -56,21 +55,21 @@ export function FilmHome() {
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[styles.content, { paddingTop: headerPadding + space[3] }]}>
-        <Enter>
+        <Rise>
           <WeekRings
             weeks={weekPages(date, strip, WEEKS_PAST, WEEKS_AHEAD)}
             onPressDay={(day) => router.navigate({ pathname: '/calendar', params: { date: day, at: String(Date.now()) } })}
           />
-        </Enter>
+        </Rise>
 
         {sessions.map((session, index) => (
-          <Enter key={session.scheduledSessionId ?? session.workoutId} index={1 + index}>
+          <Rise key={session.scheduledSessionId ?? session.workoutId} index={1 + index}>
             <SessionOfDay session={session} inlineAction={session !== pending} />
-          </Enter>
+          </Rise>
         ))}
 
         {sessions.length === 0 ? (
-          <Enter index={1}>
+          <Rise index={1}>
             <FilmCard style={styles.rest}>
               <RestTitle title={empty.title} />
               <AppText color="textSecondary">{empty.subtitle}</AppText>
@@ -80,11 +79,11 @@ export function FilmHome() {
                 <FilmButton title="Go to programs" onPress={() => router.navigate('/programs')} style={styles.restAction} />
               )}
             </FilmCard>
-          </Enter>
+          </Rise>
         ) : null}
 
         {programs.length > 0 ? (
-          <Enter index={3} style={styles.section}>
+          <Rise index={3} style={styles.section}>
             <SectionHead title={programs.length === 1 ? 'Program' : 'Programs'} />
             <View style={styles.stack}>
               {programs.map((program) => (
@@ -93,7 +92,7 @@ export function FilmHome() {
               {programs.length > 1 ? <WeekCard week={data.week} /> : null}
               <LastMaxHang reference={data.lastReference} />
             </View>
-          </Enter>
+          </Rise>
         ) : null}
 
         <Missed sessions={data.missed} />

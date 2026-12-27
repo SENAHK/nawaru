@@ -1,4 +1,5 @@
-import { router } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
+import { useEffect } from 'react';
 import { Alert } from 'react-native';
 
 import { deleteWorkout, ensureWorkout, findExerciseLog, finishWorkout, reopenWorkout, type SessionItem, type SessionSummary } from '@/db/queries/schedule';
@@ -32,6 +33,8 @@ function confirmTimer(item: SessionItem, run: () => void) {
 
 /** Opens the screen of a session. */
 export function openSession(session: SessionSummary) {
+  // An exercise left waiting by a session closed too early must not open in this one.
+  queued = null;
   if (session.scheduledSessionId) {
     router.push({
       pathname: '/session/[scheduledSessionId]',
@@ -40,6 +43,46 @@ export function openSession(session: SessionSummary) {
   } else if (session.workoutId) {
     router.push({ pathname: '/workout/[workoutId]', params: { workoutId: session.workoutId } });
   }
+}
+
+type ExerciseTarget = { exerciseLogId: string; withTimer: boolean };
+
+const showExercise = ({ exerciseLogId, withTimer }: ExerciseTarget) =>
+  router.push({
+    pathname: '/log/[exerciseLogId]',
+    params: { exerciseLogId, ...(withTimer ? { autostart: '1' } : {}) },
+  });
+
+/** The exercise that the session being opened from Home has to show. */
+let queued: ExerciseTarget | null = null;
+
+// Outside the hook: the React Compiler reorders reads of a module variable there.
+function showQueued() {
+  const target = queued;
+  queued = null;
+  if (target) showExercise(target);
+}
+
+// Longer than the push of a screen, for platforms that do not say when it ends.
+const OPENED_MS = 700;
+
+/**
+ * Shows the exercise started from Home once the session has finished opening.
+ * Both at once would leave the session without its header: iOS only sets the
+ * one of a visible screen, and the exercise already covers it.
+ */
+export function useQueuedExercise() {
+  const navigation = useNavigation();
+  useEffect(() => {
+    if (!queued) return;
+    // Sent by the native stack; the generic navigation type does not know it.
+    const unsubscribe = navigation.addListener('transitionEnd' as never, showQueued);
+    const timer = setTimeout(showQueued, OPENED_MS);
+    return () => {
+      unsubscribe();
+      clearTimeout(timer);
+    };
+  }, [navigation]);
 }
 
 /**
@@ -54,11 +97,10 @@ export function openExercise(session: SessionSummary, item: SessionItem, withTim
     // Before the workout exists, items are prescriptions: find the log just created for this one.
     const exerciseLogId = item.exerciseLogId ?? findExerciseLog(workoutId, item.key);
     if (!exerciseLogId) return;
-    if (fromHome) openSession(session);
-    router.push({
-      pathname: '/log/[exerciseLogId]',
-      params: { exerciseLogId, ...(withTimer ? { autostart: '1' } : {}) },
-    });
+    const target = { exerciseLogId, withTimer };
+    if (!fromHome) return showExercise(target);
+    openSession(session);
+    queued = target;
   };
   confirmEarly(session, withTimer ? 'Start' : 'Log', () => confirmTimer(item, open));
 }

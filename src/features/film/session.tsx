@@ -4,7 +4,6 @@ import { useRef, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
-import { Enter } from '@/components/enter';
 import { IconButton } from '@/components/icon-button';
 import { PressableScale } from '@/components/pressable-scale';
 import { Screen, useManualHeaderPadding } from '@/components/screen';
@@ -91,8 +90,10 @@ export function FilmSession({ session }: { session: SessionSummary }) {
         <View style={styles.content}>
           <Progress session={session} status={status} left={left} done={done} />
 
+          {/* No entrance here: these blocks appear while the exercise covers the screen, where iOS
+              left an animated one at the top, over the ring. */}
           {current ? (
-            <Enter>
+            <View>
               <UpNow item={current} underWay={underWay} timing={current === timing}>
                 {underWay && next ? (
                   <>
@@ -108,29 +109,34 @@ export function FilmSession({ session }: { session: SessionSummary }) {
                   </>
                 ) : null}
               </UpNow>
-            </Enter>
+            </View>
           ) : null}
 
           {others.length > 0 ? (
-            <Enter index={1} style={styles.section}>
+            <View style={styles.section}>
               <SectionHead title={over ? 'Not done' : 'Next'} note="Tap to open" />
               <FilmCard style={styles.list}>
                 <ExerciseGroups items={others} onPress={open} footer={<AddExerciseButton onPress={addExercise} />} />
               </FilmCard>
-            </Enter>
+            </View>
           ) : (
-            <AddExerciseButton onPress={addExercise} />
+            <View>
+              <AddExerciseButton onPress={addExercise} />
+            </View>
           )}
 
           {done.length > 0 ? (
-            <Enter index={2} style={styles.section}>
+            <View style={styles.section}>
               <SectionHead title="Done" note="Tap to edit" />
               <View style={styles.done}>
                 {done.map((item) => (
-                  <DoneRow key={item.key} item={item} onPress={() => open(item)} />
+                  // A plain view holds the place of the row, which is animated on press.
+                  <View key={item.key}>
+                    <DoneRow item={item} onPress={() => open(item)} />
+                  </View>
                 ))}
               </View>
-            </Enter>
+            </View>
           ) : null}
         </View>
       </ScrollView>

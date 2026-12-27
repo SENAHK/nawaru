@@ -22,13 +22,15 @@ import { CONTROL_RADIUS, FilmButton, RoundButton, useFilm } from './parts';
 import { SetsCard } from './set-list';
 
 /** Heights inside the photo, under the status bar. */
-const COUNTDOWN = 124;
-const WORD = 44;
+const COUNTDOWN = 156;
+const WORD = 52;
 const PHOTO = touch.min + COUNTDOWN + 78;
 const CONTROLS = 60;
 /** The light leak where the photo burns away. */
 const LEAK = 130;
-const WORDS_SHARE = 0.42;
+const WORDS_SHARE = 0.36;
+/** Fade of the sets above the controls. */
+const FADE = 56;
 const PLATE = '#0B0A09';
 
 type FilmTimerProps = {
@@ -163,7 +165,7 @@ export function FilmTimer({ session, timer, category, onPickGrade, onClose, onSt
         style={styles.flex}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[styles.sets, { paddingBottom: CONTROLS * (paused ? 2 : 1) + insets.bottom + space[10] }]}>
+        contentContainerStyle={[styles.sets, { paddingBottom: CONTROLS * (paused ? 2 : 1) + insets.bottom + FADE + space[4] }]}>
         <LogParams session={session} />
         <SetsCard session={session} category={category} timerActive onPickGrade={onPickGrade} />
       </ScrollView>
@@ -258,7 +260,7 @@ const styles = StyleSheet.create({
   plate: { flexShrink: 1, paddingHorizontal: space[2], paddingVertical: 6, borderRadius: 7, backgroundColor: PLATE },
   more: { minHeight: 40, paddingHorizontal: space[3], borderRadius: 12, justifyContent: 'center' },
   sets: { paddingHorizontal: space[4], paddingTop: space[2], gap: space[2] },
-  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: space[6], paddingHorizontal: space[4], gap: space[2] },
+  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: FADE, paddingHorizontal: space[4], gap: space[2] },
   controls: { flexDirection: 'row', gap: space[2] },
   side: { width: 62, minHeight: CONTROLS, borderRadius: CONTROL_RADIUS, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', gap: 3 },
 });
