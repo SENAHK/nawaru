@@ -20,13 +20,14 @@ import { parseCalendarDate, toCalendarDate } from '@/lib/dates';
 import { formatDate } from '@/lib/format';
 import { border, opacity, radius, size, space, useTheme } from '@/theme';
 
-import { confirmDelete, confirmEarly, openExercise, useSessionAction } from './session-action';
+import { confirmDelete, confirmEarly, openExercise, useQueuedExercise, useSessionAction } from './session-action';
 import { ExerciseLine, SessionOrigin, SessionProgress } from './session-parts';
 
 // S3 Session: same screen for a planned session and a free workout
 // (docs/screens.md).
 export function SessionView({ session }: { session: SessionSummary | null }) {
   const { film } = useTheme();
+  useQueuedExercise();
   return film && session ? <FilmSession session={session} /> : <ClassicSession session={session} />;
 }
 
