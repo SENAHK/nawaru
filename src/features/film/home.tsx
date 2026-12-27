@@ -14,8 +14,7 @@ import { WeekRings } from '@/components/week-rings';
 import { getProgramsProgress, type ProgramProgressRow } from '@/db/queries/enrollment';
 import { getCalendarSessions, getTodayData, type SessionSummary, type TodayData } from '@/db/queries/schedule';
 import { useDbQuery } from '@/db/use-db-version';
-import { confirmEarly, useSessionAction } from '@/features/session/session-action';
-import { openSession } from '@/features/session/session-card';
+import { confirmEarly, openSession, useSessionAction } from '@/features/session/session-action';
 import { emptyDay, weekPages } from '@/features/today/summary';
 import { addDays, mondayOf } from '@/lib/dates';
 import { formatDate, formatGrip } from '@/lib/format';
@@ -124,7 +123,7 @@ function RestTitle({ title }: { title: string }) {
 function DayAction({ session }: { session: SessionSummary }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { next } = useSessionAction(session);
+  const { next } = useSessionAction(session, { fromHome: true });
   if (!next) return null;
   return (
     <View
@@ -141,7 +140,7 @@ function DayAction({ session }: { session: SessionSummary }) {
 function SessionOfDay({ session, inlineAction }: { session: SessionSummary; inlineAction: boolean }) {
   const { width } = useWindowDimensions();
   const film = useFilm();
-  const { status, next } = useSessionAction(session);
+  const { status, next } = useSessionAction(session, { fromHome: true });
   const { program, items } = session;
   const logged = items.filter((item) => item.state !== 'todo').length;
   const add = () =>

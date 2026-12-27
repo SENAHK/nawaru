@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
@@ -8,24 +7,13 @@ import { Card } from '@/components/card';
 import type { SessionSummary } from '@/db/queries/schedule';
 import { space } from '@/theme';
 
-import { useSessionAction } from './session-action';
+import { openSession, useSessionAction } from './session-action';
 import { ExerciseLine, ProgramDot, SessionProgress } from './session-parts';
-
-export function openSession(session: SessionSummary) {
-  if (session.scheduledSessionId) {
-    router.push({
-      pathname: '/session/[scheduledSessionId]',
-      params: { scheduledSessionId: session.scheduledSessionId },
-    });
-  } else if (session.workoutId) {
-    router.push({ pathname: '/workout/[workoutId]', params: { workoutId: session.workoutId } });
-  }
-}
 
 /** A session on Home: where it comes from, its exercises, and one action. `highlighted` gives it the glow. */
 export function SessionCard({ session, highlighted }: { session: SessionSummary; highlighted?: boolean }) {
   const { program } = session;
-  const { status, next } = useSessionAction(session);
+  const { status, next } = useSessionAction(session, { fromHome: true });
   return (
     <Card glow={highlighted && status !== 'done'} onPress={() => openSession(session)}>
       <View style={styles.header}>

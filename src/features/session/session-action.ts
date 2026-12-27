@@ -30,8 +30,23 @@ function confirmTimer(item: SessionItem, run: () => void) {
   ]);
 }
 
-/** Opens an exercise of a session, with its timer started or not. */
-export function openExercise(session: SessionSummary, item: SessionItem, withTimer: boolean) {
+/** Opens the screen of a session. */
+export function openSession(session: SessionSummary) {
+  if (session.scheduledSessionId) {
+    router.push({
+      pathname: '/session/[scheduledSessionId]',
+      params: { scheduledSessionId: session.scheduledSessionId },
+    });
+  } else if (session.workoutId) {
+    router.push({ pathname: '/workout/[workoutId]', params: { workoutId: session.workoutId } });
+  }
+}
+
+/**
+ * Opens an exercise of a session, with its timer started or not. From Home,
+ * the session opens under it: closing the exercise leads there.
+ */
+export function openExercise(session: SessionSummary, item: SessionItem, withTimer: boolean, fromHome = false) {
   const open = () => {
     // The workout is created on first use, with one log per prescription.
     const workoutId = session.scheduledSessionId ? ensureWorkout(session.scheduledSessionId) : session.workoutId;
@@ -39,6 +54,7 @@ export function openExercise(session: SessionSummary, item: SessionItem, withTim
     // Before the workout exists, items are prescriptions: find the log just created for this one.
     const exerciseLogId = item.exerciseLogId ?? findExerciseLog(workoutId, item.key);
     if (!exerciseLogId) return;
+    if (fromHome) openSession(session);
     router.push({
       pathname: '/log/[exerciseLogId]',
       params: { exerciseLogId, ...(withTimer ? { autostart: '1' } : {}) },
@@ -109,7 +125,7 @@ export type SessionAction = {
  * What the main button of a session does (docs/screens.md S3): it starts the
  * first exercise not logged yet, or goes back to the one being timed.
  */
-export function useSessionAction(session: SessionSummary | null): SessionAction {
+export function useSessionAction(session: SessionSummary | null, { fromHome = false } = {}): SessionAction {
   const timed = useSession();
   if (!session) return { status: 'planned', next: null };
   const current = timed?.timer
@@ -124,7 +140,7 @@ export function useSessionAction(session: SessionSummary | null): SessionAction 
           title: underWay ? 'Continue session' : session.status === 'done' ? 'Resume session' : 'Start session',
           run: () => {
             if (session.ended && session.workoutId) reopenWorkout(session.workoutId);
-            openExercise(session, item, current == null);
+            openExercise(session, item, current == null, fromHome);
           },
         }
       : null,

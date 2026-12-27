@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Info, Minus, Play, Plus, Trash2, X } from 'lucide-react-native';
-import { useEffect, useState, type ReactNode } from 'react';
+import { Info, Play, Trash2, X } from 'lucide-react-native';
+import { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,7 +9,6 @@ import { celebrate } from '@/components/celebration';
 import { EmptyState } from '@/components/empty-state';
 import { PressableScale } from '@/components/pressable-scale';
 import { Sheet } from '@/components/sheet';
-import { Stepper } from '@/components/stepper';
 import { TextField } from '@/components/text-field';
 import { showToast } from '@/components/toast';
 import { clearLog, getLogContext, hasLoggedSets } from '@/db/queries/log';
@@ -22,27 +21,23 @@ import { referenceToast } from '@/features/log/reference-toast';
 import { setCount } from '@/features/timer/build-steps';
 import { setUnit } from '@/features/timer/labels';
 import {
-  addClimb,
-  addSet,
   closeSession,
   editDetails,
   openSession,
   removeClimb,
   saveSession,
   setClimbGrade,
-  setLoadForSets,
-  skipLastSet,
   startTimer,
   useSession,
 } from '@/features/timer/store';
 import { dosageSummary } from '@/lib/dosage-summary';
 import { effortTitles, effortValues, formatEffort } from '@/lib/effort';
-import { formatDuration, formatLoad, loadStepper } from '@/lib/format';
+import { formatDuration, formatLoad } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { linearGradient, space, touch, useTheme } from '@/theme';
 
-import { CategoryPhoto, FilmButton, FilmCard, RoundButton, useFilm } from './parts';
-import { SetList } from './set-list';
+import { CardHead, CategoryPhoto, FilmButton, FilmCard, RoundButton, useFilm } from './parts';
+import { SetsCard } from './set-list';
 import { FilmTimer } from './timer';
 
 const FOOTER = 60;
@@ -72,11 +67,10 @@ export function FilmLog() {
     );
   }
 
-  const { timer, rows, dosage, details, measures } = session;
+  const { timer, rows, dosage, details } = session;
   const timerActive = timer?.status === 'running' || timer?.status === 'paused';
   const freeDuration = dosage.scheme === 'free_duration';
   const doneCount = rows.filter((row) => row.done).length;
-  const showLoad = measures.includes('load') && ['reps', 'isometric', 'intervals'].includes(dosage.scheme);
   const gradeRow = rows.find((row) => row.key === gradeKey) ?? null;
 
   const save = (onlyDone: boolean) => {
@@ -185,66 +179,25 @@ export function FilmLog() {
         </View>
 
         <View style={styles.heading}>
-          <CategoryPhoto category={context.category} width={124} height={84} style={styles.photo} />
-          <AppText variant="title1" accessibilityRole="header" style={styles.name}>
-            {session.exerciseName}
-          </AppText>
-          <AppText variant="label">
-            {session.prescribed?.replace('Prescribed: ', '').replaceAll(' · ', ', ') ?? dosageSummary(dosage)}
-          </AppText>
+          <View style={styles.titleRow}>
+            <View style={styles.titleText}>
+              <AppText variant="title1" accessibilityRole="header">
+                {session.exerciseName}
+              </AppText>
+              <AppText variant="label">
+                {session.prescribed?.replace('Prescribed: ', '').replaceAll(' · ', ', ') ?? dosageSummary(dosage)}
+              </AppText>
+            </View>
+            <CategoryPhoto category={context.category} width={116} height={84} />
+          </View>
           {context.note ? <AppText color="textSecondary">{context.note}</AppText> : null}
         </View>
 
-        <LogParams session={session} hideLoad />
-
-        {showLoad ? (
-          <FilmCard style={styles.load}>
-            <View>
-              <AppText variant="title3" style={styles.cardTitle}>
-                Load
-              </AppText>
-              <AppText variant="label" color="textSecondary">
-                {context.lastKg == null ? 'All sets' : `Last ${formatLoad(context.lastKg, session.loadOnBodyweight)}`}
-              </AppText>
-            </View>
-            <View style={styles.loadStepper}>
-              <Stepper
-                label="load"
-                value={session.targetLoadKg}
-                {...loadStepper(session.loadOnBodyweight)}
-                // Sets still to do follow; once all are done, the load corrects them all.
-                onChange={(kg) => setLoadForSets(kg, doneCount === rows.length)}
-              />
-            </View>
-          </FilmCard>
-        ) : null}
-
-        <FilmCard style={styles.sets}>
-          <CardHead
-            title={freeDuration ? 'Time and climbs' : dosage.scheme === 'slots' ? 'Slots' : dosage.scheme === 'circuit' ? 'Climbs' : 'Sets'}
-            note={freeDuration ? undefined : doneCount > 0 ? `${doneCount} of ${rows.length} done` : 'Tick when done'}
-          />
-          <SetList session={session} category={context.category} timerActive={false} onPickGrade={setGradeKey} />
-          <View style={[styles.setActions, { borderTopColor: colors.border }]}>
-            {freeDuration ? (
-              <FilmButton
-                look="quiet"
-                icon={Plus}
-                title="Add climb"
-                onPress={() => {
-                  const key = addClimb();
-                  if (key) setGradeKey(key);
-                }}
-                style={styles.flex}
-              />
-            ) : (
-              <>
-                <FilmButton look="quiet" icon={Minus} title={`Remove ${unit}`} disabled={total <= 1} onPress={() => skipLastSet()} style={styles.flex} />
-                <FilmButton look="quiet" icon={Plus} title={`Add ${unit}`} onPress={addSet} style={styles.flex} />
-              </>
-            )}
-          </View>
-        </FilmCard>
+        <LogParams
+          session={session}
+          loadNote={context.lastKg == null ? undefined : `Last ${formatLoad(context.lastKg, session.loadOnBodyweight)}`}
+        />
+        <SetsCard session={session} category={context.category} timerActive={false} onPickGrade={setGradeKey} />
 
         <FilmCard>
           <CardHead
@@ -301,21 +254,6 @@ export function FilmLog() {
   );
 }
 
-function CardHead({ title, note }: { title: string; note?: string }): ReactNode {
-  return (
-    <View style={styles.cardHead}>
-      <AppText variant="title3" accessibilityRole="header" style={styles.cardTitle}>
-        {title}
-      </AppText>
-      {note ? (
-        <AppText variant="label" color="textSecondary">
-          {note}
-        </AppText>
-      ) : null}
-    </View>
-  );
-}
-
 type EffortChipsProps = {
   values: { value: number; label: string }[];
   value: number | null;
@@ -324,7 +262,6 @@ type EffortChipsProps = {
 
 /** Six values share the width; a longer scale scrolls. Tapping the selected one clears it. */
 function EffortChips({ values, value, onChange }: EffortChipsProps) {
-  const { colors } = useTheme();
   const film = useFilm();
   const fits = values.every((option) => option.label.length === 1);
   const chips = values.map((option) => {
@@ -338,7 +275,7 @@ function EffortChips({ values, value, onChange }: EffortChipsProps) {
           haptic.selection();
           onChange(selected ? null : option.value);
         }}
-        style={[styles.chip, fits ? styles.flex : styles.wideChip, { backgroundColor: selected ? film.lemon : colors.track }]}>
+        style={[styles.chip, fits ? styles.flex : styles.wideChip, { backgroundColor: selected ? film.lemon : film.step }]}>
         <AppText variant="bodyStrong" style={selected ? { color: film.ink } : undefined}>
           {option.label}
         </AppText>
@@ -360,14 +297,8 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   position: { flex: 1, textAlign: 'center' },
   heading: { minHeight: 84, marginTop: space[3], marginBottom: space[2], paddingHorizontal: space[1], gap: space[2] },
-  photo: { position: 'absolute', right: 0, top: 0 },
-  name: { paddingRight: 128 },
-  load: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingRight: space[3] },
-  loadStepper: { flex: 1, maxWidth: 210, marginLeft: 'auto' },
-  sets: { paddingBottom: space[1], paddingRight: space[3] },
-  setActions: { flexDirection: 'row', borderTopWidth: 1, marginTop: space[1] },
-  cardHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: space[2], marginBottom: space[2] },
-  cardTitle: { fontSize: 19 },
+  titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2] },
+  titleText: { flex: 1, gap: space[2] },
   chips: { flexDirection: 'row', gap: 6 },
   chip: { minHeight: touch.min, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   wideChip: { minWidth: touch.min, paddingHorizontal: space[3] },

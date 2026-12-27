@@ -17,7 +17,7 @@ const LOAD_SCHEMES = new Set(['reps', 'isometric', 'intervals']);
  * Parameters block of S5: grip, edge and load, shown only for the measures
  * the exercise declares (docs/screens.md, S5).
  */
-export function LogParams({ session, hideLoad }: { session: Session; hideLoad?: boolean }) {
+export function LogParams({ session, loadNote }: { session: Session; loadNote?: string }) {
   const { colors, film } = useTheme();
   const [gripOpen, setGripOpen] = useState(false);
   const [loadChanged, setLoadChanged] = useState(false);
@@ -25,7 +25,7 @@ export function LogParams({ session, hideLoad }: { session: Session; hideLoad?: 
 
   const showGrip = measures.includes('grip');
   const showEdge = measures.includes('edge');
-  const showLoad = !hideLoad && measures.includes('load') && LOAD_SCHEMES.has(dosage.scheme);
+  const showLoad = measures.includes('load') && LOAD_SCHEMES.has(dosage.scheme);
   if (!showGrip && !showEdge && !showLoad) return null;
 
   const grip = formatGrip(details);
@@ -39,19 +39,21 @@ export function LogParams({ session, hideLoad }: { session: Session; hideLoad?: 
           accessibilityLabel={grip ? `Grip ${grip}` : 'Choose grip'}
           onPress={() => setGripOpen(true)}
           style={({ pressed }) => [styles.line, pressed && styles.pressed]}>
-          <AppText color="textSecondary" style={styles.name}>
+          <AppText color="textSecondary" style={[styles.name, film && styles.wideName]}>
             Grip
           </AppText>
-          <AppText variant="bodyStrong" color={grip ? 'textPrimary' : 'textTertiary'}>
-            {grip || 'Choose'}
-          </AppText>
-          <ChevronRight size={size.icon.md} strokeWidth={size.iconStroke} color={colors.textTertiary} />
+          <View style={film ? [styles.filmValue, { backgroundColor: film.step }] : styles.value}>
+            <AppText variant="bodyStrong" color={grip ? 'textPrimary' : 'textTertiary'}>
+              {grip || 'Choose'}
+            </AppText>
+            <ChevronRight size={size.icon.md} strokeWidth={size.iconStroke} color={colors.textTertiary} />
+          </View>
         </Pressable>
       ) : null}
 
       {showEdge ? (
         <View style={styles.line}>
-          <AppText color="textSecondary" style={styles.name}>
+          <AppText color="textSecondary" style={[styles.name, film && styles.wideName]}>
             Edge
           </AppText>
           <View style={styles.stepper}>
@@ -71,9 +73,14 @@ export function LogParams({ session, hideLoad }: { session: Session; hideLoad?: 
 
       {showLoad ? (
         <View style={styles.line}>
-          <AppText color="textSecondary" style={styles.name}>
-            Load
-          </AppText>
+          <View style={[styles.name, film && styles.wideName]}>
+            <AppText color="textSecondary">Load</AppText>
+            {loadNote ? (
+              <AppText variant="caption" color="textSecondary" numberOfLines={1}>
+                {loadNote}
+              </AppText>
+            ) : null}
+          </View>
           <View style={styles.stepper}>
             <Stepper
               label="load"
@@ -116,9 +123,21 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderCurve: 'continuous',
   },
-  film: { borderRadius: 26, paddingHorizontal: space[5] },
+  film: { borderRadius: 26, paddingHorizontal: space[4] },
   line: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: touch.workout },
   name: { width: space[16] },
+  wideName: { width: 92 },
+  value: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  filmValue: {
+    flex: 1,
+    minHeight: touch.min,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space[1],
+    borderRadius: 14,
+    borderCurve: 'continuous',
+  },
   stepper: { flex: 1, flexDirection: 'row' },
   pressed: { opacity: opacity.pressed },
 });

@@ -28,6 +28,7 @@ import {
   addSetRows,
   applyTimerResults,
   buildPlannedRows,
+  nextTick,
   removeClimbRow,
   removeLastSetRows,
   type LogRow,
@@ -246,12 +247,12 @@ export function editRow(key: string, values: RowValues): void {
   emit();
 }
 
-/** Ticks a set done by hand, or back to do. A ticked set is never overwritten by the timer. */
-export function toggleRowDone(key: string): void {
+/** One tap further for a set: done, then missed, then back to do. The timer never overwrites a ticked set. */
+export function cycleRow(key: string): void {
   if (!session) return;
   session = {
     ...session,
-    rows: session.rows.map((row) => (row.key === key ? { ...row, done: !row.done, edited: !row.done } : row)),
+    rows: session.rows.map((row) => (row.key === key ? { ...row, ...nextTick(row) } : row)),
     dirty: true,
   };
   persist();

@@ -4,7 +4,7 @@ import { AppText } from '@/components/app-text';
 import { Enter } from '@/components/enter';
 import { PressableScale } from '@/components/pressable-scale';
 import type { SessionSummary } from '@/db/queries/schedule';
-import { openSession } from '@/features/session/session-card';
+import { openSession } from '@/features/session/session-action';
 import { ProgramDot, SessionProgress } from '@/features/session/session-parts';
 import { addDays } from '@/lib/dates';
 import { useToday } from '@/lib/use-today';

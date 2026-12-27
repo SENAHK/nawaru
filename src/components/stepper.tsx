@@ -55,8 +55,6 @@ export function Stepper({
   compact,
 }: StepperProps) {
   const { colors, film } = useTheme();
-  // Film: two round buttons and no block around them.
-  const round = film ? [styles.round, { backgroundColor: colors.track }] : null;
   const clamp = (next: number) => Math.min(max, Math.max(min, next));
   // Holding a button keeps changing from the latest value, not the rendered one.
   const latest = useRef(value);
@@ -106,7 +104,7 @@ export function Stepper({
 
   return (
     // One quiet block: the − and + have no background of their own.
-    <View style={[styles.root, film ? null : { backgroundColor: colors.track }]}>
+    <View style={[styles.root, { backgroundColor: film ? film.step : colors.track }, film && styles.film]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Decrease ${label}`}
@@ -117,10 +115,9 @@ export function Stepper({
         style={({ pressed }) => [
           styles.button,
           compact && styles.compact,
-          round,
           pressed && styles.pressed,
         ]}>
-        <Minus size={size.icon.md} strokeWidth={size.iconStroke} color={colors.textSecondary} />
+        <Minus size={film && compact ? size.icon.sm : size.icon.md} strokeWidth={size.iconStroke} color={colors.textSecondary} />
       </Pressable>
       <Pressable
         accessibilityRole="adjustable"
@@ -150,10 +147,9 @@ export function Stepper({
         style={({ pressed }) => [
           styles.button,
           compact && styles.compact,
-          round,
           pressed && styles.pressed,
         ]}>
-        <Plus size={size.icon.md} strokeWidth={size.iconStroke} color={colors.textSecondary} />
+        <Plus size={film && compact ? size.icon.sm : size.icon.md} strokeWidth={size.iconStroke} color={colors.textSecondary} />
       </Pressable>
     </View>
   );
@@ -169,7 +165,7 @@ const styles = StyleSheet.create({
   },
   button: { width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center' },
   compact: { width: COMPACT_WIDTH },
-  round: { width: 44, height: 44, borderRadius: 22 },
+  film: { borderRadius: 14 },
   pressed: { opacity: opacity.pressed },
   valueBox: { flex: 1, alignSelf: 'stretch', justifyContent: 'center' },
   // No fixed line height: when iOS shrinks the text to fit, a fixed one pushes
