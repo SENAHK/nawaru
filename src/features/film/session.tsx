@@ -90,8 +90,8 @@ export function FilmSession({ session }: { session: SessionSummary }) {
         <View style={styles.content}>
           <Progress session={session} status={status} left={left} done={done} />
 
-          {/* No entrance here: these blocks appear while the exercise covers the screen, where iOS
-              left an animated one at the top, over the ring. */}
+          {/* No `Enter` here: these blocks appear while the exercise covers the screen, where iOS
+              leaves a Reanimated view at the top, over the ring. */}
           {current ? (
             <View>
               <UpNow item={current} underWay={underWay} timing={current === timing}>
@@ -130,10 +130,7 @@ export function FilmSession({ session }: { session: SessionSummary }) {
               <SectionHead title="Done" note="Tap to edit" />
               <View style={styles.done}>
                 {done.map((item) => (
-                  // A plain view holds the place of the row, which is animated on press.
-                  <View key={item.key}>
-                    <DoneRow item={item} onPress={() => open(item)} />
-                  </View>
+                  <DoneRow key={item.key} item={item} onPress={() => open(item)} />
                 ))}
               </View>
             </View>
