@@ -262,7 +262,6 @@ type EffortChipsProps = {
 
 /** Six values share the width; a longer scale scrolls. Tapping the selected one clears it. */
 function EffortChips({ values, value, onChange }: EffortChipsProps) {
-  const { colors } = useTheme();
   const film = useFilm();
   const fits = values.every((option) => option.label.length === 1);
   const chips = values.map((option) => {
@@ -276,7 +275,7 @@ function EffortChips({ values, value, onChange }: EffortChipsProps) {
           haptic.selection();
           onChange(selected ? null : option.value);
         }}
-        style={[styles.chip, fits ? styles.flex : styles.wideChip, { backgroundColor: selected ? film.lemon : colors.track }]}>
+        style={[styles.chip, fits ? styles.flex : styles.wideChip, { backgroundColor: selected ? film.lemon : film.step }]}>
         <AppText variant="bodyStrong" style={selected ? { color: film.ink } : undefined}>
           {option.label}
         </AppText>

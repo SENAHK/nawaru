@@ -58,28 +58,29 @@ export function SetsCard({ session, category, timerActive, onPickGrade }: SetsCa
           <View style={styles.tickColumn} />
         </View>
       ) : null}
-      {rows.map((row, index) => {
-        const firstOfRound = scheme === 'circuit' && row.setIndex !== rows[index - 1]?.setIndex;
-        return (
-          <View key={row.key}>
-            {firstOfRound ? (
-              <AppText variant="label" color="textSecondary" style={styles.round}>
-                {setUnit(dosage)} {row.setIndex}
-              </AppText>
-            ) : null}
-            <SetLine
-              row={row}
-              session={session}
-              category={category}
-              timerActive={timerActive}
-              current={row.key === currentKey}
-              showLoad={showLoad}
-              onPickGrade={() => onPickGrade(row.key)}
-              line={index > 0 && !firstOfRound ? colors.border : null}
-            />
-          </View>
-        );
-      })}
+      <View style={styles.rows}>
+        {rows.map((row, index) => {
+          const firstOfRound = scheme === 'circuit' && row.setIndex !== rows[index - 1]?.setIndex;
+          return (
+            <View key={row.key}>
+              {firstOfRound ? (
+                <AppText variant="label" color="textSecondary" style={styles.round}>
+                  {setUnit(dosage)} {row.setIndex}
+                </AppText>
+              ) : null}
+              <SetLine
+                row={row}
+                session={session}
+                category={category}
+                timerActive={timerActive}
+                current={row.key === currentKey}
+                showLoad={showLoad}
+                onPickGrade={() => onPickGrade(row.key)}
+              />
+            </View>
+          );
+        })}
+      </View>
       {doneCount > 0 && (!freeDuration || rows.length > 1) ? (
         <AppText variant="caption" color="textSecondary" style={styles.hint}>
           {table ? 'Missed one? Tap its tick again.' : 'Not sent? Tap its tick again.'}
@@ -122,11 +123,10 @@ type SetLineProps = {
   timerActive: boolean;
   current: boolean;
   showLoad: boolean;
-  line: string | null;
   onPickGrade: () => void;
 };
 
-function SetLine({ row, session, category, timerActive, current, showLoad, line, onPickGrade }: SetLineProps) {
+function SetLine({ row, session, category, timerActive, current, showLoad, onPickGrade }: SetLineProps) {
   const { colors } = useTheme();
   const film = useFilm();
   const { dosage, loadOnBodyweight } = session;
@@ -145,7 +145,7 @@ function SetLine({ row, session, category, timerActive, current, showLoad, line,
   const hasTick = climb || !freeDuration;
 
   return (
-    <View style={[styles.line, line ? { borderTopWidth: 1, borderTopColor: line } : null]}>
+    <View style={styles.line}>
       <View style={[styles.number, current && hasTick && { backgroundColor: film.lemon }]}>
         <AppText
           variant="bodyStrong"
@@ -162,7 +162,7 @@ function SetLine({ row, session, category, timerActive, current, showLoad, line,
           accessibilityLabel={`${name}, ${row.grade ?? 'no grade'}`}
           accessibilityHint="Picks a grade"
           onPress={onPickGrade}
-          style={[styles.grade, { backgroundColor: colors.track }]}>
+          style={[styles.grade, { backgroundColor: film.step }]}>
           <AppText variant="bodyStrong" color={row.grade ? 'textPrimary' : 'textSecondary'}>
             {row.grade ?? 'Add grade'}
           </AppText>
@@ -213,13 +213,16 @@ function SetLine({ row, session, category, timerActive, current, showLoad, line,
             styles.tick,
             row.done
               ? { backgroundColor: failed ? colors.dangerSubtle : film.prints[category] }
-              : { borderWidth: current ? 2.5 : 2, borderColor: current ? colors.textPrimary : film.off },
+              : current && { borderWidth: 2, borderColor: colors.textPrimary },
           ]}>
           {row.done && failed ? (
             <X size={size.icon.md} strokeWidth={2.8} color={colors.danger} />
-          ) : row.done || (current && !timerActive) ? (
-            <Check size={size.icon.md} strokeWidth={2.8} color={row.done ? printInk(category) : colors.textPrimary} />
-          ) : null}
+          ) : row.done ? (
+            <Check size={size.icon.md} strokeWidth={2.8} color={printInk(category)} />
+          ) : current && timerActive ? null : (
+            // Quiet until its turn: only the current set has a ring.
+            <Check size={size.icon.md} strokeWidth={2} color={current ? colors.textPrimary : colors.textTertiary} />
+          )}
         </PressableScale>
       ) : null}
     </View>
@@ -235,10 +238,11 @@ const styles = StyleSheet.create({
   column: { flex: 1, textAlign: 'center' },
   tickColumn: { width: TICK },
   round: { paddingTop: space[4] },
-  line: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  rows: { gap: 6, paddingTop: space[1] },
+  line: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   number: { width: 30, height: 30, borderRadius: 9, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
-  grade: { flex: 1, minHeight: TICK, borderRadius: 14, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  grade: { flex: 1, minHeight: 48, borderRadius: 14, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
   tick: { width: TICK, height: TICK, borderRadius: TICK / 2, alignItems: 'center', justifyContent: 'center' },
-  hint: { paddingBottom: space[2] },
-  actions: { flexDirection: 'row', borderTopWidth: 1, marginTop: space[1] },
+  hint: { paddingTop: space[2] },
+  actions: { flexDirection: 'row', borderTopWidth: 1, marginTop: space[3] },
 });

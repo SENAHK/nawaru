@@ -42,10 +42,12 @@ export function LogParams({ session, loadNote }: { session: Session; loadNote?: 
           <AppText color="textSecondary" style={[styles.name, film && styles.wideName]}>
             Grip
           </AppText>
-          <AppText variant="bodyStrong" color={grip ? 'textPrimary' : 'textTertiary'}>
-            {grip || 'Choose'}
-          </AppText>
-          <ChevronRight size={size.icon.md} strokeWidth={size.iconStroke} color={colors.textTertiary} />
+          <View style={film ? [styles.filmValue, { backgroundColor: film.step }] : styles.value}>
+            <AppText variant="bodyStrong" color={grip ? 'textPrimary' : 'textTertiary'}>
+              {grip || 'Choose'}
+            </AppText>
+            <ChevronRight size={size.icon.md} strokeWidth={size.iconStroke} color={colors.textTertiary} />
+          </View>
         </Pressable>
       ) : null}
 
@@ -125,6 +127,17 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: touch.workout },
   name: { width: space[16] },
   wideName: { width: 92 },
+  value: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  filmValue: {
+    flex: 1,
+    minHeight: touch.min,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space[1],
+    borderRadius: 14,
+    borderCurve: 'continuous',
+  },
   stepper: { flex: 1, flexDirection: 'row' },
   pressed: { opacity: opacity.pressed },
 });
