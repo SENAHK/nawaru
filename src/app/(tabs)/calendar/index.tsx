@@ -14,7 +14,7 @@ import { MonthView } from '@/features/calendar/month-view';
 import { periodAt, periodIndex, type CalendarMode } from '@/features/calendar/period';
 import { SwipePager } from '@/features/calendar/swipe-pager';
 import { SessionLine, WeekView } from '@/features/calendar/week-view';
-import { openSession } from '@/features/session/session-card';
+import { openSession } from '@/features/session/session-action';
 import { today } from '@/lib/dates';
 import { formatDate, formatMonth, formatWeekRange } from '@/lib/format';
 import { space, useTheme } from '@/theme';
