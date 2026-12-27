@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
-import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useState, type ReactNode } from 'react';
+import { Animated, Easing, Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 
 import { motion, opacity } from '@/theme';
 
@@ -11,25 +11,45 @@ type PressableScaleProps = Omit<PressableProps, 'style' | 'children'> & {
   children?: ReactNode;
 };
 
-/** Pressable that shrinks slightly while pressed. Reduced motion keeps only the dimming. */
+const REST = 1;
+const PRESSED_OPACITY = 1 - (1 - opacity.pressed) * 0.5;
+
+/**
+ * Pressable that shrinks slightly while pressed. With "Reduce Motion" on, it
+ * jumps to its pressed state.
+ *
+ * Uses the Animated of React Native, not Reanimated: on iOS, a Reanimated view
+ * that appears while another screen covers its own ends up at the top left.
+ */
 export function PressableScale({ style, children, disabled, onPressIn, onPressOut, ...rest }: PressableScaleProps) {
-  const pressed = useSharedValue(0);
-  const animated = useAnimatedStyle(() => ({
-    transform: [{ scale: 1 - pressed.value * (1 - motion.pressScale) }],
-    opacity: 1 - pressed.value * (1 - opacity.pressed) * 0.5,
-  }));
+  // Not `useAnimatedValue`: react-native-web does not have it.
+  const [pressed] = useState(() => new Animated.Value(0));
+  const reducedMotion = useReducedMotion();
+  const animate = (toValue: number, duration: number) =>
+    Animated.timing(pressed, {
+      toValue,
+      duration: reducedMotion ? 0 : duration,
+      easing: Easing.inOut(Easing.quad),
+      useNativeDriver: true,
+    }).start();
   return (
     <AnimatedPressable
       disabled={disabled}
       onPressIn={(event) => {
-        pressed.value = withTiming(1, { duration: motion.fast });
+        animate(1, motion.fast);
         onPressIn?.(event);
       }}
       onPressOut={(event) => {
-        pressed.value = withTiming(0, { duration: motion.base });
+        animate(0, motion.base);
         onPressOut?.(event);
       }}
-      style={[style, animated]}
+      style={[
+        style,
+        {
+          transform: [{ scale: pressed.interpolate({ inputRange: [0, 1], outputRange: [REST, motion.pressScale] }) }],
+          opacity: pressed.interpolate({ inputRange: [0, 1], outputRange: [REST, PRESSED_OPACITY] }),
+        },
+      ]}
       {...rest}>
       {children}
     </AnimatedPressable>
