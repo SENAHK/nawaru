@@ -3,6 +3,8 @@ import { Appearance, useColorScheme } from 'react-native';
 
 import {
   digitCell,
+  filmDigitCell,
+  filmTypography,
   pixelDigitCell,
   pixelFont,
   pixelVariants,
@@ -11,6 +13,8 @@ import {
   themes,
   type CategoryKey,
   type DigitCell,
+  type FilmTokens,
+  type VariantStyle,
   type ColorTokens,
   type GradientTokens,
   type ThemeName,
@@ -36,8 +40,12 @@ type ThemeContextValue = {
   pixel: boolean;
   /** Whether the main actions sit on Liquid Glass (see `GlassFill`). */
   glass: boolean;
+  /** Tokens of the Film theme, whose screens have their own layouts; null elsewhere. */
+  film: FilmTokens | null;
   /** Cell widths of `Digits` in the current number font. */
   digitCell: DigitCell;
+  /** Font, tracking and case of a text variant in the current theme. */
+  variantStyle: (variant: keyof typeof typography) => VariantStyle;
   /** Font family of a text variant in the current theme. */
   fontFamily: (variant: keyof typeof typography) => string;
   /** Tone of a program from the value stored in `enrollment.color`. */
@@ -54,7 +62,7 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 export const DEFAULT_THEME: ThemePreference = 'light';
 export const DEFAULT_THEME_NAME: ThemeName = 'sage';
 
-// Two settings: the theme (sage, lavender or midnight, `user_profile.palette`) and the
+// Two settings: the theme (sage, lavender, midnight or film, `user_profile.palette`) and the
 // mode (light, dark or system, `user_profile.theme`). Both live in the
 // profile; the root navigator syncs them here once the database is open.
 export function AppThemeProvider({ children }: { children: ReactNode }) {
@@ -74,12 +82,17 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(() => {
     const set = themes[name][scheme];
+    const fontFamily = (variant: keyof typeof typography) => {
+      if (set.film) return filmTypography[variant].fontFamily;
+      return set.pixel && pixelVariants.has(variant) ? pixelFont : typography[variant].fontFamily;
+    };
     return {
       ...set,
       programTone: (stored: string | null | undefined) => programTone(set.categories, stored),
-      digitCell: set.pixel ? pixelDigitCell : digitCell,
-      fontFamily: (variant: keyof typeof typography) =>
-        set.pixel && pixelVariants.has(variant) ? pixelFont : typography[variant].fontFamily,
+      digitCell: set.film ? filmDigitCell : set.pixel ? pixelDigitCell : digitCell,
+      fontFamily,
+      variantStyle: (variant: keyof typeof typography): VariantStyle =>
+        set.film ? filmTypography[variant] : { fontFamily: fontFamily(variant) },
       scheme,
       preference,
       setPreference,

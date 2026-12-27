@@ -17,12 +17,12 @@ type CardProps = {
 };
 
 export function Card({ children, selected, tint, glow, onPress, accessibilityLabel, style }: CardProps) {
-  const { colors, gradients } = useTheme();
+  const { colors, gradients, film } = useTheme();
   const look = [
     styles.root,
     {
       backgroundColor: tint ?? colors.card,
-      borderColor: selected ? colors.accent : (tint ?? colors.border),
+      borderColor: selected ? colors.accent : (tint ?? (film ? colors.card : colors.border)),
       borderWidth: selected ? border.selected : glow ? 0 : border.hairline,
     },
     glow && { backgroundImage: linearGradient(gradients.glow, 100) },

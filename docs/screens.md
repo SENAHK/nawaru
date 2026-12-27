@@ -55,6 +55,7 @@ src/app/
     progress/exercises/[exerciseId].tsx  # S12 Exercise history
   session/[scheduledSessionId].tsx   # S3 Session (planned)
   workout/[workoutId].tsx            # S3 Session (free workout)
+  session-done/[workoutId].tsx       # S3b Session done (modal, thème Film)
   log/[exerciseLogId].tsx            # S4 Exercise (timer + log) et S5 Log (modal)
   program/[programId]/index.tsx      # S8 Program detail
   program/[programId]/edit.tsx       # S9 Program editor
@@ -192,6 +193,16 @@ Enregistrer le dernier exercice d'une séance prévue termine la séance : cél�
 | Exercice sauté | La séance reste en cours (`Continue session`). Dans les décomptes hebdomadaires, elle compte comme faite une fois son jour passé |
 | Séance terminée | Les exercices restent modifiables (réouvrir S5) |
 | Supprimer le workout | Icône corbeille de l'en-tête (`Delete log`, confirmée) : supprime workout, exercise_logs, set_logs et les références qu'ils ont créées ; la séance redevient `planned` ou `missed` et peut être loguée à nouveau. Un workout libre supprimé ferme l'écran |
+
+### S3b Session done (thème Film)
+
+Mise en page propre au thème Film (docs/design-system.md §2.0). S'ouvre après le dernier exercice logué, ou par `Finish session` dans le menu `…` de la séance (proposé dès un exercice logué, tant qu'il en reste ; un timer en cours demande confirmation).
+
+- Anneau de séance `7/9`, `Session done` ou `Session finished` (arrêtée avant la fin).
+- Chiffres : sets, minutes de grimpe ou exercices, effort (RPE). Puis `New best` (records battus, jamais une première fois), `Not done` (exercices restants, ouvre la séance) et l'avancement du programme avec la prochaine date.
+- `Done` revient aux onglets ; `Review` ouvre la séance ; `Resume` rouvre une séance arrêtée (`ended_at` remis à `null`).
+
+Dans la séance Film, `Change date` n'existe pas. Dans l'exercice Film, chaque série se coche ; dès qu'une série est cochée, `Save exercise` n'enregistre que les séries cochées, sinon `Log all N sets` les enregistre toutes.
 
 ### S4 Exercise (timer + log)
 
@@ -574,7 +585,7 @@ Le statut est interne (bouton, anneaux, totaux) ; l'écran montre seulement la p
 | --- | --- | --- |
 | `planned` | Date ≥ aujourd'hui, rien de logué | Aucun (ou `TODAY`) |
 | `in_progress` | Au moins un exercice logué, mais pas tous. À l'écran, un timer lancé suffit | Exercices logués sur le total : `2 / 3` (accent) |
-| `done` | Tous les exercices du workout sont logués | Coche `success` |
+| `done` | Tous les exercices du workout sont logués, ou séance terminée à la main (`workout.ended_at`) avec au moins un exercice logué | Coche `success` |
 | `missed` | Date < aujourd'hui, rien de logué | `MISSED` (`missed`, gris) |
 
 Les séances masquées par une pause (S7) n'ont aucun statut tant que l'inscription est en pause.
@@ -607,9 +618,9 @@ Le code est dans `src/features/stats/metrics.ts` (pur) et `src/db/queries/stats.
 | Cotations | Moyenne et maximum des blocs réussis (`circuit`, `slots` des exercices `climbing`) ; V-scale converti en Font pour comparer, affiché dans le système de l'athlète |
 | Volume prévu | Chaque prescription devient les sets qu'elle demande (tous réussis, charge en kg si `absolute`, `added` ou `assisted`) et suit les mêmes calculs |
 
-**WeeklyChart** : barres par semaine ; tap = lecture (`Week 3: 24 / 28 sets` puis le détail par catégorie). `Sets` : barres empilées par catégorie dans l'ordre Fingers, Strength, Climbing, Conditioning, Other (mobilité et échauffement réunis, pour garder cinq couleurs distinctes), 2 pt d'écart entre segments, sets prévus en contour ; légende sous le graphique. `Load`, `Effort` (RPE moyen, échelle 0 à 10), `Fails` (% de sets échoués) : une barre par semaine, la semaine sélectionnée en dégradé `accent`.
+**WeeklyChart** : barres par semaine ; tap = lecture (`Week 3: 24 / 28 sets` puis le détail par catégorie). `Sets` : barres empilées par catégorie dans l'ordre Fingers, Conditioning, Climbing, Other (mobilité et échauffement réunis, pour garder quatre couleurs distinctes), 2 pt d'écart entre segments, sets prévus en contour ; légende sous le graphique. `Load`, `Effort` (RPE moyen, échelle 0 à 10), `Fails` (% de sets échoués) : une barre par semaine, la semaine sélectionnée en dégradé `accent`.
 
-**FamilyTiles** (n'affiche que les familles présentes) : `Session load` (total, détail séances · RPE moyen), `Hang time` (temps sous tension des exercices `fingers`, détail sets · charge ajoutée moyenne des suspensions réussies · % BW), `Strength reps` (détail sets · tonnage · RPE moyen), `Climbs` (détail réussis · cotation moyenne · max).
+**FamilyTiles** (n'affiche que les familles présentes) : `Session load` (total, détail séances · RPE moyen), `Hang time` (temps sous tension des exercices `fingers`, détail sets · charge ajoutée moyenne des suspensions réussies · % BW), `Conditioning reps` (détail sets · tonnage · RPE moyen), `Climbs` (détail réussis · cotation moyenne · max).
 
 ### 3.4 Toasts standard
 

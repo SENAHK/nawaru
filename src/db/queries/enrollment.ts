@@ -8,6 +8,7 @@ import {
   countsAsDone,
   currentProgramWeek,
   sessionStatus,
+  type WorkoutProgress,
   weeksPaused,
 } from '@/features/schedule/schedule';
 import { programProgress, type ProgramProgress } from '@/features/today/summary';
@@ -144,7 +145,7 @@ export type ProgramProgressRow = ProgramProgress & {
 /** Exercises, and exercises logged, of each workout of an enrollment. */
 function workoutProgress(enrollmentId: string) {
   const logs = db
-    .select({ workoutId: exerciseLog.workoutId, sets: sql<number>`count(${setLog.id})` })
+    .select({ workoutId: exerciseLog.workoutId, endedAt: workout.endedAt, sets: sql<number>`count(${setLog.id})` })
     .from(exerciseLog)
     .innerJoin(workout, eq(workout.id, exerciseLog.workoutId))
     .innerJoin(scheduledSession, eq(scheduledSession.id, workout.scheduledSessionId))
@@ -154,12 +155,13 @@ function workoutProgress(enrollmentId: string) {
     )
     .groupBy(exerciseLog.id)
     .all();
-  const progress = new Map<string, { loggedExercises: number; exercises: number }>();
+  const progress = new Map<string, WorkoutProgress>();
   for (const log of logs) {
     const { loggedExercises, exercises } = progress.get(log.workoutId) ?? { loggedExercises: 0, exercises: 0 };
     progress.set(log.workoutId, {
       loggedExercises: loggedExercises + (log.sets > 0 ? 1 : 0),
       exercises: exercises + 1,
+      ended: log.endedAt != null,
     });
   }
   return progress;

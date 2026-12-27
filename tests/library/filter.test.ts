@@ -38,7 +38,7 @@ const library = [
     ],
     equipment: [{ id: 'bar', name: 'Pull-up bar' }],
   }),
-  exercise({ id: 'plank', name: 'Élévations', category: 'conditioning' }),
+  exercise({ id: 'plank', name: 'Élévations', category: 'mobility' }),
 ];
 
 const names = (items: LibraryExercise[]) => items.map((item) => item.name);
@@ -62,8 +62,8 @@ describe('library filters', () => {
       groupExercises(library, 'category').map((section) => [section.title, names(section.data)]),
       [
         ['Fingers', ['Max hangs']],
-        ['Strength', ['Pull-ups']],
-        ['Conditioning', ['Élévations']],
+        ['Conditioning', ['Pull-ups']],
+        ['Mobility', ['Élévations']],
       ],
     );
     assert.deepEqual(

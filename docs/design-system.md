@@ -14,13 +14,13 @@
 
 ## 2. Couleurs
 
-### 2.0 Trois thèmes, deux modes
+### 2.0 Quatre thèmes, deux modes
 
 Deux réglages indépendants dans Settings > Appearance, tous deux dans le profil (synchronisés) :
 
 | Réglage | Valeurs | Colonne |
 | --- | --- | --- |
-| `Theme` | **Sage** (défaut), Lavender, Midnight | `user_profile.palette` (null = défaut, pour les profils écrits par une app plus ancienne) |
+| `Theme` | **Sage** (défaut), Lavender, Midnight, Film | `user_profile.palette` (null = défaut, pour les profils écrits par une app plus ancienne) |
 | `Mode` | Light, Dark, System | `user_profile.theme` |
 
 - **Sage** : charbon, crème et vert sauge grisé, tiré d'une référence éditoriale sombre ; pas de jaune. Mêmes formes que Lavender (arrondis, pills), **sans halo** (ni écran, ni timer).
@@ -28,7 +28,11 @@ Deux réglages indépendants dans Settings > Appearance, tous deux dans le profi
 - **Midnight** : noir pur `#000000` en sombre, blanc pur `#FFFFFF` en clair, accent bleu pervenche (`midnight.blue`, d'une tuile lumineuse bleu nuit), sans halo. Deux traits propres, portés par des drapeaux de `ThemeSet` :
   - `pixel` : les chiffres clés (variantes `timer`, `timerCompact`, `metric`) sont en police matricielle **Doto à points ronds** (`pixelFont` = `DotoRound`, instance ROND 100 / graisse 800 tirée de la police variable, avec point, virgule et deux-points redessinés en points simples ; `assets/fonts/`, licence OFL ; monospace 0,6 em, cellules `pixelDigitCell`). Le compte à rebours est dessiné point par point (`PixelDigits`, mêmes grilles que Doto) pour un deux-points en deux points ronds. Les libellés restent en Figtree. La Live Activity garde la police système.
   - `glass` : les actions principales sont posées sur du Liquid Glass natif (`GlassFill`, `expo-glass-effect`, iOS 26+) : `Button` (primary teinté accent, secondary, destructive), `IconButton` rond, piste du `SegmentedControl`, bouton play/pause du timer en plein écran. Jamais sur un élément répété (carte de séance, ligne de liste, chips, steppers des séries) : ceux-ci passent `glass={false}` ou n'en ont pas. Android, iOS < 26 et web gardent le fond plein.
-- Chaque combinaison thème × mode a ses couleurs, dégradés, teintes de catégories et couleurs de timer (`themes` dans `src/theme/tokens.ts`) ; `tests/theme/contrast.test.ts` vérifie le contraste AA des six.
+- **Film** : papier gris et encre (`#EFEFEC` / `#161616`), un seul accent jaune citron `#F3F17C`, photos argentiques par catégorie (`assets/images/film/`). C'est le seul thème qui a **ses propres mises en page** (`src/features/film/`) : Home, séance, exercice, timer, fin de séance et tuiles de la bibliothèque. Les écrans concernés lisent `useTheme().film` (`FilmTokens`, `null` dans les autres thèmes) et affichent la version Film ou la version classique ; les autres écrans suivent seulement les tokens.
+  - Polices : Inter Tight (titres en 800, approche serrée), IBM Plex Mono en capitales pour les petits libellés (`label`) et en minuscules pour les valeurs de liste (`filmTypography`, `filmMono`). Les grands chiffres et titres courts sont des lettres découpées dessinées en SVG (`CutText`, alphabet dans `glyphs.ts`, contour stable pour un même texte).
+  - Teintes de catégorie (`prints`) : anneau de séance (un arc par set), coches. Texte à l'encre dessus.
+  - Timer : photo de roche qui se consume par le haut avec le temps écoulé ; atténuée hors effort.
+- Chaque combinaison thème × mode a ses couleurs, dégradés, teintes de catégories et couleurs de timer (`themes` dans `src/theme/tokens.ts`) ; `tests/theme/contrast.test.ts` vérifie le contraste AA des huit.
 
 ### 2.1 Palettes de base
 
@@ -128,10 +132,10 @@ Chaque phase colore toute la zone timer (le haut de l'écran en vue partagée, t
 | Catégorie | Couleur |
 | --- | --- |
 | `fingers` | `heather.400` |
-| `strength` | `clay.300` |
+| `strength` (affichée Conditioning) | `clay.300` |
 | `climbing` | `moss.300` |
 | `mobility` | `sky.300` |
-| `conditioning` | `sand.300` |
+| `conditioning` (retirée) | `sand.300` |
 | `warmup` | `stone.400` |
 
 Affichées uniquement en pastille (point de 8 pt) ou en liseré gauche de 3 pt, jamais en fond plein.

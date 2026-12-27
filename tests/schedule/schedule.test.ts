@@ -49,6 +49,9 @@ describe('schedule', () => {
     // Some exercises logged: in progress, whatever the day, until the last one.
     assert.equal(sessionStatus('2026-11-16', today, { loggedExercises: 2, exercises: 3 }), 'in_progress');
     assert.equal(sessionStatus('2026-11-17', today, { loggedExercises: 3, exercises: 3 }), 'done');
+    // Finished early by hand: done, unless nothing was logged.
+    assert.equal(sessionStatus('2026-11-17', today, { loggedExercises: 2, exercises: 3, ended: true }), 'done');
+    assert.equal(sessionStatus('2026-11-17', today, { loggedExercises: 0, exercises: 3, ended: true }), 'planned');
     // Only opened.
     assert.equal(sessionStatus('2026-11-16', today, { loggedExercises: 0, exercises: 3 }), 'missed');
   });

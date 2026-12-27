@@ -28,14 +28,13 @@ export const formatPercent = (ratio: number) => `${Math.round(ratio * 100)}%`;
 
 /**
  * Groups of the stacked volume bars, bottom to top. Mobility and warm-up are
- * light and rare: they share "Other", so the bars keep five colours that stay
+ * light and rare: they share "Other", so the bars keep four colours that stay
  * apart (dataviz check).
  */
 export const volumeGroups: { key: string; label: string; categories: Category[]; tone: Category }[] = [
   { key: 'fingers', label: 'Fingers', categories: ['fingers'], tone: 'fingers' },
-  { key: 'strength', label: 'Strength', categories: ['strength'], tone: 'strength' },
+  { key: 'strength', label: 'Conditioning', categories: ['strength', 'conditioning'], tone: 'strength' },
   { key: 'climbing', label: 'Climbing', categories: ['climbing'], tone: 'climbing' },
-  { key: 'conditioning', label: 'Conditioning', categories: ['conditioning'], tone: 'conditioning' },
   { key: 'other', label: 'Other', categories: ['mobility', 'warmup'], tone: 'warmup' },
 ];
 

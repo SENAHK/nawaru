@@ -17,22 +17,22 @@ const LOAD_SCHEMES = new Set(['reps', 'isometric', 'intervals']);
  * Parameters block of S5: grip, edge and load, shown only for the measures
  * the exercise declares (docs/screens.md, S5).
  */
-export function LogParams({ session }: { session: Session }) {
-  const { colors } = useTheme();
+export function LogParams({ session, hideLoad }: { session: Session; hideLoad?: boolean }) {
+  const { colors, film } = useTheme();
   const [gripOpen, setGripOpen] = useState(false);
   const [loadChanged, setLoadChanged] = useState(false);
   const { details, measures, dosage } = session;
 
   const showGrip = measures.includes('grip');
   const showEdge = measures.includes('edge');
-  const showLoad = measures.includes('load') && LOAD_SCHEMES.has(dosage.scheme);
+  const showLoad = !hideLoad && measures.includes('load') && LOAD_SCHEMES.has(dosage.scheme);
   if (!showGrip && !showEdge && !showLoad) return null;
 
   const grip = formatGrip(details);
   const someDone = session.rows.some((row) => row.done);
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.card }]}>
+    <View style={[styles.root, { backgroundColor: colors.card }, film && styles.film]}>
       {showGrip ? (
         <Pressable
           accessibilityRole="button"
@@ -116,6 +116,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderCurve: 'continuous',
   },
+  film: { borderRadius: 26, paddingHorizontal: space[5] },
   line: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: touch.workout },
   name: { width: space[16] },
   stepper: { flex: 1, flexDirection: 'row' },

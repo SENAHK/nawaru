@@ -3,7 +3,7 @@ import { StyleSheet, TextInput, type TextInputProps } from 'react-native';
 import { border, radius, space, touch, typography, useTheme } from '@/theme';
 
 export function TextField({ style, multiline, ...rest }: TextInputProps) {
-  const { colors } = useTheme();
+  const { colors, fontFamily } = useTheme();
   return (
     <TextInput
       multiline={multiline}
@@ -11,6 +11,7 @@ export function TextField({ style, multiline, ...rest }: TextInputProps) {
       selectionColor={colors.accent}
       style={[
         typography.body,
+        { fontFamily: fontFamily('body') },
         styles.root,
         multiline ? styles.multiline : styles.single,
         { backgroundColor: colors.surface, color: colors.textPrimary, borderColor: colors.border },

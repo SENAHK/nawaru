@@ -13,11 +13,13 @@ import { IconButton } from '@/components/icon-button';
 import { ScreenFooter, useFooterSpace } from '@/components/screen-footer';
 import { TextField } from '@/components/text-field';
 import { showToast } from '@/components/toast';
-import { clearLog, hasLoggedSets, type SavedReference } from '@/db/queries/log';
+import { clearLog, hasLoggedSets } from '@/db/queries/log';
 import { isSessionComplete } from '@/db/queries/schedule';
 import { useDbQuery } from '@/db/use-db-version';
 import { getExerciseHistory } from '@/db/queries/progress';
+import { FilmLog } from '@/features/film/log';
 import { EffortPicker } from '@/features/log/effort-picker';
+import { referenceToast } from '@/features/log/reference-toast';
 import { GradeSheet } from '@/features/log/grade-sheet';
 import { LogParams } from '@/features/log/log-params';
 import { setCount } from '@/features/timer/build-steps';
@@ -40,23 +42,17 @@ import {
 } from '@/features/timer/store';
 import { TimerPanel } from '@/features/timer/timer-panel';
 import { dosageSummary } from '@/lib/dosage-summary';
-import { formatAddedLoad, formatGrip } from '@/lib/format';
 import { space, useTheme } from '@/theme';
-
-function referenceToast(reference: SavedReference): string {
-  return [
-    `New reference: ${formatAddedLoad(reference.valueKg)}`,
-    reference.edgeMm != null ? `${reference.edgeMm} mm` : null,
-    formatGrip(reference) || null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-}
 
 // S4 Exercise (timer + log) and S5 Log: same screen, with or without a timer
 // (docs/screens.md).
 export default function ExerciseLogScreen() {
   useKeepAwake();
+  const { film } = useTheme();
+  return film ? <FilmLog /> : <ClassicLog />;
+}
+
+function ClassicLog() {
   const { exerciseLogId, autostart } = useLocalSearchParams<{
     exerciseLogId: string;
     autostart?: string;

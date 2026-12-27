@@ -15,12 +15,15 @@ import {
   deleteWorkout,
   ensureWorkout,
   findExerciseLog,
+  finishWorkout,
   getFreeWorkouts,
   getScheduledSessions,
+  getSessionOfWorkout,
   isSessionComplete,
   getTodayData,
   lastEdgeMm,
   lastLoadKg,
+  reopenWorkout,
   setPerformedOn,
 } from '../../src/db/queries/schedule';
 import {
@@ -33,6 +36,7 @@ import {
   shiftEnrollment,
   stopEnrollment,
 } from '../../src/db/queries/enrollment';
+import { getSessionRecap } from '../../src/features/film/recap';
 import { getLibrary, isFavorite, toggleFavorite } from '../../src/db/queries/library';
 import {
   getConsistencySessions,
@@ -142,6 +146,15 @@ describe('database flow', () => {
     const [after] = getScheduledSessions({ scheduledSessionId: session.scheduledSessionId! });
     assert.equal(after.status, 'in_progress');
     assert.deepEqual(after.items.map((item) => item.state), ['todo', 'partial']);
+
+    // Finished early: done everywhere, what is left stays to do; resuming undoes it.
+    finishWorkout(workoutId);
+    const [early] = getScheduledSessions({ scheduledSessionId: session.scheduledSessionId! });
+    assert.deepEqual([early.status, early.ended, early.items[0].state], ['done', true, 'todo']);
+    assert.equal(getProgramsProgress(today())[0].weeks[0].done > 0, true);
+    assert.equal(getSessionRecap(workoutId, today())?.session.items.length, 2);
+    reopenWorkout(workoutId);
+    assert.equal(getSessionOfWorkout(workoutId)?.status, 'in_progress');
 
     // The last exercise ends the session, with nothing to press.
     assert.equal(isSessionComplete(exerciseLogId), false);

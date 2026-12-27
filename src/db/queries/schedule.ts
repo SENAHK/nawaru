@@ -11,7 +11,7 @@ import { addDays, mondayOf, today } from '@/lib/dates';
 import { fullDosageSummary } from '@/lib/dosage-summary';
 
 import { db, schema } from '../client';
-import type { Category, FingerCount, GripType, Side } from '../enums';
+import type { Category, EffortScale, FingerCount, GripType, Side } from '../enums';
 import { requireAthlete } from './profile';
 
 const { enrollment, exercise, exerciseLog, plannedSession, prescription, program } = schema;
@@ -31,6 +31,12 @@ export type SessionItem = {
   note: string;
   isTest: boolean;
   state: 'todo' | 'done' | 'partial';
+  dosage: TimerDosage;
+  /** Load of the exercise in kg, null when there is none or it is unknown. */
+  loadKg: number | null;
+  loadOnBodyweight: boolean;
+  edgeMm: number | null;
+  effort: { scale: EffortScale; value: number } | null;
 };
 
 export type SessionSummary = {
@@ -41,6 +47,8 @@ export type SessionSummary = {
   scheduledDate: string;
   performedOn: string | null;
   status: SessionStatus;
+  /** Finished by hand (`workout.ended_at`), maybe with exercises left. */
+  ended: boolean;
   program: { id: string; name: string; color: string | null; author: string; week: number; day: number } | null;
   items: SessionItem[];
 };
@@ -188,6 +196,7 @@ function plannedItems(athleteId: string, plannedSessionIds: string[]): Map<strin
     const referenceKg =
       rx.loadMode === 'percent_reference' ? latestReferenceKg(db, athleteId, rx) : null;
     const lastKg = rx.loadMode === 'none' ? lastLoadKg(db, athleteId, rx) : null;
+    const load = resolveLoad(rx.loadMode, rx.loadValue, referenceKg, lastKg, target.loadOnBodyweight);
     const item: SessionItem = {
       key: rx.id,
       exerciseLogId: null,
@@ -195,10 +204,15 @@ function plannedItems(athleteId: string, plannedSessionIds: string[]): Map<strin
       name: target.name,
       category: target.category,
       summary: fullDosageSummary(dosageOf(target.dosageScheme, rx), rx),
-      loadLabel: resolveLoad(rx.loadMode, rx.loadValue, referenceKg, lastKg, target.loadOnBodyweight).label,
+      loadLabel: load.label,
       note: rx.notes,
       isTest: rx.isTest,
       state: 'todo',
+      dosage: dosageOf(target.dosageScheme, rx),
+      loadKg: load.kg,
+      loadOnBodyweight: target.loadOnBodyweight,
+      edgeMm: rx.edgeMm,
+      effort: rx.targetEffort == null ? null : { scale: rx.effortScale, value: rx.targetEffort },
     };
     items.set(rx.plannedSessionId, [...(items.get(rx.plannedSessionId) ?? []), item]);
   }
@@ -217,6 +231,8 @@ function workoutItems(workoutIds: string[]): Map<string, SessionItem[]> {
       isTest: prescription.isTest,
       loadMode: prescription.loadMode,
       loadValue: prescription.loadValue,
+      targetEffort: prescription.targetEffort,
+      targetScale: prescription.effortScale,
       sets: sql<number>`count(${setLog.id})`,
       fails: sql<number>`coalesce(sum(${setLog.result} = 'fail'), 0)`,
     })
@@ -255,13 +271,19 @@ function workoutItems(workoutIds: string[]): Map<string, SessionItem[]> {
       note: row.note ?? '',
       isTest: row.isTest ?? false,
       state: row.sets === 0 ? 'todo' : row.fails > 0 ? 'partial' : 'done',
+      dosage: dosageOf(row.exercise.dosageScheme, log),
+      loadKg: log.targetLoadKg,
+      loadOnBodyweight: row.exercise.loadOnBodyweight,
+      edgeMm: log.edgeMm,
+      effort: row.targetEffort == null || row.targetScale == null ? null : { scale: row.targetScale, value: row.targetEffort },
     };
     items.set(log.workoutId, [...(items.get(log.workoutId) ?? []), item]);
   }
   return items;
 }
 
-const progressOf = (items: SessionItem[]) => ({
+const progressOf = (items: SessionItem[], ended: boolean) => ({
+  ended,
   loggedExercises: items.filter((item) => item.state !== 'todo').length,
   exercises: items.length,
 });
@@ -325,8 +347,9 @@ export function getScheduledSessions(filter: Filter): SessionSummary[] {
       status: sessionStatus(
         row.scheduled.scheduledDate,
         now,
-        row.workout && progressOf(items),
+        row.workout && progressOf(items, row.workout.endedAt != null),
       ),
+      ended: row.workout?.endedAt != null,
       program: {
         id: row.program.id,
         name: row.program.name,
@@ -370,7 +393,8 @@ export function getFreeWorkouts(filter: { from: string; to: string } | { workout
       isTest: false,
       scheduledDate: row.performedOn,
       performedOn: row.performedOn,
-      status: sessionStatus(row.performedOn, now, progressOf(items)),
+      status: sessionStatus(row.performedOn, now, progressOf(items, row.endedAt != null)),
+      ended: row.endedAt != null,
       program: null,
       items,
     };
@@ -528,6 +552,37 @@ export function isSessionComplete(exerciseLogId: string): boolean {
     .all();
   const items = log ? (workoutItems([log.workoutId]).get(log.workoutId) ?? []) : [];
   return items.length > 0 && items.every((item) => item.state !== 'todo');
+}
+
+/**
+ * Finishes a session with exercises left: it counts as done in the program,
+ * and what was not done stays "To do". `reopenWorkout` undoes it.
+ */
+export function finishWorkout(workoutId: string): void {
+  db.update(workout).set({ endedAt: Date.now() }).where(eq(workout.id, workoutId)).run();
+}
+
+export function reopenWorkout(workoutId: string): void {
+  db.update(workout).set({ endedAt: null }).where(eq(workout.id, workoutId)).run();
+}
+
+/** The session a workout fulfils, or the free session it is. */
+export function getSessionOfWorkout(workoutId: string): SessionSummary | null {
+  const [row] = db
+    .select({ scheduledSessionId: workout.scheduledSessionId })
+    .from(workout)
+    .where(eq(workout.id, workoutId))
+    .limit(1)
+    .all();
+  if (!row) return null;
+  const { scheduledSessionId } = row;
+  return (scheduledSessionId ? getScheduledSessions({ scheduledSessionId }) : getFreeWorkouts({ workoutId }))[0] ?? null;
+}
+
+/** The next session planned in a program after a date. */
+export function nextSessionDate(programId: string, date: string): string | null {
+  const upcoming = getScheduledSessions({ from: addDays(date, 1), to: addDays(date, NEXT_WINDOW_DAYS) });
+  return upcoming.find((session) => session.program?.id === programId && session.status === 'planned')?.scheduledDate ?? null;
 }
 
 /** Changes the date a workout was performed on (the session keeps its planned date). */

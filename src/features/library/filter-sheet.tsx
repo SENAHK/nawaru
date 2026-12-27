@@ -5,8 +5,8 @@ import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { ChoiceChip } from '@/components/choice-chip';
 import { Sheet } from '@/components/sheet';
-import { categories, dosageSchemes } from '@/db/enums';
-import { categoryLabels, schemeLabels } from '@/lib/labels';
+import { dosageSchemes } from '@/db/enums';
+import { categoryLabels, schemeLabels, shownCategories } from '@/lib/labels';
 import { space } from '@/theme';
 
 import { activeFilterCount, noFilters, type LibraryExercise, type LibraryFilters } from './filter';
@@ -47,7 +47,7 @@ export function FilterSheet({ visible, exercises, filters, onChange, onClose }: 
       </Group>
 
       <Group title="Category">
-        {categories.map((category) => (
+        {shownCategories.map((category) => (
           <ChoiceChip
             key={category}
             label={categoryLabels[category]}

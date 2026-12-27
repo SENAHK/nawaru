@@ -59,7 +59,7 @@ En V1, ni l'athlète ni le coach ne peuvent créer d'exercice. La bibliothèque 
 | Attribut | Valeurs | Usage |
 | --- | --- | --- |
 | Nom, description, consignes | Texte (EN) | Affichage |
-| Catégorie | Fingers, Strength, Climbing / Skills, Mobility / Flexibility, Conditioning, Warm-up | Filtre et groupement principal |
+| Catégorie | Fingers, Conditioning, Climbing, Mobility, Warm-up | Filtre et groupement principal |
 | Muscles principaux / secondaires | Liste fermée (forearm flexors, lats, core...) | Filtre |
 | Équipement | Hangboard, barre, blocs, poutre, haltères, poulie, aucun... | Filtre |
 | Schéma de dosage | Un des 6 schémas ci-dessous | Timer et formulaire de log |

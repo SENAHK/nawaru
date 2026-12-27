@@ -1,0 +1,279 @@
+import { Image } from 'expo-image';
+import type { LucideIcon } from 'lucide-react-native';
+import { ChevronRight, Play, Plus } from 'lucide-react-native';
+import type { ReactNode } from 'react';
+import { StyleSheet, View, type StyleProp, type TextProps, type ViewStyle } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+
+import { AppText } from '@/components/app-text';
+import { PressableScale } from '@/components/pressable-scale';
+import type { Category } from '@/db/enums';
+import { filmDarkCategories, filmMono, size, space, touch, useTheme, type FilmTokens } from '@/theme';
+
+import { CutText } from './cut-text';
+import { ringArcs, type Figure } from './figures';
+
+/** Tokens of the Film theme. Only its own screens call this. */
+export function useFilm(): FilmTokens {
+  const { film } = useTheme();
+  if (!film) throw new Error('A Film screen is shown in another theme');
+  return film;
+}
+
+/** Corners of the Film cards. */
+export const CARD_RADIUS = 26;
+export const CONTROL_RADIUS = 18;
+
+// ---------------------------------------------------------------------------
+// Photos
+
+const photos: Record<Category, number> = {
+  strength: require('@/assets/images/film/conditioning.webp'),
+  // Retired category, drawn as the one that took its name.
+  conditioning: require('@/assets/images/film/conditioning.webp'),
+  fingers: require('@/assets/images/film/fingers.webp'),
+  climbing: require('@/assets/images/film/climbing.webp'),
+  mobility: require('@/assets/images/film/mobility.webp'),
+  warmup: require('@/assets/images/film/warmup.webp'),
+};
+
+/** The object photographed for a category. Decorative: the name is always next to it. */
+export function CategoryPhoto({ category, width, height, style }: { category: Category; width: number; height: number; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={style}>
+      <Image source={photos[category]} contentFit="contain" style={{ width, height }} />
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Text
+
+type MonoProps = TextProps & { strong?: boolean; color?: 'textPrimary' | 'textSecondary'; size?: number };
+
+/** Figures in a list: typewriter, not capitals. */
+export function Mono({ strong, color = 'textPrimary', size: fontSize = 15, style, ...rest }: MonoProps) {
+  return (
+    <AppText
+      variant="bodySm"
+      color={color}
+      style={[{ fontFamily: strong ? filmMono.semibold : filmMono.medium, fontSize, letterSpacing: -0.4 }, style]}
+      {...rest}
+    />
+  );
+}
+
+/** Two or three big figures side by side. */
+export function Figures({ figures, height = 42, style }: { figures: Figure[]; height?: number; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={[styles.figures, figures.length < 3 && styles.pair, style]}>
+      {figures.map(({ label, value, unit }) => (
+        <View key={label} accessible accessibilityLabel={`${label} ${value}${unit ? ` ${unit}` : ''}`} style={styles.figure}>
+          <AppText variant="label" color="textSecondary">
+            {label}
+          </AppText>
+          <View style={styles.figureValue}>
+            <CutText height={height} label="">
+              {value}
+            </CutText>
+            {unit ? (
+              <AppText variant="metricUnit" maxFontSizeMultiplier={1}>
+                {unit}
+              </AppText>
+            ) : null}
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Blocks
+
+export function FilmCard({ children, onPress, accessibilityLabel, style }: { children: ReactNode; onPress?: () => void; accessibilityLabel?: string; style?: StyleProp<ViewStyle> }) {
+  const { colors } = useTheme();
+  const look = [styles.card, { backgroundColor: colors.card }, style];
+  if (!onPress) return <View style={look}>{children}</View>;
+  return (
+    <PressableScale accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onPress} style={look}>
+      {children}
+    </PressableScale>
+  );
+}
+
+export function SectionHead({ title, note }: { title: string; note?: string }) {
+  return (
+    <View style={styles.sectionHead}>
+      <AppText variant="title2" accessibilityRole="header">
+        {title}
+      </AppText>
+      {note ? (
+        <AppText variant="label" color="textSecondary">
+          {note}
+        </AppText>
+      ) : null}
+    </View>
+  );
+}
+
+type FilmButtonProps = {
+  title: string;
+  onPress: () => void;
+  /** `main` is filled, `card` sits on the background, `quiet` has no fill. */
+  look?: 'main' | 'card' | 'quiet';
+  icon?: LucideIcon;
+  disabled?: boolean;
+  style?: StyleProp<ViewStyle>;
+};
+
+export function FilmButton({ title, onPress, look = 'main', icon: Icon, disabled, style }: FilmButtonProps) {
+  const { colors } = useTheme();
+  const ink = look === 'main' ? colors.onAccent : colors.textPrimary;
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={[
+        look === 'quiet' ? styles.quiet : styles.button,
+        look === 'main' && { backgroundColor: colors.accent },
+        look === 'card' && { backgroundColor: colors.card },
+        disabled && styles.disabled,
+        style,
+      ]}>
+      {Icon ? (
+        <Icon size={look === 'quiet' ? size.icon.md : size.icon.sm + 2} strokeWidth={2.2} color={ink} fill={Icon === Play ? ink : 'none'} />
+      ) : null}
+      <AppText variant={look === 'quiet' ? 'bodyStrong' : 'title3'} numberOfLines={1} style={{ color: ink }}>
+        {title}
+      </AppText>
+    </PressableScale>
+  );
+}
+
+export function AddExerciseButton({ onPress }: { onPress: () => void }) {
+  return <FilmButton look="quiet" icon={Plus} title="Add exercise" onPress={onPress} />;
+}
+
+type RoundButtonProps = { icon: LucideIcon; label: string; onPress: () => void; onLongPress?: () => void; onPressOut?: () => void; dark?: boolean; onCard?: boolean };
+
+/** 48 pt round button, on the background, on a card or on the timer photo. */
+export function RoundButton({ icon: Icon, label, dark, onCard, ...press }: RoundButtonProps) {
+  const { colors } = useTheme();
+  const film = useFilm();
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      {...press}
+      style={[styles.round, { backgroundColor: dark ? '#24201D' : onCard ? film.step : film.button }]}>
+      <Icon size={size.icon.md} strokeWidth={2.2} color={dark ? '#FAFAF7' : colors.textPrimary} />
+    </PressableScale>
+  );
+}
+
+export function Chevron() {
+  const { colors } = useTheme();
+  return <ChevronRight size={size.icon.md} strokeWidth={2} color={colors.textSecondary} />;
+}
+
+/** Weeks of a program: done in ink, the current one in lemon. */
+export function WeekBar({ weeks }: { weeks: { done: number; isCurrent: boolean }[] }) {
+  const { colors } = useTheme();
+  const film = useFilm();
+  return (
+    <View style={styles.weeks} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {weeks.map((week, index) => (
+        <View key={index} style={[styles.week, { backgroundColor: film.off }]}>
+          <View
+            style={[
+              styles.weekFill,
+              { width: `${week.done * 100}%`, backgroundColor: week.isCurrent && week.done < 1 ? film.now : colors.textPrimary },
+            ]}
+          />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Session ring
+
+type SessionRingProps = {
+  items: Parameters<typeof ringArcs>[0];
+  diameter: number;
+  /** Red light around the ring, for a session done in full. */
+  glow?: boolean;
+  accessibilityLabel: string;
+  children?: ReactNode;
+};
+
+/** One arc per set, in the tint of its category once done. */
+export function SessionRing({ items, diameter, glow, accessibilityLabel, children }: SessionRingProps) {
+  const film = useFilm();
+  // On a grid of 284, as drawn in the mockup.
+  const centre = 142;
+  const point = (degrees: number, r: number) => {
+    const angle = (degrees * Math.PI) / 180;
+    return `${(centre + r * Math.sin(angle)).toFixed(1)} ${(centre - r * Math.cos(angle)).toFixed(1)}`;
+  };
+  const arc = (from: number, to: number, r: number) =>
+    `M${point(from, r)}A${r} ${r} 0 ${to - from > 180 ? 1 : 0} 1 ${point(to, r)}`;
+  const arcs = ringArcs(items);
+  return (
+    <View accessible accessibilityLabel={accessibilityLabel} style={{ width: diameter, height: diameter }}>
+      <Svg width={diameter} height={diameter} viewBox="0 0 284 284" style={StyleSheet.absoluteFill}>
+        {glow
+          ? [46, 38, 30].map((width) => (
+              <Path key={width} d={arcs.map(({ from, to }) => arc(from, to, 118)).join('')} stroke="#FF541E" strokeOpacity={0.12} strokeWidth={width} fill="none" />
+            ))
+          : null}
+        {arcs.map(({ from, to, category, done }, index) => (
+          <Path key={index} d={arc(from, to, 118)} stroke={done ? film.prints[category] : film.off} strokeWidth={22} fill="none" />
+        ))}
+        {arcs.map(({ from, to, category, done }, index) =>
+          done ? null : <Path key={index} d={arc(from, to, 101)} stroke={film.prints[category]} strokeWidth={5} fill="none" />,
+        )}
+      </Svg>
+      <View style={styles.ringCentre}>{children}</View>
+    </View>
+  );
+}
+
+/** Colours of a check in the tint of a category, the same in light and dark. */
+export const printInk = (category: Category) => filmDarkCategories[category].onFill;
+
+const styles = StyleSheet.create({
+  figures: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: space[3] },
+  pair: { justifyContent: 'flex-start', gap: space[12] },
+  figure: { gap: 7 },
+  figureValue: { flexDirection: 'row', alignItems: 'flex-end', gap: space[1] },
+  card: { borderRadius: CARD_RADIUS, borderCurve: 'continuous', paddingHorizontal: space[5], paddingVertical: space[4] },
+  sectionHead: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    marginHorizontal: space[1],
+    marginBottom: space[2],
+  },
+  button: {
+    minHeight: 60,
+    paddingHorizontal: space[4],
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space[2],
+    borderRadius: CONTROL_RADIUS,
+    borderCurve: 'continuous',
+  },
+  quiet: { minHeight: touch.min, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2] },
+  disabled: { opacity: 0.4 },
+  round: { width: touch.min, height: touch.min, borderRadius: touch.min / 2, alignItems: 'center', justifyContent: 'center' },
+  weeks: { flexDirection: 'row', gap: space[1] },
+  week: { flex: 1, height: 14, borderRadius: 5, overflow: 'hidden' },
+  weekFill: { height: '100%' },
+  ringCentre: { position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' },
+});

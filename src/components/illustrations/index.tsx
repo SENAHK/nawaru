@@ -1,5 +1,7 @@
 import Svg, { Circle, G, Path } from 'react-native-svg';
 
+import type { Category } from '@/db/enums';
+import { CategoryPhoto } from '@/features/film/parts';
 import { useTheme } from '@/theme';
 
 // Original line drawings with a stippled grain (engraving / risograph feel),
@@ -123,10 +125,19 @@ type IllustrationProps = {
   color?: string;
 };
 
+/** The Film theme shows its photos instead of the drawings. */
+const photos: Record<IllustrationName, Category> = {
+  hold: 'fingers',
+  chalk: 'strength',
+  mountain: 'climbing',
+  spark: 'warmup',
+};
+
 const DEFAULT_SIZE = 120;
 
 export function Illustration({ name, size = DEFAULT_SIZE, color }: IllustrationProps) {
-  const { colors } = useTheme();
+  const { colors, film } = useTheme();
+  if (film) return <CategoryPhoto category={photos[name]} width={size} height={size} />;
   const drawing = drawings[name];
   const line = color ?? colors.textPrimary;
   return (

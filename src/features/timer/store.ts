@@ -246,6 +246,18 @@ export function editRow(key: string, values: RowValues): void {
   emit();
 }
 
+/** Ticks a set done by hand, or back to do. A ticked set is never overwritten by the timer. */
+export function toggleRowDone(key: string): void {
+  if (!session) return;
+  session = {
+    ...session,
+    rows: session.rows.map((row) => (row.key === key ? { ...row, done: !row.done, edited: !row.done } : row)),
+    dirty: true,
+  };
+  persist();
+  emit();
+}
+
 /**
  * Grade of a climb. On a boulder climbed several times, the other climbs of the
  * round take it too, unless they were given another one; they are not marked
@@ -351,12 +363,15 @@ export function toggleSounds(): void {
   emit();
 }
 
-/** Writes the log to the database and closes the session. Returns the reference a test produced. */
-export function saveSession(): SavedReference | null {
+/**
+ * Writes the log to the database and closes the session. Returns the reference
+ * a test produced. With `onlyDone`, sets that were not ticked are left out.
+ */
+export function saveSession({ onlyDone = false } = {}): SavedReference | null {
   if (!session) return null;
   if (isActive(session.timer)) dispatch('stop');
   const { exerciseLogId, rows, details, gradeSystem } = session;
-  const created = saveLog(exerciseLogId, rows, details, gradeSystem);
+  const created = saveLog(exerciseLogId, onlyDone ? rows.filter((row) => row.done) : rows, details, gradeSystem);
   closeSession();
   return created;
 }

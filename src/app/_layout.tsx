@@ -4,6 +4,13 @@ import {
   Figtree_600SemiBold,
   Figtree_700Bold,
 } from '@expo-google-fonts/figtree';
+import { IBMPlexMono_500Medium, IBMPlexMono_600SemiBold } from '@expo-google-fonts/ibm-plex-mono';
+import {
+  InterTight_500Medium,
+  InterTight_600SemiBold,
+  InterTight_700Bold,
+  InterTight_800ExtraBold,
+} from '@expo-google-fonts/inter-tight';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -39,6 +46,13 @@ export default function RootLayout() {
     Figtree_500Medium,
     Figtree_600SemiBold,
     Figtree_700Bold,
+    // Film theme: titles and text, then its typewriter labels and figures.
+    InterTight_500Medium,
+    InterTight_600SemiBold,
+    InterTight_700Bold,
+    InterTight_800ExtraBold,
+    IBMPlexMono_500Medium,
+    IBMPlexMono_600SemiBold,
     // Dot-matrix figures of the Midnight theme (`pixelFont`): Doto with round
     // dots (ROND 100, weight 800), cut from the variable font.
     DotoRound: require('@/assets/fonts/DotoRound-ExtraBold.ttf'),
@@ -157,6 +171,11 @@ function RootNavigator() {
           <Stack.Screen name="workout/[workoutId]" options={{ title: 'Free session' }} />
           <Stack.Screen
             name="log/[exerciseLogId]"
+            options={{ presentation: 'fullScreenModal', headerShown: false }}
+          />
+          {/* Film theme only: the end of a session. */}
+          <Stack.Screen
+            name="session-done/[workoutId]"
             options={{ presentation: 'fullScreenModal', headerShown: false }}
           />
           <Stack.Screen name="program/[programId]/index" options={{ title: 'Program' }} />

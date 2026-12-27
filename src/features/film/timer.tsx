@@ -1,0 +1,254 @@
+import { Image } from 'expo-image';
+import { StatusBar } from 'expo-status-bar';
+import { Check, ChevronDown, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, type LucideIcon } from 'lucide-react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { AppText } from '@/components/app-text';
+import { PressableScale } from '@/components/pressable-scale';
+import type { Category } from '@/db/enums';
+import { climbRestS } from '@/features/timer/build-steps';
+import { phaseLabel, sideName, timerContext, upNext } from '@/features/timer/labels';
+import { currentStep, progress, remainingMs } from '@/features/timer/machine';
+import { dispatch, toggleSounds, type Session } from '@/features/timer/store';
+import { useNow } from '@/features/timer/timer-panel';
+import type { TimerState } from '@/features/timer/types';
+import { formatCountdown, formatLoad } from '@/lib/format';
+import { linearGradient, space, touch, useTheme } from '@/theme';
+
+import { CutText } from './cut-text';
+import { CONTROL_RADIUS, FilmButton, RoundButton, useFilm } from './parts';
+import { SetList } from './set-list';
+
+const PHOTO_SHARE = 0.62;
+const CONTROLS = 60;
+/** The light leak where the photo burns away. */
+const LEAK = 130;
+const PLATE = '#0B0A09';
+
+type FilmTimerProps = {
+  session: Session;
+  timer: TimerState;
+  category: Category;
+  onPickGrade: (key: string) => void;
+  onClose: () => void;
+  onStop: () => void;
+};
+
+/**
+ * The timer of the Film theme: a photo of rock that burns away from the top as
+ * the step goes by, the countdown cut out over it, the sets below.
+ */
+export function FilmTimer({ session, timer, category, onPickGrade, onClose, onStop }: FilmTimerProps) {
+  const { colors } = useTheme();
+  const film = useFilm();
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const paused = timer.status === 'paused';
+  // The refresh clock can lag one frame behind a transition.
+  const now = Math.max(useNow(timer.status === 'running'), timer.stepStartedAt);
+
+  const step = currentStep(timer);
+  const phase = step?.phase ?? 'done';
+  const effort = phase === 'on';
+  const remaining = remainingMs(timer, now);
+  const manual = step != null && step.durationS == null;
+  const { dosage, settings, details } = session;
+  // A boulder climbed several times is checked climb by climb.
+  const byClimb = climbRestS(dosage) != null && step?.repIndex != null;
+  const count = byClimb ? (step?.repIndex ?? 0) : dosage.scheme === 'circuit' ? (dosage.itemsPerRound ?? 0) : (dosage.reps ?? 0);
+  const unit = byClimb ? `of ${dosage.itemsPerRound ?? 0}` : dosage.scheme === 'circuit' ? 'climbs' : 'reps';
+
+  const photo = Math.round(height * PHOTO_SHARE);
+  const level = Math.round(photo * Math.min(1, progress(timer, now) ?? 0));
+  const side = step?.side != null && phase !== 'switch' ? sideName(step.side) : null;
+  const headline = paused ? 'PAUSED' : phaseLabel(step, session.usesHangboard);
+  // The left word shares the line with the hand, or with the unit of a manual step.
+  const right = side ?? (manual ? unit : null);
+  const line = width - space[5] * 2;
+  const value = manual ? String(count) : formatCountdown(remaining ?? 0);
+  const next = upNext(timer, session.usesHangboard, dosage).replace('Up next: ', 'Next: ').replaceAll(' · ', ', ');
+  const context = timerContext({ ...session, targetLoadKg: null }, step).replaceAll(' · ', ', ');
+  const setup = [
+    session.targetLoadKg != null ? formatLoad(session.targetLoadKg, session.loadOnBodyweight) : null,
+    details.edgeMm != null ? `${details.edgeMm} mm edge` : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
+  const figureTop = insets.top + touch.min + 78;
+  const figureHeight = Math.min(276, photo - figureTop - 64);
+
+  return (
+    <View style={[styles.root, { backgroundColor: colors.bg }]}>
+      <StatusBar style="light" />
+      <View style={[styles.photo, { height: photo }]}>
+        <View pointerEvents="none" style={[styles.burn, { height: photo - level }]}>
+          <Image
+            source={require('@/assets/images/film/timer.webp')}
+            contentFit="cover"
+            contentPosition="bottom"
+            // Dimmed between efforts: a glance from the wall tells work from rest.
+            style={[styles.rock, { height: photo, opacity: effort && !paused ? 1 : 0.42 }]}
+          />
+        </View>
+        {level > 0 && !paused ? (
+          <View
+            pointerEvents="none"
+            style={[styles.leak, { top: level - 46, opacity: effort ? 1 : 0.5, backgroundImage: linearGradient(LEAK_STOPS, 180) }]}
+          />
+        ) : null}
+
+        <View style={[styles.header, { paddingTop: insets.top + space[1] }]}>
+          <RoundButton dark icon={ChevronDown} label="Minimise timer" onPress={onClose} />
+          <View style={styles.title}>
+            <AppText variant="bodyStrong" accessibilityRole="header" numberOfLines={1} style={styles.name}>
+              {session.exerciseName}
+            </AppText>
+            {setup ? (
+              <AppText variant="label" numberOfLines={1} style={{ color: film.lemon }}>
+                {setup}
+              </AppText>
+            ) : null}
+          </View>
+          <RoundButton
+            dark
+            icon={settings.soundsEnabled ? Volume2 : VolumeX}
+            label={settings.soundsEnabled ? 'Mute sounds' : 'Unmute sounds'}
+            onPress={toggleSounds}
+          />
+        </View>
+
+        <View style={styles.words}>
+          <CutText height={50} maxWidth={right ? line * 0.56 : line} color={film.lemon}>
+            {headline}
+          </CutText>
+          {right ? (
+            <CutText height={50} maxWidth={line * 0.4} color={film.lemon} label={side ? `${side} hand` : right}>
+              {right}
+            </CutText>
+          ) : null}
+        </View>
+
+        <View style={styles.figure}>
+          <CutText height={Math.max(96, figureHeight)} maxWidth={line} stroke={2.5} color={film.lemon} label={manual ? `${value} ${unit}` : `${value} left`}>
+            {value}
+          </CutText>
+        </View>
+
+        <View style={styles.plates}>
+          {context ? <Plate>{context}</Plate> : <View />}
+          {phase === 'rest' ? (
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel="Add 30 seconds of rest"
+              hitSlop={8}
+              onPress={() => dispatch('addRest')}
+              style={[styles.more, { backgroundColor: film.lemon }]}>
+              <AppText variant="bodyStrong" style={{ color: film.ink }}>
+                +30 s
+              </AppText>
+            </PressableScale>
+          ) : null}
+          <Plate>{next}</Plate>
+        </View>
+      </View>
+
+      <ScrollView
+        style={styles.flex}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[styles.sets, { paddingBottom: CONTROLS + insets.bottom + space[8] }]}>
+        <SetList session={session} category={category} timerActive onPickGrade={onPickGrade} />
+      </ScrollView>
+
+      <View
+        pointerEvents="box-none"
+        style={[
+          styles.footer,
+          { paddingBottom: insets.bottom + space[3], backgroundImage: linearGradient([`${colors.bg}00`, `${colors.bg}F2 40%`, colors.bg], 180) },
+        ]}>
+        {paused ? <FilmButton look="card" title="Stop and save" onPress={onStop} /> : null}
+        <View style={styles.controls}>
+          <SideControl icon={SkipBack} title="Back" label="Previous step" onPress={() => dispatch('back')} />
+          {manual && !paused ? (
+            <FilmButton
+              icon={Check}
+              title={byClimb ? 'Climb done' : dosage.scheme === 'circuit' ? 'Round done' : 'Set done'}
+              onPress={() => dispatch('completeManual')}
+              style={styles.flex}
+            />
+          ) : (
+            <FilmButton
+              icon={paused ? Play : Pause}
+              title={paused ? 'Resume' : 'Pause'}
+              onPress={() => dispatch(paused ? 'resume' : 'pause')}
+              style={styles.flex}
+            />
+          )}
+          {manual && !paused ? (
+            <SideControl icon={Pause} title="Pause" label="Pause" onPress={() => dispatch('pause')} />
+          ) : (
+            <SideControl icon={SkipForward} title="Skip" label="Next step" onPress={() => dispatch('skip')} />
+          )}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const LEAK_STOPS = [
+  'rgba(120, 20, 5, 0) 0%',
+  'rgba(150, 30, 8, 0.55) 28%',
+  'rgba(255, 120, 30, 0.95) 35.4%',
+  'rgba(255, 90, 20, 0.55) 45%',
+  'rgba(200, 50, 20, 0.22) 68%',
+  'rgba(180, 40, 20, 0) 100%',
+];
+
+/** A label punched on a black plate, readable over the photo. */
+function Plate({ children }: { children: string }) {
+  const film = useFilm();
+  return (
+    <View style={styles.plate}>
+      <AppText variant="label" numberOfLines={1} style={{ color: film.lemon }}>
+        {children}
+      </AppText>
+    </View>
+  );
+}
+
+function SideControl({ icon: Icon, title, label, onPress }: { icon: LucideIcon; title: string; label: string; onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={[styles.side, { backgroundColor: colors.card }]}>
+      <Icon size={22} strokeWidth={2} color={colors.textPrimary} />
+      <AppText variant="caption" maxFontSizeMultiplier={1}>
+        {title}
+      </AppText>
+    </PressableScale>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  flex: { flex: 1 },
+  photo: { backgroundColor: '#000000', overflow: 'hidden', borderBottomLeftRadius: 26, borderBottomRightRadius: 26, borderCurve: 'continuous' },
+  burn: { position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'hidden' },
+  rock: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  leak: { position: 'absolute', left: 0, right: 0, height: LEAK },
+  header: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[4] },
+  title: { flex: 1, alignItems: 'center' },
+  name: { color: '#F5F2E8' },
+  words: { height: 50, marginTop: space[3], paddingHorizontal: space[5], flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  figure: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  plates: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2], padding: space[4] },
+  plate: { flexShrink: 1, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 7, backgroundColor: PLATE },
+  more: { minHeight: 40, paddingHorizontal: space[3], borderRadius: 12, justifyContent: 'center' },
+  sets: { paddingHorizontal: space[5], paddingTop: space[2] },
+  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: space[6], paddingHorizontal: space[4], gap: space[2] },
+  controls: { flexDirection: 'row', gap: space[2] },
+  side: { width: 62, minHeight: CONTROLS, borderRadius: CONTROL_RADIUS, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', gap: 3 },
+});
