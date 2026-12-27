@@ -9,6 +9,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
+import { Check } from 'lucide-react-native';
 
 import { AppText } from '@/components/app-text';
 import { PressableScale } from '@/components/pressable-scale';
@@ -30,6 +31,39 @@ export function ringLook(day: Pick<DayRing, 'done' | 'planned' | 'missed' | 'isT
 }
 
 type RingProps = { day: DayRing; index: number; diameter: number };
+
+/** Film theme: done is a disc of ink, today a lemon tile, planned a ring. */
+function FilmDay({ day, diameter }: { day: DayRing; diameter: number }) {
+  const { colors, film } = useTheme();
+  const look = ringLook(day);
+  const today = look === 'today' || look === 'todayDone';
+  const full = look === 'done';
+  const outline = look === 'planned' || look === 'partial' || look === 'missed';
+  return (
+    <View
+      style={[
+        styles.filmDay,
+        { width: diameter + 2, height: diameter + 2, borderRadius: today ? 13 : (diameter + 2) / 2 },
+        today && { backgroundColor: film?.lemon },
+        full && { backgroundColor: colors.textPrimary },
+        outline && { borderWidth: 2, borderColor: look === 'missed' ? colors.missed : colors.textSecondary },
+        look === 'missed' && styles.filmMissed,
+      ]}>
+      <AppText
+        variant="title3"
+        color={full ? 'textInverse' : look === 'rest' || look === 'missed' ? 'textSecondary' : 'textPrimary'}
+        style={today ? { color: film?.ink } : undefined}
+        maxFontSizeMultiplier={1}>
+        {day.dayOfMonth}
+      </AppText>
+      {look === 'todayDone' ? (
+        <View style={[styles.filmCheck, { backgroundColor: colors.textPrimary, borderColor: colors.bg }]}>
+          <Check size={9} strokeWidth={4} color={colors.textInverse} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
 
 function Ring({ day, index, diameter }: RingProps) {
   const { colors } = useTheme();
@@ -101,6 +135,7 @@ function Ring({ day, index, diameter }: RingProps) {
 }
 
 function Day({ day, index, onPress }: { day: DayRing; index: number; onPress: (date: string) => void }) {
+  const { film } = useTheme();
   return (
     <PressableScale
       accessibilityRole="button"
@@ -115,7 +150,7 @@ function Day({ day, index, onPress }: { day: DayRing; index: number; onPress: (d
         maxFontSizeMultiplier={1}>
         {day.isToday ? 'Today' : day.label}
       </AppText>
-      <Ring day={day} index={index} diameter={size.ring} />
+      {film ? <FilmDay day={day} diameter={size.ring} /> : <Ring day={day} index={index} diameter={size.ring} />}
     </PressableScale>
   );
 }
@@ -132,7 +167,7 @@ type WeekRingsProps = {
  * rest day its date alone. Tapping a day opens it in the calendar.
  */
 export function WeekRings({ weeks, onPressDay }: WeekRingsProps) {
-  const { colors } = useTheme();
+  const { colors, film } = useTheme();
   const reduced = useReducedMotion();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const currentIndex = Math.max(0, weeks.findIndex((week) => week.isCurrent));
@@ -146,26 +181,30 @@ export function WeekRings({ weeks, onPressDay }: WeekRingsProps) {
     setIndex(currentIndex);
   };
 
+  const header = (
+    <View style={styles.header}>
+      <View style={styles.title} accessible accessibilityRole="header">
+        <AppText variant="bodyStrong">{week?.title}</AppText>
+        <AppText variant="bodySm" color="textSecondary">
+          {week?.count}
+        </AppText>
+      </View>
+      {index !== currentIndex ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Back to this week"
+          hitSlop={(touch.min - size.pill) / 2}
+          onPress={goToday}
+          style={({ pressed }) => [styles.todayButton, { borderColor: colors.trackStrong, opacity: pressed ? 0.7 : 1 }]}>
+          <AppText variant="caption">Today</AppText>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+
   return (
     <View style={styles.root}>
-      <View style={styles.header}>
-        <View style={styles.title} accessible accessibilityRole="header">
-          <AppText variant="bodyStrong">{week?.title}</AppText>
-          <AppText variant="bodySm" color="textSecondary">
-            {week?.count}
-          </AppText>
-        </View>
-        {index !== currentIndex ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Back to this week"
-            hitSlop={(touch.min - size.pill) / 2}
-            onPress={goToday}
-            style={({ pressed }) => [styles.todayButton, { borderColor: colors.trackStrong, opacity: pressed ? 0.7 : 1 }]}>
-            <AppText variant="caption">Today</AppText>
-          </Pressable>
-        ) : null}
-      </View>
+      {film ? null : header}
 
       <View onLayout={onLayout}>
         {width > 0 ? (
@@ -189,19 +228,22 @@ export function WeekRings({ weeks, onPressDay }: WeekRingsProps) {
         )}
       </View>
 
-      <View style={styles.pager} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        {weeks.map((page, pageIndex) => (
-          <View
-            key={page.monday}
-            style={[
-              styles.pagerDot,
-              pageIndex === index
-                ? { width: PAGER_ACTIVE, backgroundColor: colors.textPrimary }
-                : { backgroundColor: colors.trackStrong },
-            ]}
-          />
-        ))}
-      </View>
+      {/* Film: the week is named only when it is not this one. */}
+      {film ? (index === currentIndex ? null : header) : (
+        <View style={styles.pager} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {weeks.map((page, pageIndex) => (
+            <View
+              key={page.monday}
+              style={[
+                styles.pagerDot,
+                pageIndex === index
+                  ? { width: PAGER_ACTIVE, backgroundColor: colors.textPrimary }
+                  : { backgroundColor: colors.trackStrong },
+              ]}
+            />
+          ))}
+        </View>
+      )}
     </View>
   );
 }
@@ -224,6 +266,19 @@ const styles = StyleSheet.create({
   page: { flexDirection: 'row', justifyContent: 'space-between' },
   day: { flex: 1, alignItems: 'center', gap: space[1], paddingVertical: space[1] },
   todayLabel: { fontWeight: '700' },
+  filmDay: { alignItems: 'center', justifyContent: 'center' },
+  filmMissed: { borderStyle: 'dashed' },
+  filmCheck: {
+    position: 'absolute',
+    right: -5,
+    bottom: -5,
+    width: 19,
+    height: 19,
+    borderRadius: 10,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   number: { position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' },
   pager: { flexDirection: 'row', justifyContent: 'center', gap: space[1] + 2 },
   pagerDot: { width: 6, height: 6, borderRadius: 3 },

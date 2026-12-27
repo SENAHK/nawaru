@@ -42,7 +42,7 @@ export function Button({
   style,
   ...accessibility
 }: ButtonProps) {
-  const { colors, gradients } = useTheme();
+  const { colors, gradients, film } = useTheme();
   // Ghost buttons stay plain text; the others sit on glass in glass themes.
   const glass = useGlass(glassWanted && variant !== 'ghost');
   const glassTint: Record<Variant, string | undefined> = {
@@ -64,6 +64,7 @@ export function Button({
         { minHeight: heights[height] },
         disabled && { opacity: opacity.disabled },
         glass && styles.glass,
+        film && styles.film,
         !glass && variant === 'primary' && { backgroundImage: linearGradient(gradients.accentFill) },
         !glass && variant === 'secondary' && { backgroundColor: colors.track },
         !glass && variant === 'destructive' && { backgroundColor: colors.dangerSubtle },
@@ -72,7 +73,7 @@ export function Button({
       {glass ? <GlassFill tint={glassTint[variant]} /> : null}
       <View style={styles.content}>
         {Icon ? <Icon size={size.icon.md} strokeWidth={size.iconStroke} color={colors[textColors[variant]]} /> : null}
-        <AppText variant="bodyStrong" color={textColors[variant]} numberOfLines={1}>
+        <AppText variant={film && height === 'lg' ? 'title3' : 'bodyStrong'} color={textColors[variant]} numberOfLines={1}>
           {title}
         </AppText>
       </View>
@@ -88,5 +89,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
   },
   glass: { overflow: 'hidden' },
+  film: { borderRadius: 18, borderCurve: 'continuous' },
   content: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
 });

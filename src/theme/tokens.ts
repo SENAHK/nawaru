@@ -432,6 +432,144 @@ export const midnightTimerPhases: Record<TimerPhaseKey, TimerPhaseColors> = {
 };
 
 // ---------------------------------------------------------------------------
+// Film: grey paper and ink, one lemon highlight, analogue photography.
+
+const f = { ink: '#161616', lemon: '#F3F17C', paper: '#EFEFEC', white: '#FFFFFF', bone: '#FAFAF7', dark: '#181818' } as const;
+
+export const filmLightColors: ColorTokens = {
+  bg: f.paper,
+  surface: '#F6F6F3',
+  card: f.white,
+  cardTranslucent: 'rgba(255, 255, 255, 0.92)',
+  border: '#DDDDD8',
+  track: '#E4E4DF',
+  trackStrong: '#CFCFCA',
+  textPrimary: f.ink,
+  textSecondary: '#5E5E5B',
+  textTertiary: '#82827D',
+  textInverse: f.white,
+  accent: f.ink,
+  accentText: f.ink,
+  onAccent: f.lemon,
+  accentSubtle: 'rgba(243, 241, 124, 0.7)',
+  success: '#1F7349',
+  successSubtle: 'rgba(31, 115, 73, 0.12)',
+  danger: '#B3261E',
+  dangerSubtle: 'rgba(179, 38, 30, 0.10)',
+  info: '#2A618F',
+  infoSubtle: 'rgba(42, 97, 143, 0.12)',
+  missed: '#82827D',
+  missedSubtle: '#E4E4DF',
+  scrim: 'rgba(0, 0, 0, 0.28)',
+  shadow: 'rgba(0, 0, 0, 0.16)',
+};
+
+export const filmDarkColors: ColorTokens = {
+  bg: f.dark,
+  surface: '#1F1F1E',
+  card: '#282827',
+  cardTranslucent: 'rgba(40, 40, 39, 0.92)',
+  border: '#3A3A38',
+  track: '#3A3A38',
+  trackStrong: '#4A4A47',
+  textPrimary: f.bone,
+  textSecondary: '#B0B0AB',
+  textTertiary: '#8A8A85',
+  textInverse: f.dark,
+  accent: f.lemon,
+  accentText: f.lemon,
+  onAccent: f.ink,
+  accentSubtle: 'rgba(243, 241, 124, 0.18)',
+  success: '#8FD6A8',
+  successSubtle: 'rgba(143, 214, 168, 0.14)',
+  danger: '#FF9A8C',
+  dangerSubtle: 'rgba(255, 154, 140, 0.14)',
+  info: '#9CC4EC',
+  infoSubtle: 'rgba(156, 196, 236, 0.14)',
+  missed: '#8A8A85',
+  missedSubtle: '#3A3A38',
+  scrim: 'rgba(0, 0, 0, 0.55)',
+  shadow: 'rgba(0, 0, 0, 0.5)',
+};
+
+export const filmLightGradients: GradientTokens = {
+  accent: [f.ink, f.ink],
+  accentFill: [f.ink, f.ink],
+  glow: [f.white, f.white],
+  glowText: f.ink,
+  haloViolet: f.lemon,
+  haloRose: f.lemon,
+  haloOpacity: 0,
+};
+
+export const filmDarkGradients: GradientTokens = {
+  accent: [f.lemon, f.lemon],
+  accentFill: [f.lemon, f.lemon],
+  glow: ['#282827', '#282827'],
+  glowText: f.bone,
+  haloViolet: f.lemon,
+  haloRose: f.lemon,
+  haloOpacity: 0,
+};
+
+/** The tint of each category photo: rings, checks. Carries ink text. */
+const filmPrints: Record<CategoryKey, string> = {
+  fingers: '#DB9FB3',
+  strength: '#B7A4D4',
+  climbing: '#DDB282',
+  mobility: '#8CC3BD',
+  conditioning: '#C9C08A',
+  warmup: '#E59B80',
+};
+
+export const filmLightCategories: Record<CategoryKey, Tone> = {
+  fingers: lightTone('#A8506E', '#F6E5EB', '#8E3F5B', filmPrints.fingers),
+  strength: lightTone('#7A60A6', '#ECE6F5', '#654D8E', filmPrints.strength),
+  climbing: lightTone('#96682B', '#F6EADB', '#7B531F', filmPrints.climbing),
+  mobility: lightTone('#2F7C75', '#DDEFED', '#26655F', filmPrints.mobility),
+  conditioning: lightTone('#7D7433', '#F0EDDB', '#655D27', filmPrints.conditioning),
+  warmup: lightTone('#B0502F', '#F9E6DF', '#933F23', filmPrints.warmup),
+};
+
+export const filmDarkCategories: Record<CategoryKey, Tone> = {
+  fingers: darkTone(filmPrints.fingers, '#3F2B32', '#E6B7C6', f.ink),
+  strength: darkTone(filmPrints.strength, '#332D3D', '#CBBCE2', f.ink),
+  climbing: darkTone(filmPrints.climbing, '#3D3123', '#E8C8A3', f.ink),
+  mobility: darkTone(filmPrints.mobility, '#213634', '#A9D4CF', f.ink),
+  conditioning: darkTone(filmPrints.conditioning, '#38351F', '#D9D2A6', f.ink),
+  warmup: darkTone(filmPrints.warmup, '#432A22', '#EEB49F', f.ink),
+};
+
+// Used by the session bar and the Live Activity; the timer screen is a photo.
+export const filmTimerPhases: Record<TimerPhaseKey, TimerPhaseColors> = {
+  prep: { bg: '#24201D', gradient: ['#2E2925', '#151210'], fg: f.lemon, track: 'rgba(243, 241, 124, 0.2)' },
+  on: { bg: '#74283F', gradient: ['#74283F', '#4E1A2A'], fg: f.lemon, track: 'rgba(243, 241, 124, 0.24)' },
+  off: { bg: '#3A3432', gradient: ['#3A3432', '#24201D'], fg: f.lemon, track: 'rgba(243, 241, 124, 0.2)' },
+  rest: { bg: '#24201D', gradient: ['#2E2925', '#151210'], fg: f.lemon, track: 'rgba(243, 241, 124, 0.2)' },
+  switch: { bg: '#24201D', gradient: ['#2E2925', '#151210'], fg: f.lemon, track: 'rgba(243, 241, 124, 0.2)' },
+  done: { bg: '#161616', gradient: ['#24201D', '#161616'], fg: f.lemon, track: 'rgba(243, 241, 124, 0.2)' },
+};
+
+/** What only the Film theme has: its layouts read these; null in every other theme. */
+export type FilmTokens = {
+  /** Today, the selected value, a new record. Carries `ink` text. */
+  lemon: string;
+  ink: string;
+  prints: Record<CategoryKey, string>;
+  /** What is left to do in a ring or a bar. */
+  off: string;
+  /** The week in progress in a program bar. */
+  now: string;
+  /** Round button on the background. */
+  button: string;
+  /** Round − and + buttons on a card. */
+  step: string;
+};
+
+const filmLight: FilmTokens = { lemon: f.lemon, ink: f.ink, prints: filmPrints, off: '#CFCFCA', now: '#D6CC2C', button: f.white, step: f.paper };
+const filmDark: FilmTokens = { lemon: f.lemon, ink: f.ink, prints: filmPrints, off: '#4A4A47', now: f.lemon, button: '#3A3A38', step: '#3A3A38' };
+
+// ---------------------------------------------------------------------------
 // Themes: a name (stored in `user_profile.palette`) and a mode (light, dark).
 
 export { themePalettes as themeNames } from '../db/enums';
@@ -449,16 +587,18 @@ export type ThemeSet = {
   pixel: boolean;
   /** Liquid Glass behind the main actions (iOS 26+; plain fill elsewhere). */
   glass: boolean;
+  /** Its own layouts, photos and hand-cut figures (`src/features/film`); null elsewhere. */
+  film: FilmTokens | null;
 };
 
 export const themes: Record<ThemeName, Record<ThemeMode, ThemeSet>> = {
   sage: {
-    light: { colors: sageLightColors, gradients: sageLightGradients, categories: sageLightCategories, timer: sageTimerPhases, halo: false, pixel: false, glass: false },
-    dark: { colors: sageDarkColors, gradients: sageDarkGradients, categories: sageDarkCategories, timer: sageTimerPhases, halo: false, pixel: false, glass: false },
+    light: { colors: sageLightColors, gradients: sageLightGradients, categories: sageLightCategories, timer: sageTimerPhases, halo: false, pixel: false, glass: false, film: null },
+    dark: { colors: sageDarkColors, gradients: sageDarkGradients, categories: sageDarkCategories, timer: sageTimerPhases, halo: false, pixel: false, glass: false, film: null },
   },
   lavender: {
-    light: { colors: lightColors, gradients: lightGradients, categories: lightCategories, timer: timerPhases, halo: true, pixel: false, glass: false },
-    dark: { colors: darkColors, gradients: darkGradients, categories: darkCategories, timer: timerPhases, halo: true, pixel: false, glass: false },
+    light: { colors: lightColors, gradients: lightGradients, categories: lightCategories, timer: timerPhases, halo: true, pixel: false, glass: false, film: null },
+    dark: { colors: darkColors, gradients: darkGradients, categories: darkCategories, timer: timerPhases, halo: true, pixel: false, glass: false, film: null },
   },
   midnight: {
     light: {
@@ -469,6 +609,7 @@ export const themes: Record<ThemeName, Record<ThemeMode, ThemeSet>> = {
       halo: false,
       pixel: true,
       glass: true,
+      film: null,
     },
     dark: {
       colors: midnightDarkColors,
@@ -478,6 +619,29 @@ export const themes: Record<ThemeName, Record<ThemeMode, ThemeSet>> = {
       halo: false,
       pixel: true,
       glass: true,
+      film: null,
+    },
+  },
+  film: {
+    light: {
+      colors: filmLightColors,
+      gradients: filmLightGradients,
+      categories: filmLightCategories,
+      timer: filmTimerPhases,
+      halo: false,
+      pixel: false,
+      glass: false,
+      film: filmLight,
+    },
+    dark: {
+      colors: filmDarkColors,
+      gradients: filmDarkGradients,
+      categories: filmDarkCategories,
+      timer: filmTimerPhases,
+      halo: false,
+      pixel: false,
+      glass: false,
+      film: filmDark,
     },
   },
 };
@@ -570,6 +734,45 @@ export type DigitCell = { digit: number; narrow: number; space: number };
 
 /** Variants drawn in `pixelFont` when the theme has `pixel`: the key figures. */
 export const pixelVariants: ReadonlySet<keyof typeof typography> = new Set(['timer', 'timerCompact', 'metric']);
+
+const inter = {
+  medium: 'InterTight_500Medium',
+  semibold: 'InterTight_600SemiBold',
+  bold: 'InterTight_700Bold',
+  heavy: 'InterTight_800ExtraBold',
+} as const;
+
+/** Figures in a list of the Film theme. */
+export const filmMono = { medium: 'IBMPlexMono_500Medium', semibold: 'IBMPlexMono_600SemiBold' } as const;
+
+export type VariantStyle = { fontFamily: string; letterSpacing?: number; textTransform?: 'uppercase' };
+
+/** Tight letters: tracking in em, turned into points at the variant's size. */
+const tight = (variant: keyof typeof typography, fontFamily: string, em: number): VariantStyle => ({
+  fontFamily,
+  letterSpacing: typography[variant].fontSize * em,
+});
+
+/** Film sets the same scale in Inter Tight, and its small labels in typewriter capitals. */
+export const filmTypography: Record<keyof typeof typography, VariantStyle> = {
+  timer: tight('timer', inter.heavy, -0.03),
+  timerCompact: tight('timerCompact', inter.heavy, -0.03),
+  displayL: tight('displayL', inter.heavy, -0.035),
+  displayM: tight('displayM', inter.heavy, -0.035),
+  metric: tight('metric', inter.heavy, -0.03),
+  metricUnit: tight('metricUnit', inter.bold, -0.01),
+  hero: tight('hero', inter.heavy, -0.035),
+  title1: tight('title1', inter.heavy, -0.035),
+  title2: tight('title2', inter.heavy, -0.03),
+  title3: tight('title3', inter.heavy, -0.02),
+  body: tight('body', inter.medium, -0.01),
+  bodyStrong: tight('bodyStrong', inter.bold, -0.01),
+  bodySm: tight('bodySm', inter.medium, 0),
+  label: { fontFamily: filmMono.medium, letterSpacing: 0.2, textTransform: 'uppercase' },
+  caption: tight('caption', inter.semibold, 0),
+};
+/** The widest Inter Tight digit, heavy. */
+export const filmDigitCell = { digit: 0.66, narrow: 0.34, space: 0.3 } as const;
 
 /** CSS gradient for the `experimental_backgroundImage` style. */
 export function linearGradient(stops: readonly string[], angle = 135): string {

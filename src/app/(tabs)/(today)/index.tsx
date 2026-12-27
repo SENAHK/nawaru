@@ -23,6 +23,7 @@ import { WeekRings } from '@/components/week-rings';
 import { getCalendarSessions, getTodayData } from '@/db/queries/schedule';
 import { getProgramsProgress } from '@/db/queries/enrollment';
 import { useDbQuery } from '@/db/use-db-version';
+import { FilmHome } from '@/features/film/home';
 import { openSession, SessionCard } from '@/features/session/session-card';
 import { useSession } from '@/features/timer/store';
 import { ProgramsCard } from '@/features/today/programs-card';
@@ -40,6 +41,11 @@ const WEEKS_AHEAD = 1;
 
 // S1 Home (docs/screens.md).
 export default function TodayScreen() {
+  const { film } = useTheme();
+  return film ? <FilmHome /> : <ClassicHome />;
+}
+
+function ClassicHome() {
   const { colors, programTone } = useTheme();
   const date = useToday();
   const monday = mondayOf(date);

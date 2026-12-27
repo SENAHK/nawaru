@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HAS_FLOATING_BARS } from '@/lib/platform';
-import { size, typography, useTheme } from '@/theme';
+import { size, useTheme } from '@/theme';
 
 /**
  * Options of every native stack: a transparent header the content scrolls
@@ -10,7 +10,7 @@ import { size, typography, useTheme } from '@/theme';
  * `Screen`.
  */
 export function useStackHeaderOptions() {
-  const { colors, scheme } = useTheme();
+  const { colors, scheme, fontFamily } = useTheme();
   return {
     // Clock and battery follow the app theme, not the system one.
     statusBarStyle: scheme === 'dark' ? 'light' : 'dark',
@@ -18,7 +18,7 @@ export function useStackHeaderOptions() {
     headerShadowVisible: false,
     headerBackButtonDisplayMode: 'minimal',
     headerTintColor: colors.textPrimary,
-    headerTitleStyle: { fontFamily: typography.title3.fontFamily, color: colors.textPrimary },
+    headerTitleStyle: { fontFamily: fontFamily('title3'), color: colors.textPrimary },
     // From iOS 26 the system fades the content under the bar by itself (scroll
     // edge effect); earlier versions need a blur material for the same reading.
     headerBlurEffect: Platform.OS === 'ios' && !HAS_FLOATING_BARS ? 'systemChromeMaterial' : undefined,

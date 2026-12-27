@@ -10,9 +10,11 @@ type SegmentedControlProps<T extends string> = {
   options: readonly { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
+  /** Smaller text, for four options or more. */
+  dense?: boolean;
 };
 
-export function SegmentedControl<T extends string>({ options, value, onChange }: SegmentedControlProps<T>) {
+export function SegmentedControl<T extends string>({ options, value, onChange, dense }: SegmentedControlProps<T>) {
   const { colors } = useTheme();
   // In glass themes the track is glass; the selected segment stays solid.
   const glass = useGlass();
@@ -32,8 +34,12 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
               if (!selected) haptic.selection();
               onChange(option.value);
             }}
-            style={[styles.option, selected && { backgroundColor: colors.textPrimary }]}>
-            <AppText variant="bodyStrong" color={selected ? 'textInverse' : 'textSecondary'} numberOfLines={1}>
+            style={[styles.option, dense && styles.dense, selected && { backgroundColor: colors.textPrimary }]}>
+            <AppText
+              variant="bodyStrong"
+              color={selected ? 'textInverse' : 'textSecondary'}
+              numberOfLines={1}
+              style={dense && styles.denseText}>
               {option.label}
             </AppText>
           </PressableScale>
@@ -54,4 +60,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: radius.full,
   },
+  dense: { paddingHorizontal: space[1] },
+  denseText: { fontSize: 14 },
 });

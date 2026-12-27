@@ -7,7 +7,7 @@ import { fullDosageSummary } from '@/lib/dosage-summary';
 import { formatLoad } from '@/lib/format';
 
 import { db, schema } from '../client';
-import type { DosageScheme, EffortScale, FingerCount, GripType, Measure } from '../enums';
+import type { Category, DosageScheme, EffortScale, FingerCount, GripType, Measure } from '../enums';
 import { requireAthlete } from './profile';
 import { ensureWorkout, lastEdgeMm, lastLoadKg } from './schedule';
 
@@ -264,6 +264,50 @@ export function loadLogSession(exerciseLogId: string): LogSessionData | null {
       volume: athlete.timerVolume,
       hapticsEnabled: athlete.hapticsEnabled,
     },
+  };
+}
+
+export type LogContext = {
+  workoutId: string;
+  category: Category;
+  /** 1-based place of the exercise in its session. */
+  position: number;
+  total: number;
+  /** Note of the coach on this prescription. */
+  note: string;
+  instructions: string;
+  /** Load of the last time, before this session. */
+  lastKg: number | null;
+  targetEffort: number | null;
+};
+
+/** Where an exercise log stands: its session, the coach's note, the last load. */
+export function getLogContext(exerciseLogId: string): LogContext | null {
+  const athlete = requireAthlete();
+  const [row] = db
+    .select({ log: exerciseLog, exercise, note: prescription.notes, targetEffort: prescription.targetEffort })
+    .from(exerciseLog)
+    .innerJoin(exercise, eq(exercise.id, exerciseLog.exerciseId))
+    .leftJoin(prescription, eq(prescription.id, exerciseLog.prescriptionId))
+    .where(eq(exerciseLog.id, exerciseLogId))
+    .limit(1)
+    .all();
+  if (!row) return null;
+  const siblings = db
+    .select({ id: exerciseLog.id })
+    .from(exerciseLog)
+    .where(and(eq(exerciseLog.workoutId, row.log.workoutId), isNull(exerciseLog.deletedAt)))
+    .orderBy(asc(exerciseLog.sort))
+    .all();
+  return {
+    workoutId: row.log.workoutId,
+    category: row.exercise.category,
+    position: siblings.findIndex((log) => log.id === exerciseLogId) + 1,
+    total: siblings.length,
+    note: row.note ?? '',
+    instructions: row.exercise.instructions,
+    lastKg: lastLoadKg(db, athlete.id, row.log, exerciseLogId),
+    targetEffort: row.targetEffort,
   };
 }
 

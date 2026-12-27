@@ -84,6 +84,7 @@ type WorkoutRow = {
   id: string;
   scheduled_session_id: string | null;
   performed_on: string;
+  ended_at?: number | null;
   notes: string;
 };
 
@@ -292,7 +293,7 @@ export function buildHistory(payload: ClientLogsPayload, since: string, today: s
           date,
           today,
           workout
-            ? { exercises: workout.logs.length, loggedExercises: workout.logs.filter((log) => log.sets.length > 0).length }
+            ? { exercises: workout.logs.length, loggedExercises: workout.logs.filter((log) => log.sets.length > 0).length, ended: row?.ended_at != null }
             : null,
         ),
       note: row?.notes.trim() ?? '',

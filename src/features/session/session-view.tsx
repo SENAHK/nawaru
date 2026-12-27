@@ -1,7 +1,7 @@
 import { DatePicker, Host } from '@expo/ui/swift-ui';
 import { router } from 'expo-router';
 import { Check, CircleDashed, Plus, Trash2 } from 'lucide-react-native';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Badge } from '@/components/badge';
@@ -12,23 +12,25 @@ import { Enter } from '@/components/enter';
 import { IconButton } from '@/components/icon-button';
 import { Screen, ScreenHalo, useManualHeaderPadding } from '@/components/screen';
 import { ScreenFooter, useFooterSpace } from '@/components/screen-footer';
-import {
-  deleteWorkout,
-  setPerformedOn,
-  type SessionSummary,
-} from '@/db/queries/schedule';
+import { setPerformedOn, type SessionSummary } from '@/db/queries/schedule';
+import { FilmSession } from '@/features/film/session';
 import { FloatingSessionBar } from '@/features/session/session-bar';
-import { closeSession, getSession, useSession } from '@/features/timer/store';
+import { useSession } from '@/features/timer/store';
 import { parseCalendarDate, toCalendarDate } from '@/lib/dates';
 import { formatDate } from '@/lib/format';
 import { border, opacity, radius, size, space, useTheme } from '@/theme';
 
-import { confirmEarly, openExercise, useSessionAction } from './session-action';
+import { confirmDelete, confirmEarly, openExercise, useSessionAction } from './session-action';
 import { ExerciseLine, SessionOrigin, SessionProgress } from './session-parts';
 
 // S3 Session: same screen for a planned session and a free workout
 // (docs/screens.md).
 export function SessionView({ session }: { session: SessionSummary | null }) {
+  const { film } = useTheme();
+  return film && session ? <FilmSession session={session} /> : <ClassicSession session={session} />;
+}
+
+function ClassicSession({ session }: { session: SessionSummary | null }) {
   const { colors, scheme } = useTheme();
   // The tab bar's session bar is hidden here: show the running timer above the footer.
   const timerSession = useSession();
@@ -56,31 +58,7 @@ export function SessionView({ session }: { session: SessionSummary | null }) {
     confirmEarly(session, 'Log', open);
   };
 
-  const remove = () => {
-    const { workoutId: id } = session;
-    if (!id) return;
-    Alert.alert(
-      'Delete log?',
-      'The exercises and sets logged in this session will be deleted. This cannot be undone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete log',
-          style: 'destructive',
-          onPress: () => {
-            // A timer left running on one of these exercises goes too.
-            const running = getSession();
-            if (running && session.items.some((item) => item.exerciseLogId === running.exerciseLogId)) {
-              closeSession();
-            }
-            deleteWorkout(id);
-            // A free session no longer exists; a planned one goes back to planned or missed.
-            if (!session.scheduledSessionId) router.back();
-          },
-        },
-      ],
-    );
-  };
+  const remove = () => confirmDelete(session);
 
   return (
     <Screen

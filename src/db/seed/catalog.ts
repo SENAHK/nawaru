@@ -418,7 +418,7 @@ export const exercises: ExerciseSeed[] = [
   {
     slug: 'arc-climbing',
     name: 'ARC climbing',
-    category: 'conditioning',
+    category: 'climbing',
     scheme: 'free_duration',
     effort: 'feel',
     measures: ['grade', 'effort'],

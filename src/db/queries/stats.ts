@@ -364,6 +364,7 @@ function enrollmentSessions(enrollmentId: string, today: string): EnrollmentSess
       item.workout && {
         exercises: exercises.filter((log) => log.workoutId === item.workout?.id).length,
         loggedExercises: exercises.filter((log) => log.workoutId === item.workout?.id && log.sets > 0).length,
+        ended: item.workout.endedAt != null,
       },
     ),
   }));
@@ -486,4 +487,9 @@ export function getPyramid(today: string, period: PyramidPeriod): PyramidData {
   for (const row of rows) byLog.set(row.logId, [...(byLog.get(row.logId) ?? []), row]);
   const climbs = [...byLog.values()].flatMap((sets) => climbsOfLog(sets[0].scheme, sets[0].offS, sets));
   return { pyramid: buildPyramid(climbs, athlete.boulderGradeSystem), gradeSystem: athlete.boulderGradeSystem };
+}
+
+/** One workout with its logs and sets, for the end of a session. */
+export function getStatWorkout(workoutId: string): StatWorkout | null {
+  return loadWorkouts(requireAthlete().id, { ids: [workoutId] })[0] ?? null;
 }

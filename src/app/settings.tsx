@@ -154,10 +154,12 @@ export default function SettingsScreen() {
       <Section title="Appearance">
         <Row label="Theme">
           <SegmentedControl
+            dense
             options={[
               { value: 'sage', label: 'Sage' },
               { value: 'lavender', label: 'Lavender' },
               { value: 'midnight', label: 'Midnight' },
+              { value: 'film', label: 'Film' },
             ]}
             value={athlete.palette ?? DEFAULT_THEME_NAME}
             onChange={(palette) => updateProfile({ palette })}

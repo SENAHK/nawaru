@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { Alert } from 'react-native';
 
-import { ensureWorkout, findExerciseLog, type SessionItem, type SessionSummary } from '@/db/queries/schedule';
+import { deleteWorkout, ensureWorkout, findExerciseLog, finishWorkout, reopenWorkout, type SessionItem, type SessionSummary } from '@/db/queries/schedule';
 import type { SessionStatus } from '@/features/schedule/schedule';
-import { getSession, useSession } from '@/features/timer/store';
+import { closeSession, getSession, useSession } from '@/features/timer/store';
 import { today } from '@/lib/dates';
 
 /** Before logging a session planned later: asks first, unless it is already begun. */
@@ -47,11 +47,62 @@ export function openExercise(session: SessionSummary, item: SessionItem, withTim
   confirmEarly(session, withTimer ? 'Start' : 'Log', () => confirmTimer(item, open));
 }
 
+/** "Delete log": asks, then removes what was logged in the session. */
+export function confirmDelete(session: SessionSummary) {
+  const { workoutId: id } = session;
+  if (!id) return;
+  Alert.alert(
+    'Delete log?',
+    'The exercises and sets logged in this session will be deleted. This cannot be undone.',
+    [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete log',
+        style: 'destructive',
+        onPress: () => {
+          // A timer left running on one of these exercises goes too.
+          const running = getSession();
+          if (running && session.items.some((item) => item.exerciseLogId === running.exerciseLogId)) {
+            closeSession();
+          }
+          deleteWorkout(id);
+          // A free session no longer exists; a planned one goes back to planned or missed.
+          if (!session.scheduledSessionId) router.back();
+        },
+      },
+    ],
+  );
+}
+
+/** Finishes a session with exercises left. An exercise still being timed would be lost: asks first. */
+export function finishSession(session: SessionSummary, then: (workoutId: string) => void) {
+  const { workoutId: id } = session;
+  if (!id) return;
+  const finish = () => {
+    finishWorkout(id);
+    then(id);
+  };
+  const running = getSession();
+  const own = running?.timer && session.items.some((item) => item.exerciseLogId === running.exerciseLogId);
+  if (!running || !own) return finish();
+  Alert.alert(`${running.exerciseName} is not saved`, 'Its timer and sets will be lost if you finish now.', [
+    { text: 'Cancel', style: 'cancel' },
+    {
+      text: 'Finish anyway',
+      style: 'destructive',
+      onPress: () => {
+        closeSession();
+        finish();
+      },
+    },
+  ]);
+}
+
 export type SessionAction = {
   /** Status to show: a timer running on an exercise already begins the session. */
   status: SessionStatus;
-  /** Null once every exercise is logged. */
-  next: { title: 'Start session' | 'Continue session'; run: () => void } | null;
+  /** Null once every exercise is logged. A session finished early can be resumed. */
+  next: { title: 'Start session' | 'Continue session' | 'Resume session'; run: () => void } | null;
 };
 
 /**
@@ -70,8 +121,11 @@ export function useSessionAction(session: SessionSummary | null): SessionAction 
     status: underWay ? 'in_progress' : session.status,
     next: item
       ? {
-          title: underWay ? 'Continue session' : 'Start session',
-          run: () => openExercise(session, item, current == null),
+          title: underWay ? 'Continue session' : session.status === 'done' ? 'Resume session' : 'Start session',
+          run: () => {
+            if (session.ended && session.workoutId) reopenWorkout(session.workoutId);
+            openExercise(session, item, current == null);
+          },
         }
       : null,
   };

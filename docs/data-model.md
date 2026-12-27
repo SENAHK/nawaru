@@ -64,7 +64,7 @@ Trois blocs : **catalogue** (exercices, lecture seule en V1), **plan** (programm
 | `name` | text | EN |
 | `description` | text | |
 | `instructions` | text | Consignes d'exécution |
-| `category` | enum | `fingers`, `strength`, `climbing`, `mobility`, `conditioning`, `warmup` |
+| `category` | enum | `fingers`, `strength` (affichée **Conditioning**), `climbing`, `mobility`, `warmup`. `conditioning` est retirée : plus aucun exercice ne l'utilise, la valeur reste acceptée pour les anciennes versions de l'app |
 | `dosage_scheme` | enum | `reps`, `isometric`, `intervals`, `circuit`, `slots`, `free_duration` |
 | `default_effort_scale` | enum | `rpe`, `rir`, `feel` |
 | `unilateral_allowed` | bool | |
@@ -213,7 +213,7 @@ Règles :
 | `athlete_id` | fk | |
 | `scheduled_session_id` | fk nullable, unique | Null = séance libre. Valide la séance prévue **sans la déplacer** |
 | `performed_on` | date | Date réelle (peut différer de `scheduled_date`) |
-| `started_at`, `ended_at` | timestamp nullable | Plus écrits ni lus par l'app (une séance n'a plus de début ni de fin) ; gardés pour les anciennes données et versions |
+| `started_at`, `ended_at` | timestamp nullable | `ended_at` : séance terminée à la main avant le dernier exercice (`Finish session`, thème Film), elle compte alors comme faite ; `null` après `Resume`. `started_at` n'est plus écrit ni lu, gardé pour les anciennes données et versions |
 | `notes` | text | |
 
 ### `exercise_log`

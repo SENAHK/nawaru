@@ -1,13 +1,19 @@
+import { categories } from '@/db/enums';
 import type { Category, DosageScheme, EffortScale, FingerCount, GripType, Measure } from '@/db/enums';
 
 export const categoryLabels: Record<Category, string> = {
   fingers: 'Fingers',
-  strength: 'Strength',
-  climbing: 'Climbing / Skills',
-  mobility: 'Mobility / Flexibility',
+  // Stored as `strength`; shown as Conditioning (docs/data-model.md).
+  strength: 'Conditioning',
+  climbing: 'Climbing',
+  mobility: 'Mobility',
+  // Retired: no exercise uses it. Kept because the database still accepts the value.
   conditioning: 'Conditioning',
   warmup: 'Warm-up',
 };
+
+/** Categories offered to the user, without the retired one. */
+export const shownCategories: readonly Category[] = categories.filter((category) => category !== 'conditioning');
 
 export const schemeLabels: Record<DosageScheme, string> = {
   reps: 'Reps',

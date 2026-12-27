@@ -32,12 +32,14 @@ export function currentProgramWeek(sessions: { date: string; week: number }[], t
 export type WorkoutProgress = {
   loggedExercises: number;
   exercises: number;
+  /** Finished by hand before every exercise was logged. */
+  ended?: boolean;
 };
 
-/** Deduced from the exercises: there is nothing to start or finish by hand (docs/screens.md §3.2). */
+/** Deduced from the exercises, unless the session was finished early by hand (docs/screens.md §3.2). */
 export function sessionStatus(date: string, today: string, workout: WorkoutProgress | null): SessionStatus {
   if (workout && workout.loggedExercises > 0) {
-    return workout.loggedExercises < workout.exercises ? 'in_progress' : 'done';
+    return workout.loggedExercises < workout.exercises && !workout.ended ? 'in_progress' : 'done';
   }
   return date < today ? 'missed' : 'planned';
 }

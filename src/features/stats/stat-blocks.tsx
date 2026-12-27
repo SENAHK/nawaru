@@ -240,7 +240,7 @@ export function FamilyTiles({ data, bodyweightKg, gradeSystem, showSessions }: T
     tiles.push(
       <StatTile
         key="strength"
-        label="Strength reps"
+        label="Conditioning reps"
         value={formatNumber(strength.reps)}
         detail={[
           `${formatNumber(strength.sets)} sets`,
