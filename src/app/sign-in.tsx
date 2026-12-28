@@ -1,18 +1,20 @@
 import { useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
+import { AppleSignInButton } from '@/components/apple-sign-in-button';
 import { Halo } from '@/components/halo';
 import { Illustration } from '@/components/illustrations';
 import { Button } from '@/components/button';
 import { TextField } from '@/components/text-field';
+import { signInWithApple } from '@/sync/apple-sign-in';
 import { ensureAccountData, useSyncStatus } from '@/sync/controller';
 import { reviewAccountEmail } from '@/sync/config';
 import { supabase } from '@/sync/supabase';
 import { space, useTheme } from '@/theme';
 
-// Sign-in with a code sent by email (docs/sync.md §5). Once signed
+// Sign-in with a code sent by email, or with Apple on iOS (docs/sync.md §5). Once signed
 // in, the sync controller downloads the account's data or uploads this
 // device's; the navigator then moves on to onboarding or the app by itself.
 // Supabase codes are 6 to 10 digits long (project setting). The App Store
@@ -72,6 +74,19 @@ export default function SignInScreen() {
     const { error: failure } = await supabase.auth.signInWithPassword({ email: normalizedEmail, password });
     setBusy(false);
     if (failure) setError(failure.message);
+  };
+
+  const continueWithApple = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await signInWithApple();
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : String(failure));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const useAnotherEmail = () => {
@@ -135,6 +150,14 @@ export default function SignInScreen() {
               disabled={busy || !email.includes('@')}
               onPress={sendCode}
             />
+            {Platform.OS === 'ios' ? (
+              <View style={styles.apple}>
+                <AppleSignInButton onPress={continueWithApple} />
+                <AppText variant="bodySm" color="textSecondary" style={styles.centered}>
+                  Already have an account? Share the same email with Apple. Hiding it creates a new account.
+                </AppText>
+              </View>
+            ) : null}
           </>
         ) : step === 'password' ? (
           <>
@@ -191,5 +214,6 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   content: { paddingHorizontal: space[4], gap: space[6] },
   heading: { alignItems: 'center', gap: space[2] },
+  apple: { gap: space[2] },
   centered: { textAlign: 'center' },
 });

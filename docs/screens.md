@@ -96,7 +96,7 @@ Bottom sheets (non routées, `Sheet` = feuille native `pageSheet`) : `GripSheet`
 
 ### S0a Sign in
 
-Premier écran tant que l'appareil ne contient pas les données du compte connecté. Deux étapes : email, puis code reçu par email (`signInWithOtp` puis `verifyOtp`, voir `sync.md` §5). Une fois connecté, la synchro tire les données du compte (ou envoie celles de l'appareil), puis l'app passe d'elle-même à l'onboarding si le compte n'a pas encore de profil, sinon à Today.
+Premier écran tant que l'appareil ne contient pas les données du compte connecté. Deux étapes : email, puis code reçu par email (`signInWithOtp` puis `verifyOtp`, voir `sync.md` §5). Sur iOS, la première étape propose aussi `Continue with Apple`, avec un rappel : masquer son adresse crée un nouveau compte. Une fois connecté, la synchro tire les données du compte (ou envoie celles de l'appareil), puis l'app passe d'elle-même à l'onboarding si le compte n'a pas encore de profil, sinon à Today.
 
 ### S0 Onboarding (premier lancement d'un compte)
 
@@ -104,7 +104,7 @@ Un seul écran, défilant.
 
 | Champ | Composant | Défaut | Obligatoire |
 | --- | --- | --- | --- |
-| Name | Champ texte | | Oui |
+| Name | Champ texte | Nom donné par Apple, sinon vide | Oui |
 | Weight unit | SegmentedControl `kg` / `lbs` | `kg` | Oui |
 | Boulder grades | SegmentedControl `Font` / `V-scale` | `Font` | Oui |
 | Route grades | SegmentedControl `French` / `YDS` | `French` | Oui |

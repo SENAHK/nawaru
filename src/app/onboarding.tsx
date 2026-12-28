@@ -10,6 +10,7 @@ import { SegmentedControl } from '@/components/segmented-control';
 import { Stepper } from '@/components/stepper';
 import { TextField } from '@/components/text-field';
 import { completeOnboarding, type OnboardingValues } from '@/db/queries/profile';
+import { useSyncStatus } from '@/sync/controller';
 import { space, useTheme } from '@/theme';
 
 type Units = Required<Pick<OnboardingValues, 'weightUnit' | 'boulderGradeSystem' | 'routeGradeSystem'>>;
@@ -22,7 +23,10 @@ const KG_PER_LB = 0.45359237;
 export default function OnboardingScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const [name, setName] = useState('');
+  const { suggestedName } = useSyncStatus();
+  /** Null until edited: the suggested name can arrive after the screen opens. */
+  const [typedName, setName] = useState<string | null>(null);
+  const name = typedName ?? suggestedName ?? '';
   const [units, setUnits] = useState<Units>({
     weightUnit: 'kg',
     boulderGradeSystem: 'font',
