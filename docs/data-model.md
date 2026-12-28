@@ -67,7 +67,7 @@ Trois blocs : **catalogue** (exercices, lecture seule en V1), **plan** (programm
 | `category` | enum | `fingers`, `strength` (affichée **Conditioning**), `climbing`, `mobility`, `warmup`. `conditioning` est retirée : plus aucun exercice ne l'utilise, la valeur reste acceptée pour les anciennes versions de l'app |
 | `dosage_scheme` | enum | `reps`, `isometric`, `intervals`, `circuit`, `slots`, `free_duration` |
 | `default_effort_scale` | enum | `rpe`, `rir`, `feel` |
-| `unilateral_allowed` | bool | |
+| `unilateral_allowed` | bool | Le côté n'entre pas dans l'historique des charges : si la version sur un côté change nettement la charge, c'est un exercice à part (`calf-raises` et `single-leg-calf-raises`) |
 | `is_testable` | bool | Peut produire une `reference` (ex : max hang 10s) |
 | `load_on_bodyweight` | bool | Défaut `true` : la charge s'ajoute au poids du corps, affichée signée (`+5 kg`, `BW`). `false` : charge soulevée seule (haltères, barre, finger lifts), affichée `70 kg` |
 

@@ -392,7 +392,7 @@ describe('enrollments', () => {
 describe('library', () => {
   it('lists the seeded exercises with muscles and equipment', () => {
     const library = getLibrary();
-    assert.equal(library.length, 46);
+    assert.equal(library.length, 76);
     const hangs = library.find((item) => item.name === 'Max hangs')!;
     assert.ok(hangs.equipment.some((gear) => gear.name === 'Hangboard'));
     assert.ok(hangs.muscles.some((muscle) => muscle.role === 'primary'));
@@ -555,7 +555,7 @@ describe('settings and backup', () => {
     const counts = Object.fromEntries(
       Object.entries(backup.tables as Record<string, unknown[]>).map(([name, rows]) => [name, rows.length]),
     );
-    assert.ok(counts.exercise === 46 && counts.set_log > 0);
+    assert.ok(counts.exercise === 76 && counts.set_log > 0);
 
     // Changes after the export are rolled back by the import.
     updateProfile({ displayName: 'Changed' });
@@ -577,7 +577,7 @@ describe('settings and backup', () => {
       () => importBackup({ app: 'nawaru', format: 1, schemaVersion: 1, tables: { exercise: [{ bogus: 1 }] } }),
       /Unknown column/,
     );
-    assert.equal(getLibrary().length, 46);
+    assert.equal(getLibrary().length, 76);
   });
 
   it('rolls back an import that breaks a foreign key', () => {
@@ -608,7 +608,7 @@ describe('settings and backup', () => {
     assert.equal(lifts.loadOnBodyweight, false);
     const [hangs] = db.select().from(schema.exercise).where(slug('max-hang')).all();
     assert.equal(hangs.loadOnBodyweight, true);
-    assert.equal(getLibrary().length, 46);
+    assert.equal(getLibrary().length, 76);
   });
 
   it('moves an old random exercise id to its catalog id, with every row pointing at it', () => {
