@@ -131,7 +131,7 @@ Action : `Get started` crée le `user_profile` et ouvre Home, sans coach ni prog
 5. **Missed** (section repliée par défaut, visible seulement s'il y en a) : séances manquées des 7 derniers jours. Un tap ouvre S3.
 6. **This week** : deux petites stats côte à côte, `Sessions` (`3 / 5` faites / prévues cette semaine) et `Last max hang` (valeur et prise de la dernière référence, ou `No test yet`).
 
-**État vide** (aucune séance aujourd'hui ; sinon la carte de séance suit directement la carte Programs) : le titre `Rest day` et le texte `Next: Wed 14 Jan · Finger strength`, ou `No session planned` s'il n'y a rien à venir. Le bouton `Add exercise` reste visible. Dans le thème Film, une tente illustre le jour de repos (pas l'état sans programme).
+**État vide** (aucune séance aujourd'hui ; sinon la carte de séance suit directement la carte Programs) : le titre `Rest day` et le texte `Next: Wed 14 Jan · Finger strength`, ou `No session planned` s'il n'y a rien à venir. Le bouton `Add exercise` reste visible. Dans le thème Film, une tente illustre le jour de repos, en bas à droite du titre (pas l'état sans programme).
 
 **Aucun programme actif** : le titre `Start a program`, le texte `Create your own or follow one from your coach.` et le bouton `Go to programs`.
 

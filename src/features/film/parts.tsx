@@ -50,8 +50,8 @@ export function CategoryPhoto({ category, width, height, style }: { category: Ca
 /** The tent of a rest day. Decorative: the title says it. */
 export function RestPhoto({ style }: { style?: StyleProp<ViewStyle> }) {
   return (
-    <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={style}>
-      <Image source={require('@/assets/images/film/rest.webp')} contentFit="contain" style={styles.restPhoto} />
+    <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.restPhoto, style]}>
+      <Image source={require('@/assets/images/film/rest.webp')} contentFit="contain" style={styles.fill} />
     </View>
   );
 }
@@ -188,8 +188,8 @@ export function FilmButton({ title, onPress, look = 'main', icon: Icon, disabled
   );
 }
 
-export function AddExerciseButton({ onPress }: { onPress: () => void }) {
-  return <FilmButton look="quiet" icon={Plus} title="Add exercise" onPress={onPress} />;
+export function AddExerciseButton({ onPress, style }: { onPress: () => void; style?: StyleProp<ViewStyle> }) {
+  return <FilmButton look="quiet" icon={Plus} title="Add exercise" onPress={onPress} style={style} />;
 }
 
 type RoundButtonProps = { icon: LucideIcon; label: string; onPress: () => void; onLongPress?: () => void; onPressOut?: () => void; dark?: boolean; onCard?: boolean };
@@ -282,7 +282,8 @@ export function SessionRing({ items, diameter, glow, accessibilityLabel, childre
 export const printInk = (category: Category) => filmDarkCategories[category].onFill;
 
 const styles = StyleSheet.create({
-  restPhoto: { width: 184, height: 140 },
+  restPhoto: { width: 176, aspectRatio: 176 / 134 },
+  fill: { flex: 1 },
   figures: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: space[3] },
   pair: { justifyContent: 'flex-start', gap: space[12] },
   figure: { gap: 7 },
