@@ -22,6 +22,10 @@ When the user asks to change **data** (a program, a session, a prescription, an 
 
 Editing only a `.ts` file changes nothing for the users. Schema changes go through a migration in `supabase/migrations/` (applied with `apply_migration`, then `get_advisors`) and a Drizzle migration for SQLite (`npm run db:generate`).
 
+## Git
+
+The default branch is `master`; there is no `main`. Use `master` as the base of branches, diffs and pull requests (`origin/master`).
+
 ## Commands
 
 Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
