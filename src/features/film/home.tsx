@@ -23,7 +23,7 @@ import { useToday } from '@/lib/use-today';
 import { CutText } from './cut-text';
 import { ExerciseGroups } from './exercise-groups';
 import { loadFigure, volumeLabel } from './figures';
-import { AddExerciseButton, Chevron, FilmButton, FilmCard, printInk, Rise, SectionHead, useFilm, WeekBar } from './parts';
+import { AddExerciseButton, Chevron, FilmButton, FilmCard, printInk, RestPhoto, Rise, SectionHead, useFilm, WeekBar } from './parts';
 
 // Weeks reachable by swiping the day strip.
 const WEEKS_PAST = 3;
@@ -71,6 +71,7 @@ export function FilmHome() {
         {sessions.length === 0 ? (
           <Rise index={1}>
             <FilmCard style={styles.rest}>
+              {data.hasActiveProgram ? <RestPhoto style={styles.restPhoto} /> : null}
               <RestTitle title={empty.title} />
               <AppText color="textSecondary">{empty.subtitle}</AppText>
               {data.hasActiveProgram ? (
@@ -349,6 +350,7 @@ const styles = StyleSheet.create({
   done: { flexDirection: 'row', alignItems: 'center', gap: space[1], paddingHorizontal: space[2], height: 26, borderRadius: 8 },
   inline: { marginBottom: space[4] },
   rest: { gap: space[3] },
+  restPhoto: { alignSelf: 'center', marginTop: space[2], marginBottom: space[1] },
   restAction: { marginTop: space[2] },
   action: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: space[10], paddingHorizontal: space[4] },
   program: { gap: space[4], paddingVertical: space[5] },
