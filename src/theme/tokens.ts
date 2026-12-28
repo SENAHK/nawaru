@@ -576,6 +576,8 @@ export { themePalettes as themeNames } from '../db/enums';
 export type ThemeName = (typeof import('../db/enums').themePalettes)[number];
 /** Theme of a new profile, and of the screens shown before there is one. */
 export const DEFAULT_THEME_NAME: ThemeName = 'film';
+export type ThemePreference = 'dark' | 'light' | 'system';
+export const DEFAULT_THEME: ThemePreference = 'light';
 export type ThemeMode = 'light' | 'dark';
 
 export type ThemeSet = {

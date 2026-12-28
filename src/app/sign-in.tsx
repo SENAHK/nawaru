@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,93 +7,27 @@ import { Halo } from '@/components/halo';
 import { Illustration } from '@/components/illustrations';
 import { Button } from '@/components/button';
 import { TextField } from '@/components/text-field';
-import { signInWithApple } from '@/sync/apple-sign-in';
-import { ensureAccountData, useSyncStatus } from '@/sync/controller';
-import { reviewAccountEmail } from '@/sync/config';
-import { supabase } from '@/sync/supabase';
+import { useSignIn, type SignIn } from '@/features/auth/use-sign-in';
+import { FilmSignIn } from '@/features/film/sign-in';
+import { ensureAccountData } from '@/sync/controller';
 import { space, useTheme } from '@/theme';
-
-// Sign-in with a code sent by email, or with Apple on iOS (docs/sync.md §5). Once signed
-// in, the sync controller downloads the account's data or uploads this
-// device's; the navigator then moves on to onboarding or the app by itself.
-// Supabase codes are 6 to 10 digits long (project setting). The App Store
-// review account signs in with a password instead (reviewAccountEmail).
-const CODE_MIN = 6;
-const CODE_MAX = 10;
 
 const ILLUSTRATION_SIZE = 140;
 
+// S0a Sign in (docs/screens.md), with a code sent by email, or with Apple on
+// iOS (docs/sync.md §5). Once signed in, the sync controller downloads the
+// account's data or uploads this device's; the navigator then moves on to
+// onboarding or the app by itself.
 export default function SignInScreen() {
+  const { film } = useTheme();
+  const form = useSignIn();
+  return film ? <FilmSignIn form={form} /> : <PlainSignIn form={form} />;
+}
+
+/** Signing back in on a device whose profile has another theme. */
+function PlainSignIn({ form }: { form: SignIn }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const status = useSyncStatus();
-  const [email, setEmail] = useState('');
-  const [code, setCode] = useState('');
-  const [password, setPassword] = useState('');
-  const [step, setStep] = useState<'email' | 'code' | 'password'>('email');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const signedIn = status.auth === 'signed-in';
-
-  const normalizedEmail = email.trim().toLowerCase();
-
-  const sendCode = async () => {
-    if (!supabase) return;
-    if (normalizedEmail === reviewAccountEmail) {
-      setError(null);
-      setStep('password');
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    const { error: failure } = await supabase.auth.signInWithOtp({ email: normalizedEmail });
-    setBusy(false);
-    if (failure) setError(failure.message);
-    else setStep('code');
-  };
-
-  const verify = async () => {
-    if (!supabase) return;
-    setBusy(true);
-    setError(null);
-    const { error: failure } = await supabase.auth.verifyOtp({
-      email: normalizedEmail,
-      token: code.trim(),
-      type: 'email',
-    });
-    setBusy(false);
-    if (failure) setError(failure.message);
-  };
-
-  const signInWithPassword = async () => {
-    if (!supabase) return;
-    setBusy(true);
-    setError(null);
-    const { error: failure } = await supabase.auth.signInWithPassword({ email: normalizedEmail, password });
-    setBusy(false);
-    if (failure) setError(failure.message);
-  };
-
-  const continueWithApple = async () => {
-    if (busy) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await signInWithApple();
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const useAnotherEmail = () => {
-    setStep('email');
-    setCode('');
-    setPassword('');
-    setError(null);
-  };
 
   return (
     <KeyboardAvoidingView behavior="padding" style={[styles.root, { backgroundColor: colors.bg }]}>
@@ -111,30 +44,30 @@ export default function SignInScreen() {
             Nawaru
           </AppText>
           <AppText color="textSecondary" style={styles.centered}>
-            {signedIn
+            {form.signedIn
               ? 'Getting your training data ready…'
-              : step === 'email'
+              : form.step === 'email'
                 ? 'Sign in with your email. We send you a code, no password needed.'
-                : step === 'password'
-                  ? `Enter the password of ${email.trim()}.`
-                  : `Enter the code sent to ${email.trim()}.`}
+                : form.step === 'password'
+                  ? `Enter the password of ${form.email.trim()}.`
+                  : `Enter the code sent to ${form.email.trim()}.`}
           </AppText>
         </View>
 
-        {signedIn ? (
-          status.adoptError ? (
+        {form.signedIn ? (
+          form.adoptError ? (
             <>
-              <AppText color="danger">{status.adoptError}</AppText>
+              <AppText color="danger">{form.adoptError}</AppText>
               <Button title="Try again" size="lg" onPress={() => ensureAccountData()} />
             </>
           ) : (
             <ActivityIndicator color={colors.accent} />
           )
-        ) : step === 'email' ? (
+        ) : form.step === 'email' ? (
           <>
             <TextField
-              value={email}
-              onChangeText={setEmail}
+              value={form.email}
+              onChangeText={form.setEmail}
               placeholder="you@example.com"
               autoCapitalize="none"
               autoCorrect={false}
@@ -142,28 +75,28 @@ export default function SignInScreen() {
               keyboardType="email-address"
               textContentType="emailAddress"
               returnKeyType="send"
-              onSubmitEditing={sendCode}
+              onSubmitEditing={form.sendCode}
             />
             <Button
-              title={busy ? 'Sending…' : 'Send code'}
+              title={form.busy ? 'Sending…' : 'Send code'}
               size="lg"
-              disabled={busy || !email.includes('@')}
-              onPress={sendCode}
+              disabled={!form.emailReady}
+              onPress={form.sendCode}
             />
             {Platform.OS === 'ios' ? (
               <View style={styles.apple}>
-                <AppleSignInButton onPress={continueWithApple} />
+                <AppleSignInButton onPress={form.continueWithApple} />
                 <AppText variant="bodySm" color="textSecondary" style={styles.centered}>
                   Already have an account? Share the same email with Apple. Hiding it creates a new account.
                 </AppText>
               </View>
             ) : null}
           </>
-        ) : step === 'password' ? (
+        ) : form.step === 'password' ? (
           <>
             <TextField
-              value={password}
-              onChangeText={setPassword}
+              value={form.password}
+              onChangeText={form.setPassword}
               placeholder="Password"
               secureTextEntry
               autoCapitalize="none"
@@ -171,40 +104,40 @@ export default function SignInScreen() {
               textContentType="password"
               autoComplete="current-password"
               returnKeyType="done"
-              onSubmitEditing={signInWithPassword}
+              onSubmitEditing={form.signInWithPassword}
             />
             <Button
-              title={busy ? 'Checking…' : 'Sign in'}
+              title={form.busy ? 'Checking…' : 'Sign in'}
               size="lg"
-              disabled={busy || password.length === 0}
-              onPress={signInWithPassword}
+              disabled={!form.passwordReady}
+              onPress={form.signInWithPassword}
             />
-            <Button title="Use another email" variant="ghost" onPress={useAnotherEmail} />
+            <Button title="Use another email" variant="ghost" onPress={form.changeEmail} />
           </>
         ) : (
           <>
             <TextField
-              value={code}
-              onChangeText={(text) => setCode(text.replace(/\D/g, '').slice(0, CODE_MAX))}
+              value={form.code}
+              onChangeText={form.setCode}
               placeholder="Code"
               keyboardType="number-pad"
               textContentType="oneTimeCode"
               autoComplete="one-time-code"
               returnKeyType="done"
-              onSubmitEditing={verify}
+              onSubmitEditing={form.verify}
             />
             <Button
-              title={busy ? 'Checking…' : 'Sign in'}
+              title={form.busy ? 'Checking…' : 'Sign in'}
               size="lg"
-              disabled={busy || code.length < CODE_MIN}
-              onPress={verify}
+              disabled={!form.codeReady}
+              onPress={form.verify}
             />
-            <Button title="Send a new code" variant="ghost" disabled={busy} onPress={sendCode} />
-            <Button title="Use another email" variant="ghost" onPress={useAnotherEmail} />
+            <Button title="Send a new code" variant="ghost" disabled={form.busy} onPress={form.sendCode} />
+            <Button title="Use another email" variant="ghost" onPress={form.changeEmail} />
           </>
         )}
 
-        {error ? <AppText color="danger">{error}</AppText> : null}
+        {form.error ? <AppText color="danger">{form.error}</AppText> : null}
       </ScrollView>
     </KeyboardAvoidingView>
   );

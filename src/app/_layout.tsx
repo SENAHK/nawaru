@@ -12,7 +12,7 @@ import {
   InterTight_800ExtraBold,
 } from '@expo-google-fonts/inter-tight';
 import { useFonts } from 'expo-font';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider, usePathname } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, usePathname, type Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -31,6 +31,7 @@ import { refreshDbQueries, useDbQuery } from '@/db/use-db-version';
 import { listCoachClients } from '@/features/coaching/api';
 import { clearClientData } from '@/features/coaching/client-data';
 import { resetSpace, setHasClients, useSpace } from '@/features/coaching/space';
+import { useCoachStep } from '@/features/onboarding/coach-step';
 import { setActivityColors } from '@/features/timer/live-activity';
 import { restoreSession } from '@/features/timer/store';
 import { startSync, useSyncStatus } from '@/sync/controller';
@@ -109,9 +110,28 @@ function RootNavigator() {
   const needsAccount =
     sync.auth !== 'local-only' && (sync.auth !== 'signed-in' || deviceAccount !== sync.userId);
   const onboarded = useDbQuery(() => getAthlete() != null, 'athlete');
+  // New here: the pages that present the app come before the sign-in. Not when
+  // this device already holds a profile or an account that signs back in.
+  const introduced = deviceAccount != null || onboarded;
+  // Last onboarding step, once the profile exists (docs/screens.md, S0b).
+  const coachStep = useCoachStep();
+  const ready = !needsAccount && onboarded && !coachStep;
   // Athlete or coach space: each has its own tab bar (docs/screens.md §1.1).
   // The switch shows once the server says this account has clients.
   const { space } = useSpace();
+  // Named on every guard: by default the router opens the first available route
+  // in alphabetical order. Route names, which the generated link types lack.
+  const entry = (needsAccount
+    ? introduced || sync.auth === 'signed-in'
+      ? 'sign-in'
+      : 'welcome'
+    : !onboarded
+      ? 'onboarding'
+      : coachStep
+        ? 'onboarding-coach'
+        : space === 'coach'
+          ? 'coach'
+          : '(tabs)') as Href;
   useEffect(() => {
     if (needsAccount) {
       resetSpace();
@@ -152,19 +172,28 @@ function RootNavigator() {
     <ThemeProvider value={navigationTheme}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={headerOptions}>
-        <Stack.Protected guard={needsAccount}>
+        <Stack.Protected guard={needsAccount && !introduced} redirectTo={entry}>
+          <Stack.Screen name="welcome" options={{ headerShown: false }} />
+          <Stack.Screen name="intro/week" options={{ headerShown: false }} />
+          <Stack.Screen name="intro/timer" options={{ headerShown: false }} />
+          <Stack.Screen name="intro/coach" options={{ headerShown: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={needsAccount} redirectTo={entry}>
           <Stack.Screen name="sign-in" options={{ headerShown: false }} />
         </Stack.Protected>
-        <Stack.Protected guard={!needsAccount && !onboarded}>
+        <Stack.Protected guard={!needsAccount && !onboarded} redirectTo={entry}>
           <Stack.Screen name="onboarding" options={{ headerShown: false }} />
         </Stack.Protected>
-        <Stack.Protected guard={!needsAccount && onboarded && space === 'athlete'}>
+        <Stack.Protected guard={!needsAccount && onboarded && coachStep} redirectTo={entry}>
+          <Stack.Screen name="onboarding-coach" options={{ headerShown: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={ready && space === 'athlete'} redirectTo={entry}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         </Stack.Protected>
-        <Stack.Protected guard={!needsAccount && onboarded && space === 'coach'}>
+        <Stack.Protected guard={ready && space === 'coach'} redirectTo={entry}>
           <Stack.Screen name="coach" options={{ headerShown: false }} />
         </Stack.Protected>
-        <Stack.Protected guard={!needsAccount && onboarded}>
+        <Stack.Protected guard={ready} redirectTo={entry}>
           {/* The sheet draws its own header, as add-exercise does. */}
           <Stack.Screen name="profile" options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="session/[scheduledSessionId]" options={{ title: 'Session' }} />

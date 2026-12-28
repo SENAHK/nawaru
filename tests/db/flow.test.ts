@@ -79,6 +79,7 @@ describe('database flow', () => {
     completeOnboarding({ displayName: 'Mike', weightUnit: 'kg', boulderGradeSystem: 'font', routeGradeSystem: 'french', bodyweightKg: 70 });
     assert.equal(getAthlete()?.displayName, 'Mike');
     assert.equal(getAthlete()?.palette, 'film');
+    assert.equal(getAthlete()?.theme, 'light');
     assert.deepEqual(getProgramsOverview(), { active: [], mine: [], archived: [] });
     assert.equal(db.select().from(schema.userProfile).all().length, 1);
   });

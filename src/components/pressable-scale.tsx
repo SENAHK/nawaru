@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Animated, Easing, Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { motion, opacity } from '@/theme';
@@ -25,6 +25,9 @@ export function PressableScale({ style, children, disabled, onPressIn, onPressOu
   // Not `useAnimatedValue`: react-native-web does not have it.
   const [pressed] = useState(() => new Animated.Value(0));
   const reducedMotion = useReducedMotion();
+  // The animated opacity comes last: start from the one asked for, e.g. disabled.
+  const asked = StyleSheet.flatten(style)?.opacity;
+  const baseOpacity = typeof asked === 'number' ? asked : REST;
   const animate = (toValue: number, duration: number) =>
     Animated.timing(pressed, {
       toValue,
@@ -47,7 +50,7 @@ export function PressableScale({ style, children, disabled, onPressIn, onPressOu
         style,
         {
           transform: [{ scale: pressed.interpolate({ inputRange: [0, 1], outputRange: [REST, motion.pressScale] }) }],
-          opacity: pressed.interpolate({ inputRange: [0, 1], outputRange: [REST, PRESSED_OPACITY] }),
+          opacity: pressed.interpolate({ inputRange: [0, 1], outputRange: [baseOpacity, baseOpacity * PRESSED_OPACITY] }),
         },
       ]}
       {...rest}>
