@@ -1,10 +1,10 @@
+import { Image } from 'expo-image';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
 import { AppleSignInButton } from '@/components/apple-sign-in-button';
 import { Halo } from '@/components/halo';
-import { Illustration } from '@/components/illustrations';
 import { Button } from '@/components/button';
 import { TextField } from '@/components/text-field';
 import { useSignIn, type SignIn } from '@/features/auth/use-sign-in';
@@ -12,7 +12,7 @@ import { FilmSignIn } from '@/features/film/sign-in';
 import { ensureAccountData } from '@/sync/controller';
 import { space, useTheme } from '@/theme';
 
-const ILLUSTRATION_SIZE = 140;
+const LOGO_SIZE = 120;
 
 // S0a Sign in (docs/screens.md), with a code sent by email, or with Apple on
 // iOS (docs/sync.md §5). Once signed in, the sync controller downloads the
@@ -39,7 +39,7 @@ function PlainSignIn({ form }: { form: SignIn }) {
           { paddingTop: insets.top + space[8], paddingBottom: insets.bottom + space[6] },
         ]}>
         <View style={styles.heading}>
-          <Illustration name="mountain" size={ILLUSTRATION_SIZE} />
+          <Image source={require('@/assets/images/logo.png')} contentFit="contain" style={styles.logo} />
           <AppText variant="title1" accessibilityRole="header" style={styles.centered}>
             Nawaru
           </AppText>
@@ -144,6 +144,7 @@ function PlainSignIn({ form }: { form: SignIn }) {
 }
 
 const styles = StyleSheet.create({
+  logo: { width: LOGO_SIZE, height: LOGO_SIZE },
   root: { flex: 1 },
   content: { paddingHorizontal: space[4], gap: space[6] },
   heading: { alignItems: 'center', gap: space[2] },

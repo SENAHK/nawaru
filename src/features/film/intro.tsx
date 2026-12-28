@@ -176,6 +176,7 @@ export function WelcomePage() {
       left={
         <>
           <View style={styles.brand}>
+            <Image source={require('@/assets/images/logo.png')} contentFit="contain" style={styles.logo} />
             <SceneText strong size={20}>
               Nawaru
             </SceneText>
@@ -478,7 +479,8 @@ const styles = StyleSheet.create({
   words: { paddingTop: space[5], paddingHorizontal: space[5], gap: space[3] },
   footer: { paddingTop: space[5], paddingHorizontal: space[4], gap: 6 },
 
-  brand: { position: 'absolute', left: 20, top: 16 },
+  brand: { position: 'absolute', left: 20, top: 14, flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  logo: { width: 32, height: 32 },
   promise: { position: 'absolute', left: 20, gap: space[2] },
 
   week: { position: 'absolute', left: 0, right: 0, top: 10 },
