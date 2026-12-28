@@ -23,12 +23,14 @@ import { useToday } from '@/lib/use-today';
 import { CutText } from './cut-text';
 import { ExerciseGroups } from './exercise-groups';
 import { loadFigure, volumeLabel } from './figures';
-import { AddExerciseButton, Chevron, FilmButton, FilmCard, printInk, Rise, SectionHead, useFilm, WeekBar } from './parts';
+import { AddExerciseButton, Chevron, FilmButton, FilmCard, printInk, RestPhoto, Rise, SectionHead, useFilm, WeekBar } from './parts';
 
 // Weeks reachable by swiping the day strip.
 const WEEKS_PAST = 3;
 const WEEKS_AHEAD = 1;
 const ACTION_HEIGHT = 60;
+/** Least width of the text beside the tent: the date fits on one line. */
+const REST_TEXT = 132;
 
 /** Home of the Film theme: the session of the day is one card, its action always in reach. */
 export function FilmHome() {
@@ -44,6 +46,7 @@ export function FilmHome() {
   const sessions = [...data.sessions, ...data.freeSessions];
   const pending = sessions.find((session) => session.status !== 'done') ?? null;
   const empty = emptyDay(data.next, data.hasActiveProgram);
+  const { fontScale } = useWindowDimensions();
 
   return (
     <Screen
@@ -72,11 +75,22 @@ export function FilmHome() {
           <Rise index={1}>
             <FilmCard style={styles.rest}>
               <RestTitle title={empty.title} />
-              <AppText color="textSecondary">{empty.subtitle}</AppText>
               {data.hasActiveProgram ? (
-                <AddExerciseButton onPress={() => router.push('/add-exercise')} />
+                <>
+                  <View style={styles.restRow}>
+                    <View style={[styles.restText, { flexBasis: REST_TEXT * Math.min(fontScale, 1.5) }]}>
+                      {/* Beside the tent there is room for the date, then the session. */}
+                      <AppText color="textSecondary">{empty.subtitle.replace(' · ', '\n')}</AppText>
+                    </View>
+                    <RestPhoto style={styles.restPhoto} />
+                  </View>
+                  <AddExerciseButton onPress={() => router.push('/add-exercise')} />
+                </>
               ) : (
-                <FilmButton title="Go to programs" onPress={() => router.navigate('/programs')} style={styles.restAction} />
+                <>
+                  <AppText color="textSecondary">{empty.subtitle}</AppText>
+                  <FilmButton title="Go to programs" onPress={() => router.navigate('/programs')} style={styles.restAction} />
+                </>
               )}
             </FilmCard>
           </Rise>
@@ -349,6 +363,10 @@ const styles = StyleSheet.create({
   done: { flexDirection: 'row', alignItems: 'center', gap: space[1], paddingHorizontal: space[2], height: 26, borderRadius: 8 },
   inline: { marginBottom: space[4] },
   rest: { gap: space[3] },
+  restRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space[2] },
+  restText: { flexGrow: 1, flexShrink: 0, alignSelf: 'stretch' },
+  // Rises next to the end of the title.
+  restPhoto: { flexShrink: 1, marginTop: -space[4], marginRight: -space[1] },
   restAction: { marginTop: space[2] },
   action: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: space[10], paddingHorizontal: space[4] },
   program: { gap: space[4], paddingVertical: space[5] },
