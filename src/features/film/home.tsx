@@ -29,7 +29,7 @@ import { AddExerciseButton, Chevron, FilmButton, FilmCard, printInk, RestPhoto, 
 const WEEKS_PAST = 3;
 const WEEKS_AHEAD = 1;
 const ACTION_HEIGHT = 60;
-/** Least width of the text beside the tent: its button fits on one line. */
+/** Least width of the text beside the tent: the date fits on one line. */
 const REST_TEXT = 132;
 
 /** Home of the Film theme: the session of the day is one card, its action always in reach. */
@@ -76,14 +76,16 @@ export function FilmHome() {
             <FilmCard style={styles.rest}>
               <RestTitle title={empty.title} />
               {data.hasActiveProgram ? (
-                <View style={styles.restRow}>
-                  <View style={[styles.restText, { flexBasis: REST_TEXT * Math.min(fontScale, 1.5) }]}>
-                    {/* Beside the tent there is room for the date, then the session. */}
-                    <AppText color="textSecondary">{empty.subtitle.replace(' · ', '\n')}</AppText>
-                    <AddExerciseButton onPress={() => router.push('/add-exercise')} style={styles.restAdd} />
+                <>
+                  <View style={styles.restRow}>
+                    <View style={[styles.restText, { flexBasis: REST_TEXT * Math.min(fontScale, 1.5) }]}>
+                      {/* Beside the tent there is room for the date, then the session. */}
+                      <AppText color="textSecondary">{empty.subtitle.replace(' · ', '\n')}</AppText>
+                    </View>
+                    <RestPhoto style={styles.restPhoto} />
                   </View>
-                  <RestPhoto style={styles.restPhoto} />
-                </View>
+                  <AddExerciseButton onPress={() => router.push('/add-exercise')} />
+                </>
               ) : (
                 <>
                   <AppText color="textSecondary">{empty.subtitle}</AppText>
@@ -362,8 +364,7 @@ const styles = StyleSheet.create({
   inline: { marginBottom: space[4] },
   rest: { gap: space[3] },
   restRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space[2] },
-  restText: { flexGrow: 1, flexShrink: 0, alignSelf: 'stretch', justifyContent: 'space-between', gap: space[3] },
-  restAdd: { alignSelf: 'flex-start', paddingHorizontal: 0 },
+  restText: { flexGrow: 1, flexShrink: 0, alignSelf: 'stretch' },
   // Rises next to the end of the title.
   restPhoto: { flexShrink: 1, marginTop: -space[4], marginRight: -space[1] },
   restAction: { marginTop: space[2] },

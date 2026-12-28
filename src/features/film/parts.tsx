@@ -188,8 +188,8 @@ export function FilmButton({ title, onPress, look = 'main', icon: Icon, disabled
   );
 }
 
-export function AddExerciseButton({ onPress, style }: { onPress: () => void; style?: StyleProp<ViewStyle> }) {
-  return <FilmButton look="quiet" icon={Plus} title="Add exercise" onPress={onPress} style={style} />;
+export function AddExerciseButton({ onPress }: { onPress: () => void }) {
+  return <FilmButton look="quiet" icon={Plus} title="Add exercise" onPress={onPress} />;
 }
 
 type RoundButtonProps = { icon: LucideIcon; label: string; onPress: () => void; onLongPress?: () => void; onPressOut?: () => void; dark?: boolean; onCard?: boolean };
