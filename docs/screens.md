@@ -37,8 +37,13 @@ Les réglages (S13) s'ouvrent depuis l'icône `settings` en haut à droite de Ho
 ```
 src/app/
   _layout.tsx                    # Theme, fonts, DB init, sync, sign-in and onboarding gates
+  welcome.tsx                    # S0c Welcome
+  intro/week.tsx                 # S0c Your week
+  intro/timer.tsx                # S0c Timer
+  intro/coach.tsx                # S0c Coached or solo
   sign-in.tsx                    # S0a Sign in
   onboarding.tsx                 # S0
+  onboarding-coach.tsx           # S0b Coach code
   profile.tsx                    # S13a Profile (modal)
   (tabs)/
     _layout.tsx                  # TabBar (athlete space)
@@ -94,23 +99,46 @@ Bottom sheets (non routées, `Sheet` = feuille native `pageSheet`) : `GripSheet`
 
 ## 2. Écrans
 
+Parcours d'un nouveau compte : S0c (4 pages) → S0a → S0 → S0b → Home. Tout est au thème Film, clair : c'est le défaut tant qu'il n'y a pas de profil. Les gardes sont dans `src/app/_layout.tsx` ; `entry` y nomme l'écran d'arrivée, car sans `redirectTo` Expo Router ouvre la première route atteignable par ordre alphabétique.
+
+### S0c Présentation (avant la connexion)
+
+Quatre pages qui présentent l'app (`src/features/film/intro.tsx`). Affichées seulement si l'appareil n'a ni compte ni profil : une session expirée ouvre directement S0a.
+
+| Page | Contenu | Boutons |
+| --- | --- | --- |
+| Welcome | `PLAN`, `HANG`, `SEND` et leur promesse, pile de prises en couleur | `Get started`, `I already have an account` (va à S0a) |
+| Your week, stacked | Quatre jours, une photo de catégorie et deux exercices chacun ; les photos tombent en noir et blanc puis prennent leur couleur, une fois | `Continue`, `Back` |
+| You hang, we count | Timer de démonstration (10 s d'effort, 5 s de repos), une prise par seconde restante ; en pause quand la page n'est pas visible | `Continue`, `Back` |
+| Coached or solo | La séance envoyée par un coach, puis le retour de l'athlète | `Continue` (va à S0a), `Back` |
+
+Les scènes sont dessinées pour 390 pt de large puis mises à l'échelle de la place disponible : leur texte ne suit pas la taille de texte du système, celui des pages oui. Avec les animations réduites, elles sont fixes. Un lecteur d'écran lit une phrase par scène.
+
 ### S0a Sign in
 
-Premier écran tant que l'appareil ne contient pas les données du compte connecté. Deux étapes : email, puis code reçu par email (`signInWithOtp` puis `verifyOtp`, voir `sync.md` §5). Sur iOS, la première étape propose aussi `Continue with Apple`, avec un rappel : masquer son adresse crée un nouveau compte. Une fois connecté, la synchro tire les données du compte (ou envoie celles de l'appareil), puis l'app passe d'elle-même à l'onboarding si le compte n'a pas encore de profil, sinon à Today.
+Écran de connexion tant que l'appareil ne contient pas les données du compte connecté. Deux étapes : email, puis code reçu par email (`signInWithOtp` puis `verifyOtp`, voir `sync.md` §5). Sur iOS, la première étape propose aussi `Continue with Apple`, avec un rappel : masquer son adresse crée un nouveau compte. Une fois connecté, la synchro tire les données du compte (ou envoie celles de l'appareil), puis l'app passe d'elle-même à l'onboarding si le compte n'a pas encore de profil, sinon à Today. La logique est dans `useSignIn` ; la version Film et la version classique (session expirée d'un profil avec un autre thème) n'en sont que l'affichage.
 
-### S0 Onboarding (premier lancement d'un compte)
+### S0 Your setup (premier lancement d'un compte)
 
 Un seul écran, défilant.
 
 | Champ | Composant | Défaut | Obligatoire |
 | --- | --- | --- | --- |
 | Name | Champ texte | Nom donné par Apple, sinon vide | Oui |
-| Weight unit | SegmentedControl `kg` / `lbs` | `kg` | Oui |
-| Boulder grades | SegmentedControl `Font` / `V-scale` | `Font` | Oui |
-| Route grades | SegmentedControl `French` / `YDS` | `French` | Oui |
-| Bodyweight | Stepper décimal | vide | Non (texte d'aide : "Used to show hangs as % of bodyweight") |
+| Weight | Deux options `kg` / `lbs` | `kg` | Oui |
+| Boulders | Deux options `Font` / `V-scale` | `Font` | Oui |
+| Routes | Deux options `French` / `YDS` | `French` | Oui |
+| Bodyweight | Stepper décimal | vide | Non |
 
-Action : `Get started` crée le `user_profile` et ouvre Home, sans coach ni programme. Le seed (bibliothèque d'exercices) est déjà dans la base du téléphone au premier lancement de l'app. Les programmes sont ensuite écrits par un coach et arrivent par la synchro (`sync.md` §6).
+Action : `Continue` crée le `user_profile` (thème Film, mode clair) et ouvre S0b, ou Home sans backend. Le seed (bibliothèque d'exercices) est déjà dans la base du téléphone au premier lancement de l'app. Les programmes sont ensuite écrits par un coach et arrivent par la synchro (`sync.md` §6).
+
+### S0b Coach code
+
+Juste après S0, une seule fois (état en mémoire, `src/features/onboarding/coach-step.ts` : fermer l'app à cette étape la saute). Pas de retour, le profil existe déjà.
+
+- Champ `Coach code` et `Join my coach` : mêmes règles et mêmes erreurs que S14 (`useJoinCoach`). Le profil est envoyé au serveur avant le code.
+- `I coach climbers` : ouvre l'espace Coach.
+- `Not now, start training` : Home. Le code reste possible plus tard, dans S14.
 
 ### S1 Home
 

@@ -2,6 +2,7 @@ import { createContext, use, useEffect, useMemo, useState, type ReactNode } from
 import { Appearance, useColorScheme } from 'react-native';
 
 import {
+  DEFAULT_THEME,
   DEFAULT_THEME_NAME,
   digitCell,
   filmDigitCell,
@@ -19,6 +20,7 @@ import {
   type ColorTokens,
   type GradientTokens,
   type ThemeName,
+  type ThemePreference,
   type TimerPhaseColors,
   type TimerPhaseKey,
   type Tone,
@@ -26,7 +28,6 @@ import {
 
 export * from './tokens';
 
-export type ThemePreference = 'dark' | 'light' | 'system';
 export type ThemeScheme = 'dark' | 'light';
 
 type ThemeContextValue = {
@@ -59,8 +60,6 @@ type ThemeContextValue = {
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
-
-export const DEFAULT_THEME: ThemePreference = 'light';
 
 // Two settings: the theme (sage, lavender, midnight or film, `user_profile.palette`) and the
 // mode (light, dark or system, `user_profile.theme`). Both live in the

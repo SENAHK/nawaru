@@ -1,5 +1,4 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
@@ -12,40 +11,15 @@ import { TextField } from '@/components/text-field';
 import { showToast } from '@/components/toast';
 import { getMyCoaches, type MyCoach } from '@/db/queries/coaching';
 import { useDbQuery } from '@/db/use-db-version';
-import {
-  acceptCoachInvite,
-  endCoachLink,
-  findAthleteLink,
-  formatInviteCode,
-  normalizeInviteCode,
-} from '@/features/coaching/api';
+import { endCoachLink, findAthleteLink } from '@/features/coaching/api';
+import { useJoinCoach } from '@/features/coaching/use-join-coach';
 import { requestSync } from '@/sync/controller';
 import { space } from '@/theme';
-
-const CODE_LENGTH = 8;
 
 // S14 My coach (docs/screens.md): join a coach with their code, or leave one.
 export default function JoinCoachScreen() {
   const coaches = useDbQuery(getMyCoaches, 'my-coaches');
-  const [code, setCode] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const join = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      const { coach_name: coachName } = await acceptCoachInvite(code);
-      // Brings the coach profile, then their programs as they write them.
-      await requestSync();
-      showToast(`${coachName} is now your coach`);
-      router.back();
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure));
-    } finally {
-      setBusy(false);
-    }
-  };
+  const { code, setCode, busy, ready, error, join } = useJoinCoach(() => router.back());
 
   const leave = (coach: MyCoach) =>
     Alert.alert(
@@ -94,8 +68,8 @@ export default function JoinCoachScreen() {
             training: sessions, loads and notes, past ones and free sessions included.
           </AppText>
           <TextField
-            value={code.length > 4 ? formatInviteCode(code) : code}
-            onChangeText={(text) => setCode(normalizeInviteCode(text))}
+            value={code}
+            onChangeText={setCode}
             placeholder="XXXX-XXXX"
             autoCapitalize="characters"
             autoCorrect={false}
@@ -104,7 +78,7 @@ export default function JoinCoachScreen() {
           />
           <Button
             title={busy ? 'Joining…' : 'Join'}
-            disabled={busy || code.length < CODE_LENGTH}
+            disabled={!ready}
             onPress={join}
           />
           {error ? <AppText color="danger">{error}</AppText> : null}
