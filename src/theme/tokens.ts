@@ -574,6 +574,8 @@ const filmDark: FilmTokens = { lemon: f.lemon, ink: f.ink, prints: filmPrints, o
 
 export { themePalettes as themeNames } from '../db/enums';
 export type ThemeName = (typeof import('../db/enums').themePalettes)[number];
+/** Theme of a new profile, and of the screens shown before there is one. */
+export const DEFAULT_THEME_NAME: ThemeName = 'film';
 export type ThemeMode = 'light' | 'dark';
 
 export type ThemeSet = {
