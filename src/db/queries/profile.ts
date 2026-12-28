@@ -1,6 +1,7 @@
 import { and, eq, isNull } from 'drizzle-orm';
 
 import { scheduledDate } from '@/features/schedule/schedule';
+import { DEFAULT_THEME_NAME } from '@/theme/tokens';
 
 import { db, schema } from '../client';
 
@@ -58,7 +59,7 @@ export function enroll(tx: Transaction, athleteId: string, programId: string, st
 /** Creates the athlete profile. Programs come later: from a coach, or the athlete's own. */
 export function completeOnboarding(values: OnboardingValues): void {
   db.insert(userProfile)
-    .values({ ...values, sideSwitchRestS: DEFAULT_SIDE_SWITCH_REST_S })
+    .values({ ...values, sideSwitchRestS: DEFAULT_SIDE_SWITCH_REST_S, palette: DEFAULT_THEME_NAME })
     .run();
 }
 

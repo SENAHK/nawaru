@@ -205,7 +205,7 @@ export const userProfile = sqliteTable(
     prepCountdownS: integer('prep_countdown_s').notNull().default(10),
     sideSwitchRestS: integer('side_switch_rest_s').notNull().default(10),
     theme: text('theme', { enum: themePreferences }).notNull().default('dark'),
-    /** Colour theme. Null (a profile written by an older app) reads as the default. */
+    /** Colour theme. Onboarding writes `DEFAULT_THEME_NAME`; null (a profile written by an older app) reads as it. */
     palette: text('palette', { enum: themePalettes }).default('sage'),
     timerSoundsEnabled: bool('timer_sounds_enabled').notNull().default(true),
     timerVolume: integer('timer_volume').notNull().default(100),

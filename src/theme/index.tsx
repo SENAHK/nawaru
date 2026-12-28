@@ -2,6 +2,7 @@ import { createContext, use, useEffect, useMemo, useState, type ReactNode } from
 import { Appearance, useColorScheme } from 'react-native';
 
 import {
+  DEFAULT_THEME_NAME,
   digitCell,
   filmDigitCell,
   filmTypography,
@@ -60,7 +61,6 @@ type ThemeContextValue = {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export const DEFAULT_THEME: ThemePreference = 'light';
-export const DEFAULT_THEME_NAME: ThemeName = 'sage';
 
 // Two settings: the theme (sage, lavender, midnight or film, `user_profile.palette`) and the
 // mode (light, dark or system, `user_profile.theme`). Both live in the

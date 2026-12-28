@@ -20,7 +20,7 @@ Deux réglages indépendants dans Settings > Appearance, tous deux dans le profi
 
 | Réglage | Valeurs | Colonne |
 | --- | --- | --- |
-| `Theme` | **Sage** (défaut), Lavender, Midnight, Film | `user_profile.palette` (null = défaut, pour les profils écrits par une app plus ancienne) |
+| `Theme` | Sage, Lavender, Midnight, **Film** (défaut) | `user_profile.palette` (écrit à l'onboarding avec `DEFAULT_THEME_NAME` ; null = défaut, pour les profils écrits par une app plus ancienne ; le défaut de colonne reste `sage`, pour ne pas reconstruire la table) |
 | `Mode` | Light, Dark, System | `user_profile.theme` |
 
 - **Sage** : charbon, crème et vert sauge grisé, tiré d'une référence éditoriale sombre ; pas de jaune. Mêmes formes que Lavender (arrondis, pills), **sans halo** (ni écran, ni timer).
