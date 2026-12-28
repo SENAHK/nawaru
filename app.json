@@ -2,13 +2,14 @@
   "expo": {
     "name": "nawaru",
     "slug": "nawaru",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "nawaru",
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "app.nawaru.ios",
+      "usesAppleSignIn": true,
       "icon": "./assets/expo.icon",
       "config": {
         "usesNonExemptEncryption": false
@@ -38,6 +39,7 @@
         }
       ],
       "expo-sqlite",
+      "expo-apple-authentication",
       [
         "expo-audio",
         {

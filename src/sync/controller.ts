@@ -19,6 +19,8 @@ type Snapshot = {
   auth: AuthStatus;
   email: string | null;
   userId: string | null;
+  /** Name given by Apple at the first sign-in, to prefill onboarding. */
+  suggestedName: string | null;
   syncing: boolean;
   /** Fetching or sending this account's data right after sign-in. */
   adopting: boolean;
@@ -31,6 +33,7 @@ let snapshot: Snapshot = {
   auth: supabase ? 'loading' : 'local-only',
   email: null,
   userId: null,
+  suggestedName: null,
   syncing: false,
   adopting: false,
   adoptError: null,
@@ -53,10 +56,12 @@ export function useSyncStatus(): Snapshot {
 }
 
 function applySession(session: Session | null) {
+  const fullName: unknown = session?.user.user_metadata.full_name;
   update({
     auth: session ? 'signed-in' : 'signed-out',
     email: session?.user.email ?? null,
     userId: session?.user.id ?? null,
+    suggestedName: typeof fullName === 'string' ? fullName : null,
   });
   if (session) ensureAccountData().then(() => requestSync());
 }

@@ -45,6 +45,9 @@
 ## 5. Comptes
 
 - Connexion par **code reçu par email** (6 à 10 chiffres selon le réglage du projet ; 8 sur NAWARU) (`signInWithOtp` puis `verifyOtp`), une seule fois par appareil ; la session est gardée dans `expo-sqlite/localStorage`. Pas de mot de passe.
+- **Connexion avec Apple** (iOS, builds 1.2.0 et suivants) : `src/sync/apple-sign-in.ts` ouvre la feuille native, puis échange le jeton d'Apple contre une session (`signInWithIdToken`, avec un nonce). Apple ne donne le nom qu'à la première connexion : il est gardé dans `user_metadata.full_name` et préremplit l'onboarding. Supabase relie la connexion au compte existant si l'adresse est la même ; avec « Masquer mon adresse e-mail », c'est un nouveau compte.
+  - Dashboard Supabase : Authentication → Providers → Apple activé, `app.nawaru.ios` dans « Client IDs » (pas de clé secrète pour le flux natif).
+  - Apple Developer : capability « Sign in with Apple » sur l'App ID, et domaine d'envoi enregistré dans « Sign in with Apple for Email Communication » pour écrire aux adresses masquées.
 - **Compte de review Apple** : `reviewAccountEmail` (`src/sync/config.ts`, `review@nawaru.app`) est la seule adresse qui se connecte par **mot de passe** (`signInWithPassword`), car le testeur d'Apple ne peut pas lire un code envoyé par email. L'écran de connexion n'envoie pas de code à cette adresse et demande le mot de passe à la place. L'utilisateur est créé dans le dashboard Supabase (Authentication → Users → Add user, mot de passe, « Auto Confirm User »).
 - L'app utilise la clé **publishable** ; la clé **secrète** ne sert qu'aux scripts du Mac (`.env`, ignoré par git).
 - Dashboard Supabase : modèle d'email « Magic Link » avec `{{ .Token }}` pour envoyer le code.
