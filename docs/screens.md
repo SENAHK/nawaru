@@ -6,11 +6,11 @@
 
 ### 1.1 Onglets (TabBar)
 
-La TabBar est la barre d'onglets native d'iOS (`NativeTabs` d'Expo Router, effet verre sur iOS 26). Ses icônes sont donc des SF Symbols ; lucide reste la bibliothèque d'icônes du contenu des écrans.
+La TabBar est la barre d'onglets native d'iOS (`NativeTabs` d'Expo Router, effet verre sur iOS 26). Ses icônes sont donc des SF Symbols, sauf celle de Home, le logo en une couleur (`tab-home*.png`, teinté par la barre) ; lucide reste la bibliothèque d'icônes du contenu des écrans.
 
 | Onglet | Icône (SF Symbol) | Écran racine |
 | --- | --- | --- |
-| `Home` | `house` | S1 Home |
+| `Home` | logo, en contour puis plein une fois l'onglet actif | S1 Home |
 | `Calendar` | `calendar` | S2 Calendar |
 | `Programs` | `square.stack.3d.up` | S7 Programs |
 | `Library` | `book` | S11 Library |

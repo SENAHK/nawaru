@@ -19,7 +19,14 @@ export default function TabsLayout() {
       ) : null}
 
       <NativeTabs.Trigger name="(today)">
-        <NativeTabs.Trigger.Icon sf={{ default: 'house', selected: 'house.fill' }} />
+        {/* The logo in one colour, tinted by the tab bar like the SF Symbols. */}
+        <NativeTabs.Trigger.Icon
+          src={{
+            default: require('@/assets/images/tab-home.png'),
+            selected: require('@/assets/images/tab-home-selected.png'),
+          }}
+          renderingMode="template"
+        />
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
 
