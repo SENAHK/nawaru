@@ -1,4 +1,4 @@
-import { Check, Minus, Plus, X } from 'lucide-react-native';
+import { Check, Minus, Plus, X, type LucideIcon } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
@@ -7,12 +7,14 @@ import { Stepper } from '@/components/stepper';
 import type { Category } from '@/db/enums';
 import { setCount } from '@/features/timer/build-steps';
 import { setUnit } from '@/features/timer/labels';
-import type { LogRow } from '@/features/timer/rows';
-import { addClimb, addSet, cycleRow, editRow, skipLastSet, type Session } from '@/features/timer/store';
+import { repeatsBoulders, type LogRow } from '@/features/timer/rows';
+import { addClimb, addSet, cycleRow, editRow, setClimbGrade, skipLastSet, type Session } from '@/features/timer/store';
 import { formatAddedLoad, formatDuration, loadStepper } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { size, space, useTheme } from '@/theme';
 
+import { gradeBeside, gradeHold } from './grade-route';
+import { HoldPhoto } from './holds';
 import { CardHead, FilmButton, FilmCard, printInk, useFilm } from './parts';
 
 const LOAD_SCHEMES = new Set(['reps', 'isometric', 'intervals']);
@@ -64,9 +66,14 @@ export function SetsCard({ session, category, timerActive, onPickGrade }: SetsCa
           return (
             <View key={row.key}>
               {firstOfRound ? (
-                <AppText variant="label" color="textSecondary" style={styles.round}>
-                  {setUnit(dosage)} {row.setIndex}
-                </AppText>
+                <View style={[styles.round, index > 0 && styles.nextRound]}>
+                  <AppText variant="label" color="textSecondary">
+                    {setUnit(dosage)} {row.setIndex}
+                  </AppText>
+                  <AppText variant="label" color="textSecondary">
+                    {gradesFrom(session, row.setIndex)}
+                  </AppText>
+                </View>
               ) : null}
               <SetLine
                 row={row}
@@ -138,7 +145,8 @@ function SetLine({ row, session, category, timerActive, current, showLoad, onPic
   const number = row.itemIndex ?? (freeDuration && row.setIndex > 1 ? row.setIndex - 1 : row.setIndex);
   const side = row.side === 'left' ? 'L' : row.side === 'right' ? 'R' : '';
   const name = climb ? `Climb ${number}` : `Set ${number}${side ? ` ${side === 'L' ? 'left' : 'right'}` : ''}`;
-  const muted = !row.done && !row.edited && !current;
+  const untouched = !row.done && !row.edited;
+  const muted = untouched && !current;
   // The timer, or the climb itself, says it is done: a tap only changes the result.
   const resultOnly = timerActive || freeDuration;
   // The time of a free session has nothing to tick.
@@ -156,15 +164,17 @@ function SetLine({ row, session, category, timerActive, current, showLoad, onPic
         </AppText>
       </View>
 
-      {climb ? (
+      {climb && row.grade ? (
+        <GradeStepper row={row} grade={row.grade} name={name} system={session.gradeSystem} muted={untouched} onPickGrade={onPickGrade} />
+      ) : climb ? (
         <PressableScale
           accessibilityRole="button"
-          accessibilityLabel={`${name}, ${row.grade ?? 'no grade'}`}
+          accessibilityLabel={`${name}, no grade`}
           accessibilityHint="Picks a grade"
           onPress={onPickGrade}
           style={[styles.grade, { backgroundColor: film.step }]}>
-          <AppText variant="bodyStrong" color={row.grade ? 'textPrimary' : 'textSecondary'}>
-            {row.grade ?? 'Add grade'}
+          <AppText variant="bodyStrong" color="textSecondary">
+            Add grade
           </AppText>
         </PressableScale>
       ) : (
@@ -229,6 +239,72 @@ function SetLine({ row, session, category, timerActive, current, showLoad, onPic
   );
 }
 
+/** Where the grades of a round come from, while they are the same. */
+function gradesFrom({ rows, dosage, lastGrades }: Session, round: number): string {
+  const climbs = rows.filter((row) => row.setIndex === round);
+  if (!repeatsBoulders(dosage) || climbs.every((row) => row.grade == null)) return '';
+  if (round === 1) {
+    // Absent from a timer saved by an older version of the app.
+    return climbs.every((row) => row.grade === (lastGrades?.[(row.itemIndex ?? 0) - 1] ?? null)) ? 'As last time' : '';
+  }
+  const before = rows.filter((row) => row.setIndex === round - 1);
+  const same = climbs.every((row) =>
+    before.some((other) => other.itemIndex === row.itemIndex && other.side === row.side && other.grade === row.grade),
+  );
+  return same ? `As round ${round - 1}` : '';
+}
+
+type GradeStepperProps = {
+  row: LogRow;
+  grade: string;
+  name: string;
+  system: Session['gradeSystem'];
+  /** Suggested, not confirmed yet. */
+  muted: boolean;
+  onPickGrade: () => void;
+};
+
+/** Grade of a climb: − and + for a small change, a tap on the hold for the whole scale. */
+function GradeStepper({ row, grade, name, system, muted, onPickGrade }: GradeStepperProps) {
+  const film = useFilm();
+  const hold = gradeHold(system, grade);
+  return (
+    <View style={[styles.grade, styles.gradeStepper, { backgroundColor: film.step }]}>
+      <GradeStep icon={Minus} label={`${name}, easier`} rowKey={row.key} next={gradeBeside(system, grade, -1)} />
+      <PressableScale
+        accessibilityRole="button"
+        accessibilityLabel={`${name}, ${grade}`}
+        accessibilityHint="Picks a grade"
+        onPress={onPickGrade}
+        style={styles.gradeValue}>
+        {hold ? <HoldPhoto name={hold} style={[styles.hold, muted && styles.suggested]} /> : null}
+        <AppText variant="title3" maxFontSizeMultiplier={1.2} color={muted ? 'textSecondary' : 'textPrimary'} style={styles.gradeText}>
+          {grade}
+        </AppText>
+      </PressableScale>
+      <GradeStep icon={Plus} label={`${name}, harder`} rowKey={row.key} next={gradeBeside(system, grade, 1)} />
+    </View>
+  );
+}
+
+function GradeStep({ icon: Icon, label, rowKey, next }: { icon: LucideIcon; label: string; rowKey: string; next: string | null }) {
+  const { colors } = useTheme();
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: next == null }}
+      disabled={next == null}
+      onPress={() => {
+        haptic.light();
+        setClimbGrade(rowKey, next);
+      }}
+      style={[styles.gradeStep, next == null && styles.end]}>
+      <Icon size={size.icon.sm} strokeWidth={size.iconStroke} color={colors.textSecondary} />
+    </PressableScale>
+  );
+}
+
 const TICK = 44;
 
 const styles = StyleSheet.create({
@@ -237,11 +313,20 @@ const styles = StyleSheet.create({
   columns: { flexDirection: 'row', gap: space[2] },
   column: { flex: 1, textAlign: 'center' },
   tickColumn: { width: TICK },
-  round: { paddingTop: space[4] },
+  round: { flexDirection: 'row', justifyContent: 'space-between', gap: space[2], paddingTop: space[3], paddingBottom: space[3] },
+  nextRound: { paddingTop: space[6] },
   rows: { gap: 6, paddingTop: space[1] },
   line: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   number: { width: 30, height: 30, borderRadius: 9, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
   grade: { flex: 1, minHeight: 48, borderRadius: 14, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  gradeStepper: { flexDirection: 'row', justifyContent: 'space-between' },
+  gradeStep: { width: 44, height: 48, alignItems: 'center', justifyContent: 'center' },
+  end: { opacity: 0.35 },
+  gradeValue: { flex: 1, height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2] },
+  hold: { width: 40, height: 34 },
+  suggested: { opacity: 0.6 },
+  // The holds line up from one row to the next.
+  gradeText: { minWidth: 40 },
   tick: { width: TICK, height: TICK, borderRadius: TICK / 2, alignItems: 'center', justifyContent: 'center' },
   hint: { paddingTop: space[2] },
   actions: { flexDirection: 'row', borderTopWidth: 1, marginTop: space[3] },

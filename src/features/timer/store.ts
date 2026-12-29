@@ -18,7 +18,7 @@ import {
 } from '@/db/queries/log';
 
 import { keepAwakeWithSilence, loadSounds, playCue, stopSilence, unloadSounds } from './audio';
-import { buildSteps, climbRestS, setCount, withSetCount } from './build-steps';
+import { buildSteps, setCount, withSetCount } from './build-steps';
 import { computeCues } from './cues';
 import { endTimerActivity, resendTimerActivity, syncTimerActivity } from './live-activity';
 import * as machine from './machine';
@@ -29,6 +29,8 @@ import {
   applyTimerResults,
   buildPlannedRows,
   nextTick,
+  pickGrade,
+  prefillGrades,
   removeClimbRow,
   removeLastSetRows,
   type LogRow,
@@ -77,7 +79,9 @@ const isActive = (timer: TimerState | null) =>
   timer?.status === 'running' || timer?.status === 'paused';
 
 function rowsFromSaved(data: LogSessionData): LogRow[] {
-  if (data.savedSets.length === 0) return buildPlannedRows(data.dosage, data.targetLoadKg);
+  if (data.savedSets.length === 0) {
+    return prefillGrades(buildPlannedRows(data.dosage, data.targetLoadKg), data.dosage, data.lastGrades);
+  }
   return data.savedSets.map((set) => ({
     key: set.id,
     setIndex: set.setIndex,
@@ -259,25 +263,10 @@ export function cycleRow(key: string): void {
   emit();
 }
 
-/**
- * Grade of a climb. On a boulder climbed several times, the other climbs of the
- * round take it too, unless they were given another one; they are not marked
- * edited, so a climb never done is still dropped when the timer stops.
- */
+/** Grade of a climb, and of the climbs of the same boulder that follow it (`pickGrade`). */
 export function setClimbGrade(key: string, grade: string | null): void {
   if (!session) return;
-  const picked = session.rows.find((row) => row.key === key);
-  if (!picked) return;
-  const sameBoulder = climbRestS(session.dosage) != null;
-  session = {
-    ...session,
-    rows: session.rows.map((row) => {
-      if (row.key === key) return { ...row, grade, edited: true };
-      const sibling = sameBoulder && row.setIndex === picked.setIndex && row.side === picked.side;
-      return sibling && (row.grade == null || row.grade === picked.grade) ? { ...row, grade } : row;
-    }),
-    dirty: true,
-  };
+  session = { ...session, rows: pickGrade(session.rows, session.dosage, key, grade), dirty: true };
   persist();
   emit();
 }

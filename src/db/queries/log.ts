@@ -1,10 +1,11 @@
-import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne } from 'drizzle-orm';
 
 import type { LogRow } from '@/features/timer/rows';
 import type { TimerDosage } from '@/features/timer/types';
 import { today } from '@/lib/dates';
 import { fullDosageSummary } from '@/lib/dosage-summary';
 import { formatLoad } from '@/lib/format';
+import type { BoulderGradeSystem } from '@/lib/grades';
 
 import { db, schema } from '../client';
 import type { Category, DosageScheme, EffortScale, FingerCount, GripType, Measure } from '../enums';
@@ -180,7 +181,9 @@ export type LogSessionData = {
   /** "Prescribed: 6 × 5 × 7s:3s · +5 kg", or null for a free exercise. */
   prescribed: string | null;
   isTest: boolean;
-  gradeSystem: 'font' | 'v_scale';
+  gradeSystem: BoulderGradeSystem;
+  /** Grades of the first round the last time, by climb. Empty without history, or in another system. */
+  lastGrades: (string | null)[];
   dosage: TimerDosage;
   targetLoadKg: number | null;
   /** Load shown signed ("+5 kg") when it adds to bodyweight, plain ("70 kg") otherwise. */
@@ -247,6 +250,7 @@ export function loadLogSession(exerciseLogId: string): LogSessionData | null {
       : null,
     isTest: row.isTest ?? false,
     gradeSystem: athlete.boulderGradeSystem,
+    lastGrades: lastRoundGrades(athlete.id, log, athlete.boulderGradeSystem),
     dosage,
     targetLoadKg: log.targetLoadKg,
     loadOnBodyweight: row.exercise.loadOnBodyweight,
@@ -267,6 +271,41 @@ export function loadLogSession(exerciseLogId: string): LogSessionData | null {
       hapticsEnabled: athlete.hapticsEnabled,
     },
   };
+}
+
+/** Grades of the first round of the latest other log of this exercise that has some. */
+function lastRoundGrades(
+  athleteId: string,
+  log: { id: string; exerciseId: string },
+  system: BoulderGradeSystem,
+): (string | null)[] {
+  const sets = db
+    .select({ logId: exerciseLog.id, itemIndex: setLog.itemIndex, grade: setLog.grade })
+    .from(setLog)
+    .innerJoin(exerciseLog, eq(exerciseLog.id, setLog.exerciseLogId))
+    .innerJoin(workout, eq(workout.id, exerciseLog.workoutId))
+    .where(
+      and(
+        eq(workout.athleteId, athleteId),
+        eq(exerciseLog.exerciseId, log.exerciseId),
+        ne(exerciseLog.id, log.id),
+        eq(setLog.setIndex, 1),
+        eq(setLog.gradeSystem, system),
+        isNotNull(setLog.grade),
+        isNotNull(setLog.itemIndex),
+        isNull(workout.deletedAt),
+        isNull(exerciseLog.deletedAt),
+        isNull(setLog.deletedAt),
+      ),
+    )
+    .orderBy(desc(workout.performedOn), desc(exerciseLog.updatedAt))
+    .limit(50)
+    .all();
+  const grades: (string | null)[] = [];
+  for (const { logId, itemIndex, grade } of sets) {
+    if (logId === sets[0].logId && itemIndex != null) grades[itemIndex - 1] = grade;
+  }
+  return Array.from(grades, (grade) => grade ?? null);
 }
 
 export type LogContext = {

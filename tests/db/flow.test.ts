@@ -210,6 +210,26 @@ describe('database flow', () => {
     assert.deepEqual(free[0].items.map((item) => item.summary), ['3 sets × 5 reps', '3 sets × 5 reps']);
   });
 
+  it('remembers the grades of a circuit for the next time', () => {
+    const [circuit] = db.select().from(schema.exercise).where(eq(schema.exercise.dosageScheme, 'circuit')).all();
+    const first = addFreeExercise(null, getAddExerciseDraft(circuit.id)!);
+    const log = loadLogSession(first)!;
+    assert.deepEqual(log.lastGrades, []);
+    const rows = buildPlannedRows(log.dosage, null).map((row) => ({
+      ...row,
+      done: true,
+      grade: row.setIndex > 1 ? '8A' : row.itemIndex === 2 ? null : `6${'ABC'[row.itemIndex! % 3]}`,
+    }));
+    saveLog(first, rows, log.details, log.gradeSystem);
+    assert.deepEqual(loadLogSession(first)!.lastGrades, []);
+    const second = addFreeExercise(null, getAddExerciseDraft(circuit.id)!);
+    assert.deepEqual(loadLogSession(second)!.lastGrades, ['6B', null, '6A', '6B']);
+
+    // Cleared grades are forgotten, and leave the pyramid of the next tests alone.
+    clearLog(first);
+    assert.deepEqual(loadLogSession(second)!.lastGrades, []);
+  });
+
   it('logs climbs with grades on a free duration exercise', () => {
     const [bouldering] = db
       .select()

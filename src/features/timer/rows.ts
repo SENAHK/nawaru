@@ -3,7 +3,7 @@
 
 import type { SetResult } from '@/db/enums';
 
-import { setCount, sidesOf } from './build-steps';
+import { climbRestS, setCount, sidesOf } from './build-steps';
 import type { StepResult, StepSide, TimerDosage } from './types';
 
 export type LogRow = {
@@ -55,6 +55,43 @@ export function buildPlannedRows(dosage: TimerDosage, loadKg: number | null): Lo
     }
   }
   return rows;
+}
+
+/** The same boulders come back at every round: a grade holds for the next rounds. */
+export const repeatsBoulders = (dosage: TimerDosage) => dosage.scheme === 'circuit' && climbRestS(dosage) == null;
+
+/** Pre-fills the climbs of a circuit with the grades of the last time, by climb number. */
+export function prefillGrades(rows: LogRow[], dosage: TimerDosage, lastGrades: (string | null)[]): LogRow[] {
+  if (!repeatsBoulders(dosage)) return rows;
+  return rows.map((row) => ({ ...row, grade: lastGrades[(row.itemIndex ?? 0) - 1] ?? null }));
+}
+
+/**
+ * Grade of a climb. It also goes to the climbs of the same boulder that have
+ * none, or still have its previous grade:
+ * - boulder climbed several times: the other climbs of the round;
+ * - same boulders at every round: this climb in the next rounds, unless it was
+ *   done or changed by hand with a grade of its own.
+ * They are not marked edited, so a climb never done is still dropped when the
+ * timer stops.
+ */
+export function pickGrade(rows: LogRow[], dosage: TimerDosage, key: string, grade: string | null): LogRow[] {
+  const picked = rows.find((row) => row.key === key);
+  if (!picked) return rows;
+  const sameBoulder = climbRestS(dosage) != null;
+  const repeats = repeatsBoulders(dosage);
+  return rows.map((row) => {
+    if (row.key === key) return { ...row, grade, edited: true };
+    if (row.side !== picked.side) return row;
+    const follows = row.grade == null || row.grade === picked.grade;
+    const sibling = sameBoulder && row.setIndex === picked.setIndex && follows;
+    const nextRound =
+      repeats &&
+      row.itemIndex === picked.itemIndex &&
+      row.setIndex > picked.setIndex &&
+      (row.grade == null || (follows && !row.done && !row.edited));
+    return sibling || nextRound ? { ...row, grade } : row;
+  });
 }
 
 function plannedReps(dosage: TimerDosage): number | null {
@@ -130,7 +167,14 @@ export function addSetRows(rows: LogRow[], dosage: TimerDosage, loadKg: number |
     dosage.scheme === 'circuit' ? { ...dosage, rounds: nextCount } : { ...dosage, sets: nextCount },
     loadKg,
   );
-  return [...rows, ...template.filter((row) => row.setIndex === nextCount)];
+  const previous = repeatsBoulders(dosage) ? rows.filter((row) => row.setIndex === nextCount - 1) : [];
+  const added = template
+    .filter((row) => row.setIndex === nextCount)
+    .map((row) => ({
+      ...row,
+      grade: previous.find((same) => same.itemIndex === row.itemIndex && same.side === row.side)?.grade ?? null,
+    }));
+  return [...rows, ...added];
 }
 
 /** Removes the last set if it has not been performed. Returns null if it cannot be removed. */

@@ -15,11 +15,11 @@ import { clearLog, getLogContext, hasLoggedSets } from '@/db/queries/log';
 import { getExerciseHistory } from '@/db/queries/progress';
 import { isSessionComplete } from '@/db/queries/schedule';
 import { useDbQuery } from '@/db/use-db-version';
-import { GradeSheet } from '@/features/log/grade-sheet';
 import { LogParams } from '@/features/log/log-params';
 import { referenceToast } from '@/features/log/reference-toast';
 import { setCount } from '@/features/timer/build-steps';
 import { setUnit } from '@/features/timer/labels';
+import type { LogRow } from '@/features/timer/rows';
 import {
   closeSession,
   editDetails,
@@ -29,6 +29,7 @@ import {
   setClimbGrade,
   startTimer,
   useSession,
+  type Session,
 } from '@/features/timer/store';
 import { dosageSummary } from '@/lib/dosage-summary';
 import { effortTitles, effortValues, formatEffort } from '@/lib/effort';
@@ -36,6 +37,7 @@ import { formatDuration, formatLoad } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { linearGradient, space, touch, useTheme } from '@/theme';
 
+import { GradeWall } from './grade-wall';
 import { CardHead, CategoryPhoto, FilmButton, FilmCard, RoundButton, useFilm } from './parts';
 import { SetsCard } from './set-list';
 import { FilmTimer } from './timer';
@@ -118,10 +120,12 @@ export function FilmLog() {
     ]);
 
   const grades = (
-    <GradeSheet
+    <GradeWall
       visible={gradeRow != null}
+      climb={gradeRow ? climbName(gradeRow, dosage) : ''}
       system={session.gradeSystem}
       value={gradeRow?.grade ?? null}
+      near={nearGrade(rows, gradeRow)}
       onChange={(grade) => gradeRow && setClimbGrade(gradeRow.key, grade)}
       onRemove={freeDuration && gradeRow && gradeRow.setIndex > 1 ? () => removeClimb(gradeRow.key) : undefined}
       onClose={() => setGradeKey(null)}
@@ -252,6 +256,19 @@ export function FilmLog() {
       </Sheet>
     </View>
   );
+}
+
+/** "Round 1, climb 3", "Slot 2", "Climb 4". */
+function climbName(row: LogRow, dosage: Session['dosage']): string {
+  if (row.itemIndex != null) return `${setUnit(dosage)} ${row.setIndex}, climb ${row.itemIndex}`;
+  // Row 1 of a free duration is its time.
+  return dosage.scheme === 'free_duration' ? `Climb ${row.setIndex - 1}` : `Slot ${row.setIndex}`;
+}
+
+/** Grade of the closest climb before this one: where to start from when it has none. */
+function nearGrade(rows: LogRow[], target: LogRow | null): string | null {
+  const before = target ? rows.slice(0, rows.indexOf(target)) : [];
+  return before.findLast((row) => row.grade != null)?.grade ?? null;
 }
 
 type EffortChipsProps = {

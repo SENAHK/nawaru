@@ -81,7 +81,7 @@ export function SetRow({
             { backgroundColor: colors.track },
             pressed && styles.pressed,
           ]}>
-          <AppText variant="bodyStrong" color={row.grade ? 'textPrimary' : 'textTertiary'}>
+          <AppText variant="bodyStrong" color={!row.grade ? 'textTertiary' : muted ? 'textSecondary' : 'textPrimary'}>
             {row.grade ?? 'Grade'}
           </AppText>
         </Pressable>
