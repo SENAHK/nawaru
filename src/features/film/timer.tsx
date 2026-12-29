@@ -32,6 +32,15 @@ const WORDS_SHARE = 0.36;
 /** Fade of the sets above the controls. */
 const FADE = 56;
 const PLATE = '#0B0A09';
+/** The rock in the colour of each category photo. */
+const rocks: Record<Category, number> = {
+  fingers: require('@/assets/images/film/timer.webp'),
+  climbing: require('@/assets/images/film/timer-climbing.webp'),
+  strength: require('@/assets/images/film/timer-conditioning.webp'),
+  conditioning: require('@/assets/images/film/timer-conditioning.webp'),
+  mobility: require('@/assets/images/film/timer-mobility.webp'),
+  warmup: require('@/assets/images/film/timer-warmup.webp'),
+};
 
 type FilmTimerProps = {
   session: Session;
@@ -43,7 +52,7 @@ type FilmTimerProps = {
 };
 
 /**
- * The timer of the Film theme: a photo of rock that burns away from the top as
+ * The timer of the Film theme: a photo of rock, in the colour of the category, that burns away from the top as
  * the step goes by, the countdown cut out over it. Below, the same grip, edge,
  * load and sets as in the log, to change on the way.
  */
@@ -88,7 +97,7 @@ export function FilmTimer({ session, timer, category, onPickGrade, onClose, onSt
       <View style={[styles.photo, { height: photo }]}>
         <View pointerEvents="none" style={[styles.burn, { height: photo - level }]}>
           <Image
-            source={require('@/assets/images/film/timer.webp')}
+            source={rocks[category]}
             contentFit="cover"
             contentPosition="bottom"
             // Dimmed between efforts: a glance from the wall tells work from rest.
