@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { Check, ChevronDown, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, type LucideIcon } from 'lucide-react-native';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
@@ -14,8 +15,9 @@ import { currentStep, progress, remainingMs } from '@/features/timer/machine';
 import { dispatch, toggleSounds, type Session } from '@/features/timer/store';
 import { useNow } from '@/features/timer/timer-panel';
 import type { TimerState } from '@/features/timer/types';
+import { useStepSlide } from '@/features/timer/use-step-slide';
 import { formatCountdown, formatLoad } from '@/lib/format';
-import { linearGradient, space, touch, useTheme } from '@/theme';
+import { linearGradient, motion, space, touch, useTheme } from '@/theme';
 
 import { CutText } from './cut-text';
 import { CONTROL_RADIUS, FilmButton, RoundButton, useFilm } from './parts';
@@ -31,6 +33,8 @@ const LEAK = 130;
 const WORDS_SHARE = 0.36;
 /** Fade of the sets above the controls. */
 const FADE = 56;
+/** Opacity of the photo outside an effort. */
+const DIMMED = 0.42;
 const PLATE = '#0B0A09';
 /** The rock in the colour of each category photo. */
 const rocks: Record<Category, number> = {
@@ -75,6 +79,12 @@ export function FilmTimer({ session, timer, category, onPickGrade, onClose, onSt
   // A boulder climbed several times is checked climb by climb.
   const byClimb = climbRestS(dosage) != null && step?.repIndex != null;
 
+  // The phase, countdown and plates slide in the direction the timer moves.
+  const slide = useStepSlide(timer);
+  // Dimmed between efforts: a glance from the wall tells work from rest.
+  const light = effort && !paused ? 1 : DIMMED;
+  const lit = useAnimatedStyle(() => ({ opacity: withTiming(light, { duration: motion.slow }) }));
+
   const photo = insets.top + PHOTO;
   const level = Math.round(photo * Math.min(1, progress(timer, now) ?? 0));
   const side = step?.side != null && phase !== 'switch' ? sideName(step.side) : null;
@@ -95,15 +105,14 @@ export function FilmTimer({ session, timer, category, onPickGrade, onClose, onSt
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <StatusBar style="light" />
       <View style={[styles.photo, { height: photo }]}>
-        <View pointerEvents="none" style={[styles.burn, { height: photo - level }]}>
+        <Animated.View pointerEvents="none" style={[styles.burn, { height: photo - level }, lit]}>
           <Image
             source={rocks[category]}
             contentFit="cover"
             contentPosition="bottom"
-            // Dimmed between efforts: a glance from the wall tells work from rest.
-            style={[styles.rock, { height: photo, opacity: effort && !paused ? 1 : 0.42 }]}
+            style={[styles.rock, { height: photo }]}
           />
-        </View>
+        </Animated.View>
         {level > 0 && !paused ? (
           <View
             pointerEvents="none"
@@ -131,7 +140,7 @@ export function FilmTimer({ session, timer, category, onPickGrade, onClose, onSt
           />
         </View>
 
-        <View style={styles.now}>
+        <Animated.View style={[styles.now, slide]}>
           <View accessible accessibilityLabel={words.join(' ')} style={styles.words}>
             {words.map((word) => (
               <CutText key={word} height={WORD} maxWidth={line * WORDS_SHARE} color={film.lemon} label="">
@@ -149,9 +158,9 @@ export function FilmTimer({ session, timer, category, onPickGrade, onClose, onSt
               </AppText>
             ) : null}
           </View>
-        </View>
+        </Animated.View>
 
-        <View style={styles.plates}>
+        <Animated.View style={[styles.plates, slide]}>
           {context ? <Plate whole>{context}</Plate> : <View />}
           {phase === 'rest' ? (
             <PressableScale
@@ -166,7 +175,7 @@ export function FilmTimer({ session, timer, category, onPickGrade, onClose, onSt
             </PressableScale>
           ) : null}
           <Plate>{next}</Plate>
-        </View>
+        </Animated.View>
       </View>
 
       <ScrollView

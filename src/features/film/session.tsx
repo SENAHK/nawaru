@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Check, Ellipsis, Play, Trash2, type LucideIcon } from 'lucide-react-native';
 import { useRef, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { IconButton } from '@/components/icon-button';
@@ -39,6 +39,7 @@ import {
   SessionRing,
   useFilm,
 } from './parts';
+import { useNextExercise } from './use-next-exercise';
 
 const RING = 116;
 
@@ -50,14 +51,17 @@ export function FilmSession({ session }: { session: SessionSummary }) {
   const { status, next } = useSessionAction(session);
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const { items } = session;
+  // Just after a log, the lists stay as they were until the next exercise takes its place.
+  const { shown, logged, style: moving } = useNextExercise(session);
+
+  const { items } = shown;
   const left = items.filter((item) => item.state === 'todo');
   const done = items.filter((item) => item.state !== 'todo');
   const timing = timed?.timer ? items.find((item) => item.exerciseLogId === timed.exerciseLogId) : undefined;
   const underWay = status === 'in_progress';
   // Once over, what was not done is only listed.
   const over = status === 'done';
-  const current = over ? undefined : (timing ?? left[0]);
+  const current = over ? undefined : (logged ?? timing ?? left[0]);
   const others = left.filter((item) => item !== current);
   // Under way, the card of the exercise carries the action.
   const footerAction = next && !underWay ? next : null;
@@ -88,14 +92,16 @@ export function FilmSession({ session }: { session: SessionSummary }) {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingTop: headerPadding, paddingBottom: footerSpace + space[4] }}>
         <View style={styles.content}>
-          <Progress session={session} status={status} left={left} done={done} />
+          <Progress session={shown} status={status} left={left} done={done} />
 
           {/* No `Enter` here: these blocks appear while the exercise covers the screen, where iOS
               leaves a Reanimated view at the top, over the ring. */}
           {current ? (
-            <View>
-              <UpNow item={current} underWay={underWay} timing={current === timing}>
-                {underWay && next ? (
+            <Animated.View style={moving}>
+              <UpNow item={current} underWay={underWay} timing={current === timing} logged={logged != null}>
+                {logged ? (
+                  <LoggedStrip category={logged.category} />
+                ) : underWay && next ? (
                   <>
                     <FilmButton
                       title={current === timing ? 'Open timer' : 'Start timer'}
@@ -109,7 +115,7 @@ export function FilmSession({ session }: { session: SessionSummary }) {
                   </>
                 ) : null}
               </UpNow>
-            </View>
+            </Animated.View>
           ) : null}
 
           {others.length > 0 ? (
@@ -214,16 +220,16 @@ function Progress({ session, status, left, done }: ProgressProps) {
   );
 }
 
-type UpNowProps = { item: SessionItem; underWay: boolean; timing: boolean; children: React.ReactNode };
+type UpNowProps = { item: SessionItem; underWay: boolean; timing: boolean; logged: boolean; children: React.ReactNode };
 
-function UpNow({ item, underWay, timing, children }: UpNowProps) {
+function UpNow({ item, underWay, timing, logged, children }: UpNowProps) {
   const effort = item.effort ? `${item.effort.scale === 'feel' ? effortTitles.feel : item.effort.scale} ${formatEffort(item.effort.scale, item.effort.value)}` : null;
   const detail = [itemDetail(item), effort].filter(Boolean).join(', ');
   return (
     <FilmCard style={styles.upNow}>
       <CategoryPhoto category={item.category} width={116} height={76} style={styles.photo} />
       <AppText variant="label" color="textSecondary">
-        {timing ? 'Timer running' : underWay ? 'Up now' : 'First up'}
+        {logged ? 'Done' : timing ? 'Timer running' : underWay ? 'Up now' : 'First up'}
       </AppText>
       <AppText variant="hero" accessibilityRole="header" style={styles.name}>
         {item.name}
@@ -237,6 +243,19 @@ function UpNow({ item, underWay, timing, children }: UpNowProps) {
       ) : null}
       {children}
     </FilmCard>
+  );
+}
+
+/** In place of the button, before the next exercise comes in. */
+function LoggedStrip({ category }: { category: SessionItem['category'] }) {
+  const film = useFilm();
+  return (
+    <View style={[styles.logged, { backgroundColor: film.prints[category] }]}>
+      <Check size={size.icon.md} strokeWidth={3} color={printInk(category)} />
+      <AppText variant="title3" style={{ color: printInk(category) }}>
+        Logged
+      </AppText>
+    </View>
   );
 }
 
@@ -345,6 +364,17 @@ const styles = StyleSheet.create({
   name: { paddingRight: 116 },
   figures: { marginTop: space[3], marginBottom: space[1], paddingRight: space[5] },
   cardAction: { marginTop: space[2] },
+  // As tall as the button it replaces.
+  logged: {
+    minHeight: 60,
+    marginTop: space[2],
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space[2],
+    borderRadius: CONTROL_RADIUS,
+    borderCurve: 'continuous',
+  },
   list: { paddingVertical: space[1] },
   done: { paddingHorizontal: space[1] },
   doneRow: { minHeight: touch.min, paddingVertical: space[1], flexDirection: 'row', alignItems: 'center', gap: space[3] },

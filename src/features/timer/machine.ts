@@ -154,6 +154,18 @@ export function back(state: TimerState, now: number): TimerState {
   return enterStep({ ...state, results }, targetIndex, now);
 }
 
+/**
+ * Which way the timer moved between two states: 1 forward, -1 back, 0 when it
+ * is on the same step. Restarting a step counts as back. A new step list ("Add
+ * set", "Skip set") moves the index without moving the timer; a resume shifts
+ * the start of the step without restarting it.
+ */
+export function stepDirection(before: TimerState, after: TimerState): 1 | -1 | 0 {
+  if (before.steps !== after.steps) return 0;
+  if (before.stepIndex !== after.stepIndex) return after.stepIndex > before.stepIndex ? 1 : -1;
+  return before.status === after.status && before.stepStartedAt !== after.stepStartedAt ? -1 : 0;
+}
+
 /** "+30s": extends the current rest. */
 export function addRest(state: TimerState, seconds: number): TimerState {
   const step = currentStep(state);

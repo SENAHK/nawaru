@@ -229,6 +229,8 @@ Bordures : 1 pt (`border`), 2 pt pour l'état sélectionné ou focus (`accent`).
 | `motion.base` | 200 ms | Apparition, changement d'onglet |
 | `motion.slow` | 320 ms | Bottom sheet, transition de phase du timer (fondu de couleur) |
 
+- **Timer** : à chaque changement d'étape, la phase, le décompte et la suite glissent depuis la droite, ou depuis la gauche avec `Back` (même si l'étape recommence) (`useStepSlide`). En Film, la photo passe en fondu de l'effort au repos.
+- **Exercice suivant** (Film) : au retour sur la séance après un log, la carte montre l'exercice avec `Logged`, puis sort à gauche et le suivant entre par la droite (`useNextExercise`).
 - Courbe : `easeOut` à l'entrée, `easeIn` à la sortie.
 - "Réduire les animations" (iOS) : fondus seulement, aucun déplacement.
 - **Haptique** (`expo-haptics`) : impact léger au pas d'un stepper ; impact moyen à chaque changement de phase du timer ; notification succès en fin d'exercice.
