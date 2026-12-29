@@ -12,7 +12,7 @@ export function getLibrary(): LibraryExercise[] {
   const athlete = requireAthlete();
   const exercises = db.select().from(exercise).where(isNull(exercise.deletedAt)).orderBy(asc(exercise.name)).all();
   const muscles = db
-    .select({ exerciseId: exerciseMuscle.exerciseId, id: muscle.id, name: muscle.name, role: exerciseMuscle.role })
+    .select({ exerciseId: exerciseMuscle.exerciseId, id: muscle.id, name: muscle.name, region: muscle.bodyRegion, role: exerciseMuscle.role })
     .from(exerciseMuscle)
     .innerJoin(muscle, eq(muscle.id, exerciseMuscle.muscleId))
     .where(isNull(exerciseMuscle.deletedAt))
@@ -40,7 +40,7 @@ export function getLibrary(): LibraryExercise[] {
     scheme: item.dosageScheme,
     muscles: muscles
       .filter((row) => row.exerciseId === item.id)
-      .map(({ id, name, role }) => ({ id, name, role })),
+      .map(({ id, name, region, role }) => ({ id, name, region, role })),
     equipment: gear.filter((row) => row.exerciseId === item.id).map(({ id, name }) => ({ id, name })),
     favorite: favorites.has(item.id),
   }));

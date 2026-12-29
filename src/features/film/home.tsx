@@ -2,7 +2,6 @@ import { router } from 'expo-router';
 import { Check, ChevronDown, Play, Settings } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
 import { ProfileButton } from '@/components/avatar';
@@ -17,7 +16,7 @@ import { confirmEarly, openSession, useSessionAction } from '@/features/session/
 import { emptyDay, weekPages } from '@/features/today/summary';
 import { addDays, mondayOf } from '@/lib/dates';
 import { formatDate, formatGrip } from '@/lib/format';
-import { linearGradient, size, space, touch, useTheme } from '@/theme';
+import { size, space, touch, useTheme } from '@/theme';
 import { useToday } from '@/lib/use-today';
 
 import { CutText } from './cut-text';
@@ -28,11 +27,10 @@ import { AddExerciseButton, Chevron, FilmButton, FilmCard, printInk, RestPhoto, 
 // Weeks reachable by swiping the day strip.
 const WEEKS_PAST = 3;
 const WEEKS_AHEAD = 1;
-const ACTION_HEIGHT = 60;
 /** Least width of the text beside the tent: the date fits on one line. */
 const REST_TEXT = 132;
 
-/** Home of the Film theme: the session of the day is one card, its action always in reach. */
+/** Home of the Film theme: the session of the day is one card, with its actions at the bottom. */
 export function FilmHome() {
   const date = useToday();
   const monday = mondayOf(date);
@@ -44,7 +42,6 @@ export function FilmHome() {
   const programs = useDbQuery(() => getProgramsProgress(date), `programs-progress-${date}`);
 
   const sessions = [...data.sessions, ...data.freeSessions];
-  const pending = sessions.find((session) => session.status !== 'done') ?? null;
   const empty = emptyDay(data.next, data.hasActiveProgram);
   const { fontScale } = useWindowDimensions();
 
@@ -67,7 +64,7 @@ export function FilmHome() {
 
         {sessions.map((session, index) => (
           <Rise key={session.scheduledSessionId ?? session.workoutId} index={1 + index}>
-            <SessionOfDay session={session} inlineAction={session !== pending} />
+            <SessionOfDay session={session} />
           </Rise>
         ))}
 
@@ -111,12 +108,6 @@ export function FilmHome() {
 
         <Missed sessions={data.missed} />
       </ScrollView>
-      {pending ? (
-        // A provider of its own reads the screen's insets, which include the tab bar.
-        <SafeAreaProvider style={StyleSheet.absoluteFill} pointerEvents="box-none">
-          <DayAction session={pending} />
-        </SafeAreaProvider>
-      ) : null}
     </Screen>
   );
 }
@@ -132,25 +123,7 @@ function RestTitle({ title }: { title: string }) {
   );
 }
 
-/** Above the tab bar: starts or continues the session of the day. */
-function DayAction({ session }: { session: SessionSummary }) {
-  const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
-  const { next } = useSessionAction(session, { fromHome: true });
-  if (!next) return null;
-  return (
-    <View
-      pointerEvents="box-none"
-      style={[
-        styles.action,
-        { paddingBottom: insets.bottom + space[3], backgroundImage: linearGradient([`${colors.bg}00`, `${colors.bg}F2 36%`, colors.bg], 180) },
-      ]}>
-      <FilmButton title={next.title} icon={Play} onPress={next.run} />
-    </View>
-  );
-}
-
-function SessionOfDay({ session, inlineAction }: { session: SessionSummary; inlineAction: boolean }) {
+function SessionOfDay({ session }: { session: SessionSummary }) {
   const { width } = useWindowDimensions();
   const film = useFilm();
   const { status, next } = useSessionAction(session, { fromHome: true });
@@ -198,10 +171,15 @@ function SessionOfDay({ session, inlineAction }: { session: SessionSummary; inli
           ) : null}
         </View>
       </PressableScale>
-      <ExerciseGroups items={items} footer={<AddExerciseButton onPress={add} />} />
-      {inlineAction && next && status !== 'done' ? (
-        <FilmButton title={next.title} icon={Play} onPress={next.run} style={styles.inline} />
-      ) : null}
+      <ExerciseGroups
+        items={items}
+        footer={
+          <>
+            {next && status !== 'done' ? <FilmButton title={next.title} icon={Play} onPress={next.run} style={styles.start} /> : null}
+            <AddExerciseButton onPress={add} />
+          </>
+        }
+      />
     </FilmCard>
   );
 }
@@ -351,7 +329,7 @@ function Missed({ sessions }: { sessions: SessionSummary[] }) {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: space[4], gap: space[3], paddingBottom: ACTION_HEIGHT + space[10] },
+  content: { paddingHorizontal: space[4], gap: space[3], paddingBottom: space[16] },
   flex: { flex: 1 },
   section: { marginTop: space[4] },
   stack: { gap: space[2] },
@@ -361,14 +339,13 @@ const styles = StyleSheet.create({
   sessionCount: { alignItems: 'flex-end' },
   origin: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   done: { flexDirection: 'row', alignItems: 'center', gap: space[1], paddingHorizontal: space[2], height: 26, borderRadius: 8 },
-  inline: { marginBottom: space[4] },
+  start: { marginTop: space[4] },
   rest: { gap: space[3] },
   restRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space[2] },
   restText: { flexGrow: 1, flexShrink: 0, alignSelf: 'stretch' },
   // Rises next to the end of the title.
   restPhoto: { flexShrink: 1, marginTop: -space[4], marginRight: -space[1] },
   restAction: { marginTop: space[2] },
-  action: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: space[10], paddingHorizontal: space[4] },
   program: { gap: space[4], paddingVertical: space[5] },
   programHead: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   programName: { flex: 1, gap: space[1] },
