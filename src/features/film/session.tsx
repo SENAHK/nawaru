@@ -111,14 +111,18 @@ export function FilmSession({ session }: { session: SessionSummary }) {
                       style={styles.cardAction}
                     />
                     {current === timing ? null : (
-                      <View style={styles.quietActions}>
-                        <FilmButton look="quiet" title="Log without timer" onPress={() => open(current)} />
-                        {current.added ? <FilmButton look="quiet" title="Remove" onPress={() => confirmRemove(current)} /> : null}
-                      </View>
+                      <FilmButton look="quiet" title="Log without timer" onPress={() => open(current)} />
                     )}
                   </>
-                ) : current.added ? (
-                  <FilmButton look="quiet" title="Remove" onPress={() => confirmRemove(current)} />
+                ) : null}
+                {current.added && !logged && current !== timing ? (
+                  <FilmButton
+                    look="danger"
+                    title="Remove"
+                    onPress={() => confirmRemove(current)}
+                    // Right under the figures before the session starts.
+                    style={underWay ? undefined : styles.cardAction}
+                  />
                 ) : null}
               </UpNow>
             </Animated.View>
@@ -370,7 +374,6 @@ const styles = StyleSheet.create({
   name: { paddingRight: 116 },
   figures: { marginTop: space[3], marginBottom: space[1], paddingRight: space[5] },
   cardAction: { marginTop: space[2] },
-  quietActions: { flexDirection: 'row', justifyContent: 'space-evenly' },
   // As tall as the button it replaces.
   logged: {
     minHeight: 60,

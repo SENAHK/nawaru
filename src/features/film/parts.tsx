@@ -170,7 +170,7 @@ type FilmButtonProps = {
   title: string;
   onPress: () => void;
   /** `main` is filled, `card` sits on the background, `quiet` has no fill. */
-  look?: 'main' | 'card' | 'quiet';
+  look?: 'main' | 'card' | 'quiet' | 'danger';
   icon?: LucideIcon;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -178,7 +178,7 @@ type FilmButtonProps = {
 
 export function FilmButton({ title, onPress, look = 'main', icon: Icon, disabled, style }: FilmButtonProps) {
   const { colors } = useTheme();
-  const ink = look === 'main' ? colors.onAccent : colors.textPrimary;
+  const ink = look === 'main' ? colors.onAccent : look === 'danger' ? colors.danger : colors.textPrimary;
   return (
     <PressableScale
       accessibilityRole="button"
@@ -189,6 +189,7 @@ export function FilmButton({ title, onPress, look = 'main', icon: Icon, disabled
         look === 'quiet' ? styles.quiet : styles.button,
         look === 'main' && { backgroundColor: colors.accent },
         look === 'card' && { backgroundColor: colors.card },
+        look === 'danger' && { backgroundColor: colors.dangerSubtle },
         disabled && styles.disabled,
         style,
       ]}>
