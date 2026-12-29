@@ -64,7 +64,7 @@ export function SetsCard({ session, category, timerActive, onPickGrade }: SetsCa
           return (
             <View key={row.key}>
               {firstOfRound ? (
-                <AppText variant="label" color="textSecondary" style={styles.round}>
+                <AppText variant="label" color="textSecondary" style={[styles.round, index > 0 && styles.nextRound]}>
                   {setUnit(dosage)} {row.setIndex}
                 </AppText>
               ) : null}
@@ -237,7 +237,8 @@ const styles = StyleSheet.create({
   columns: { flexDirection: 'row', gap: space[2] },
   column: { flex: 1, textAlign: 'center' },
   tickColumn: { width: TICK },
-  round: { paddingTop: space[4] },
+  round: { paddingTop: space[3], paddingBottom: space[3] },
+  nextRound: { paddingTop: space[6] },
   rows: { gap: 6, paddingTop: space[1] },
   line: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   number: { width: 30, height: 30, borderRadius: 9, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
