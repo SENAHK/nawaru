@@ -2,6 +2,8 @@
 
 > Ambiance **outdoor / nature** : tons minéraux chauds (roche, magnésie, lichen), accent **bruyère** (violet des fleurs d'altitude). Thème **sombre par défaut**, thème clair disponible. Le timer colore sa zone par phase, au-dessus du log ; en mode focus, il passe en **plein écran**, lisible de loin depuis la poutre.
 
+> **Film est l'unique thème de l'app.** Sage, Lavender et Midnight sont dépréciés et voués à disparaître : tout prototype ou nouvelle fonctionnalité ne prend en compte que Film, en clair et en sombre. La référence est l'entrée Film du §2.0 ; là où le reste du document décrit les anciens thèmes (ambiance ci-dessus, palettes, halo, verre, Doto), Film l'emporte.
+
 ## 1. Principes
 
 | Principe | Traduction concrète |
@@ -15,6 +17,8 @@
 ## 2. Couleurs
 
 ### 2.0 Quatre thèmes, deux modes
+
+> Seul **Film** est à prendre en compte. Les trois autres restent décrits ici tant que leur code existe.
 
 Deux réglages indépendants dans Settings > Appearance, tous deux dans le profil (synchronisés) :
 

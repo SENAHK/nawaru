@@ -2,6 +2,8 @@
 
 > Références : `data-model.md` (tables), `design-system.md` (tokens, composants, formats). Les libellés d'interface sont en anglais, comme dans l'app. Tous les écrans fonctionnent hors ligne : ils lisent et écrivent la base SQLite du téléphone, synchronisée en arrière-plan avec Supabase (`sync.md`), donc il n'y a pas d'état de chargement réseau. Seule la connexion demande le réseau.
 
+> Film est l'unique thème de l'app (`design-system.md` §2.0). Les descriptions des « thèmes classiques » concernent des écrans voués à disparaître : une nouvelle fonctionnalité ne se conçoit et ne se décrit que pour Film.
+
 ## 1. Navigation
 
 ### 1.1 Onglets (TabBar)
