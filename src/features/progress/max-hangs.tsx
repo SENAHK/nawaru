@@ -5,11 +5,12 @@ import { AppText } from '@/components/app-text';
 import { Card } from '@/components/card';
 import { ChoiceChip } from '@/components/choice-chip';
 import { EmptyState } from '@/components/empty-state';
+import { KeyFigure } from '@/components/key-figure';
 import { SegmentedControl } from '@/components/segmented-control';
 import { getHangOverview, getHangSeries } from '@/db/queries/progress';
 import { useDbQuery } from '@/db/use-db-version';
 import { formatAddedLoad, formatShortDate } from '@/lib/format';
-import { space } from '@/theme';
+import { space, useTheme } from '@/theme';
 
 import { LineChart } from './line-chart';
 import { formatCombo, percentOfBodyweight, summarize, type HangOverview, type HangSeries } from './stats';
@@ -128,6 +129,8 @@ export function HangChart({ date, overview, combo, series, onSelect }: HangChart
 
 /** A key figure given as text: the number large, its unit ("kg", "%") small and grey. */
 function Figure({ text }: { text: string }) {
+  const { film } = useTheme();
+  if (film) return <KeyFigure>{text}</KeyFigure>;
   const [, value, unit] = /^(.*?)\s?(kg|%)?$/.exec(text) ?? [null, text, undefined];
   return (
     <View accessible accessibilityLabel={text} style={styles.figure}>

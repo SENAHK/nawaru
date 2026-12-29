@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Enter } from '@/components/enter';
+import { KeyFigure } from '@/components/key-figure';
 import { Screen } from '@/components/screen';
 import { Sparkline } from '@/components/sparkline';
 import type { GripType } from '@/db/enums';
@@ -80,7 +81,7 @@ function LoadSummary({ date }: { date: string }) {
             accessible
             accessibilityLabel={`${ratio.toFixed(2)}, ${zoneInfo[zone].label}`}
             style={styles.ratioLine}>
-            <AppText variant="metric">{ratio.toFixed(2)}</AppText>
+            <KeyFigure>{ratio.toFixed(2)}</KeyFigure>
             <View style={styles.zone}>
               <Icon size={size.icon.md} strokeWidth={size.iconStroke} color={zoneColor[zone]} />
               <AppText variant="bodyStrong">{zoneInfo[zone].label}</AppText>
