@@ -1,5 +1,6 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 
+import { tabIcons } from '@/components/tab-icons';
 import { SessionBarAccessory } from '@/features/session/session-bar';
 import { useSession } from '@/features/timer/store';
 import { useTheme } from '@/theme';
@@ -19,36 +20,27 @@ export default function TabsLayout() {
       ) : null}
 
       <NativeTabs.Trigger name="(today)">
-        {/* The logo in one colour, tinted by the tab bar like the SF Symbols. */}
-        <NativeTabs.Trigger.Icon
-          src={{
-            default: require('@/assets/images/tab-home.png'),
-            selected: require('@/assets/images/tab-home-selected.png'),
-          }}
-          renderingMode="template"
-        />
+        <NativeTabs.Trigger.Icon src={tabIcons.home} renderingMode="template" />
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="calendar">
-        <NativeTabs.Trigger.Icon sf="calendar" />
+        <NativeTabs.Trigger.Icon src={tabIcons.calendar} renderingMode="template" />
         <NativeTabs.Trigger.Label>Calendar</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="programs">
-        <NativeTabs.Trigger.Icon
-          sf={{ default: 'square.stack.3d.up', selected: 'square.stack.3d.up.fill' }}
-        />
+        <NativeTabs.Trigger.Icon src={tabIcons.programs} renderingMode="template" />
         <NativeTabs.Trigger.Label>Programs</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="library">
-        <NativeTabs.Trigger.Icon sf={{ default: 'book', selected: 'book.fill' }} />
+        <NativeTabs.Trigger.Icon src={tabIcons.library} renderingMode="template" />
         <NativeTabs.Trigger.Label>Library</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="progress">
-        <NativeTabs.Trigger.Icon sf="chart.line.uptrend.xyaxis" />
+        <NativeTabs.Trigger.Icon src={tabIcons.progress} renderingMode="template" />
         <NativeTabs.Trigger.Label>Progress</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
     </NativeTabs>

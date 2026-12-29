@@ -8,6 +8,7 @@ import {
   loadFigure,
   ringArcs,
   shortDosage,
+  splitUnit,
   volumeLabel,
 } from '../../src/features/film/figures';
 import { nextTick } from '../../src/features/timer/rows';
@@ -21,6 +22,16 @@ const item = (dosage: object, extra: Partial<Item> = {}) =>
   ({ dosage, loadKg: null, loadOnBodyweight: true, category: 'strength', state: 'todo', ...extra }) as Item;
 
 describe('film figures', () => {
+  it('sets the unit of a figure apart', () => {
+    assert.deepEqual(splitUnit('+12.5 kg'), { value: '+12.5', unit: 'kg' });
+    assert.deepEqual(splitUnit('62%'), { value: '62', unit: '%' });
+    assert.deepEqual(splitUnit('45s'), { value: '45', unit: 's' });
+    for (const text of ['BW', '6A+', '6h 20', '0.49', 'RPE 7.5', '3 / 4', '–']) {
+      assert.deepEqual(splitUnit(text), { value: text });
+      assert.ok(canCut(text));
+    }
+  });
+
   it('writes durations and loads', () => {
     assert.deepEqual(durationFigure('Hold', 45), { label: 'Hold', value: '45', unit: 's' });
     assert.deepEqual(durationFigure('Hold', 120), { label: 'Hold', value: '2', unit: 'min' });

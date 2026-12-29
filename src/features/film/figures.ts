@@ -26,6 +26,12 @@ export function loadFigure(kg: number, onBodyweight: boolean): Figure {
   return { label: 'Load', value: `${kg > 0 ? '+' : '−'}${Math.abs(kg)}`, unit: 'kg' };
 }
 
+/** "+5 kg" as its number and its unit, set smaller next to it. "6h 20" and "BW" stay whole. */
+export function splitUnit(text: string): { value: string; unit?: string } {
+  const match = /^(.*\d)\s?(kg|t|min|s|%)$/.exec(text);
+  return match ? { value: match[1], unit: match[2] } : { value: text };
+}
+
 type FigureItem = Pick<SessionItem, 'dosage' | 'loadKg' | 'loadOnBodyweight'>;
 
 /** Up to three big figures: how many, how much, how heavy. */

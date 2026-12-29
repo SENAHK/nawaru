@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
+import { KeyFigure } from '@/components/key-figure';
 import { SectionTitle } from '@/components/section-title';
 import { SegmentedControl } from '@/components/segmented-control';
 import type { Distribution } from '@/db/queries/stats';
@@ -42,9 +43,7 @@ export function StatTile({ label, value, detail }: { label: string; value: strin
       <AppText variant="label" color="textSecondary">
         {label}
       </AppText>
-      <AppText variant="metric" numberOfLines={1} adjustsFontSizeToFit>
-        {value}
-      </AppText>
+      <KeyFigure>{value}</KeyFigure>
       {detail ? (
         <AppText variant="bodySm" color="textSecondary">
           {detail}
@@ -147,7 +146,7 @@ export function LoadRatioCard({ ratio, assumedSessions }: { ratio: LoadRatio; as
       ) : (
         <>
           <View style={styles.ratioLine}>
-            <AppText variant="metric">{ratio.ratio.toFixed(2)}</AppText>
+            <KeyFigure>{ratio.ratio.toFixed(2)}</KeyFigure>
             <View style={styles.zone}>
               {(() => {
                 const Icon = zoneInfo[ratio.zone].icon;

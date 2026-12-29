@@ -6,26 +6,26 @@
 
 ### 1.1 Onglets (TabBar)
 
-La TabBar est la barre d'onglets native d'iOS (`NativeTabs` d'Expo Router, effet verre sur iOS 26). Ses icônes sont donc des SF Symbols, sauf celle de Home, le logo en une couleur (`tab-home*.png`, teinté par la barre) ; lucide reste la bibliothèque d'icônes du contenu des écrans.
+La TabBar est la barre d'onglets native d'iOS (`NativeTabs` d'Expo Router, effet verre sur iOS 26). Elle prend des images, pas des composants React : ses icônes sont donc des icônes lucide exportées en PNG (`assets/images/tab-*.png`, 26 pt en 1x, 2x et 3x, trait 2, et 2.75 une fois l'onglet actif), teintées par la barre comme le logo de Home (`src/components/tab-icons.ts`).
 
-| Onglet | Icône (SF Symbol) | Écran racine |
+| Onglet | Icône (lucide) | Écran racine |
 | --- | --- | --- |
 | `Home` | logo, en contour puis plein une fois l'onglet actif | S1 Home |
-| `Calendar` | `calendar` | S2 Calendar |
-| `Programs` | `square.stack.3d.up` | S7 Programs |
-| `Library` | `book` | S11 Library |
-| `Progress` | `chart.line.uptrend.xyaxis` | S12 Progress |
+| `Calendar` | `calendar-days` | S2 Calendar |
+| `Programs` | `layers` | S7 Programs |
+| `Library` | `book-open` | S11 Library |
+| `Progress` | `chart-line` | S12 Progress |
 
 Les réglages (S13) s'ouvrent depuis l'icône `settings` en haut à droite de Home, ou depuis le profil (S13a).
 
 **Deux espaces.** L'app a un espace Athlète (la TabBar ci-dessus, groupe `(tabs)`) et un espace Coach (`coach/`, TabBar teintée `success`) :
 
-| Onglet coach | Icône (SF Symbol) | Écran racine |
+| Onglet coach | Icône (lucide) | Écran racine |
 | --- | --- | --- |
-| `Activity` | `waveform.path.ecg` | C0 Activity |
-| `Clients` | `person.2` | C1 Clients |
-| `Programs` | `square.stack.3d.up` | C2 Programs |
-| `Library` | `book` | C3 Library |
+| `Activity` | `activity` | C0 Activity |
+| `Clients` | `users` | C1 Clients |
+| `Programs` | `layers` | C2 Programs |
+| `Library` | `book-open` | C3 Library |
 
 - L'avatar en haut à gauche des racines (Home, Activity, Clients, Programs, Library de l'espace Coach) ouvre le profil (S13a), où l'on change d'espace.
 - L'espace courant est gardé sur le téléphone (`src/features/coaching/space.ts`, `localStorage` d'expo-sqlite), pas synchronisé. Le changement passe par les `Stack.Protected` de `src/app/_layout.tsx` : un seul des deux espaces est atteignable à la fois.

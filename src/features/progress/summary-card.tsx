@@ -4,6 +4,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Card } from '@/components/card';
+import { KeyFigure } from '@/components/key-figure';
 import { size, space, useTheme } from '@/theme';
 
 type SummaryCardProps = {
@@ -41,9 +42,7 @@ export function SummaryCard({ title, value, textValue, detail, empty, visual, gl
       ) : (
         <>
           {typeof value === 'string' ? (
-            <AppText variant={textValue ? 'title3' : 'metric'} numberOfLines={1} adjustsFontSizeToFit>
-              {value}
-            </AppText>
+            <KeyFigure words={textValue}>{value}</KeyFigure>
           ) : (
             value
           )}
