@@ -61,7 +61,7 @@ export function FilmSession({ session }: { session: SessionSummary }) {
   const others = left.filter((item) => item !== current);
   // Under way, the card of the exercise carries the action.
   const footerAction = next && !underWay ? next : null;
-  const footerSpace = useFooterSpace(false, footerAction ? 1 : 0, hasBar);
+  const footerSpace = useFooterSpace(footerAction ? 1 : 0, hasBar);
 
   const addExercise = () =>
     confirmEarly(session, 'Log', () =>

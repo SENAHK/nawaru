@@ -37,7 +37,7 @@ function ClassicSession({ session }: { session: SessionSummary | null }) {
   const timerSession = useSession();
   const hasBar = timerSession?.timer != null;
   const { status, next } = useSessionAction(session);
-  const footerSpace = useFooterSpace(false, next ? 1 : 0, hasBar);
+  const footerSpace = useFooterSpace(next ? 1 : 0, hasBar);
   const headerPadding = useManualHeaderPadding();
 
   if (!session) {
