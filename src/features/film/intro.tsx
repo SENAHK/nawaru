@@ -150,12 +150,12 @@ const SHADE = ['rgba(20, 8, 12, 0.38)', 'rgba(20, 8, 12, 0.12)'];
 // 1. Welcome
 
 const ROUTE: Hold[] = [
-  { name: 'edge-pink', width: 150, rotation: -6, dx: -6 },
-  { name: 'pocket-teal', width: 116, rotation: 8, dx: 22 },
-  { name: 'sloper-orange', width: 96, rotation: 20, dx: -22 },
-  { name: 'edge-red', width: 150, rotation: 5, dx: 4 },
+  { name: 'plank-pink', width: 150, rotation: -6, dx: -6 },
+  { name: 'stump-teal', width: 116, rotation: 8, dx: 22 },
+  { name: 'crescent-orange', width: 82, rotation: 10, dx: -22 },
+  { name: 'ridge-red', width: 138, rotation: -10, dx: 4 },
   { name: 'pinch-purple', width: 48, rotation: 70, dx: 20 },
-  { name: 'sloper-pink', width: 92, rotation: -15, dx: -26 },
+  { name: 'pyramid-pink', width: 106, rotation: -8, dx: -26 },
   { name: 'pocket-purple', width: 118, rotation: -7, dx: 16 },
   { name: 'edge-teal', width: 150, rotation: -4, dx: -6 },
 ];
@@ -314,14 +314,14 @@ const REST_S = 5;
 
 const SECONDS: Hold[] = [
   { name: 'edge', width: 92, rotation: -6, dx: -10 },
-  { name: 'pocket', width: 66, rotation: 8, dx: 14 },
+  { name: 'stump', width: 66, rotation: 8, dx: 14 },
   { name: 'sloper', width: 54, rotation: 20, dx: -14 },
-  { name: 'edge', width: 92, rotation: 5, dx: 4 },
+  { name: 'plank', width: 92, rotation: 5, dx: 4 },
   { name: 'pinch', width: 27, rotation: 70, dx: 14 },
-  { name: 'sloper', width: 54, rotation: -15, dx: -12 },
+  { name: 'pyramid', width: 62, rotation: -8, dx: -12 },
   { name: 'pocket', width: 66, rotation: -8, dx: 12 },
-  { name: 'edge', width: 92, rotation: -4, dx: -8 },
-  { name: 'sloper', width: 54, rotation: 40, dx: 16 },
+  { name: 'ridge', width: 82, rotation: -10, dx: -8 },
+  { name: 'crescent', width: 44, rotation: 12, dx: 16 },
   { name: 'pocket', width: 66, rotation: 6, dx: -6 },
 ];
 
@@ -387,12 +387,12 @@ export function TimerPage() {
 
 const ROPE: Hold[] = [
   { name: 'pocket', width: 112, rotation: 8, dx: 8 },
-  { name: 'edge', width: 138, rotation: -6, dx: -4 },
-  { name: 'sloper', width: 92, rotation: 18, dx: 10 },
+  { name: 'plank', width: 138, rotation: -6, dx: -4 },
+  { name: 'crescent', width: 76, rotation: 10, dx: 10 },
   { name: 'pinch', width: 48, rotation: 68, dx: -6 },
-  { name: 'pocket', width: 108, rotation: -7, dx: 8 },
-  { name: 'edge', width: 138, rotation: 5, dx: -2 },
-  { name: 'sloper', width: 92, rotation: -14, dx: 8 },
+  { name: 'stump', width: 108, rotation: -7, dx: 8 },
+  { name: 'ridge', width: 126, rotation: -10, dx: -2 },
+  { name: 'pyramid', width: 104, rotation: -8, dx: 8 },
 ];
 
 const PLANNED = [

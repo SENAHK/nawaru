@@ -1,6 +1,6 @@
 // Holds stacked one above the other (onboarding of the Film theme). Pure.
 
-export type HoldShape = 'edge' | 'pinch' | 'pocket' | 'sloper';
+export type HoldShape = 'edge' | 'pinch' | 'pocket' | 'sloper' | 'ridge' | 'crescent' | 'stump' | 'pyramid' | 'plank';
 
 /** Height over width of each photo. */
 export const HOLD_RATIOS: Record<HoldShape, number> = {
@@ -8,6 +8,11 @@ export const HOLD_RATIOS: Record<HoldShape, number> = {
   pinch: 420 / 191,
   pocket: 311 / 420,
   sloper: 407 / 420,
+  ridge: 275 / 420,
+  crescent: 420 / 337,
+  stump: 314 / 420,
+  pyramid: 352 / 420,
+  plank: 170 / 420,
 };
 
 export type PiledHold<Name extends string = string> = {
