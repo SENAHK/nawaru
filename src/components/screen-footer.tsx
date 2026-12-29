@@ -1,11 +1,9 @@
-import { Stack } from 'expo-router';
 import { useId, type ReactNode } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { Button } from '@/components/button';
-import { HAS_FLOATING_BARS } from '@/lib/platform';
 import { space, touch, useTheme } from '@/theme';
 
 export type FooterAction = {
@@ -18,12 +16,6 @@ export type FooterAction = {
 
 type Props = {
   actions: FooterAction[];
-  /**
-   * Draw the footer over the content instead of using the native toolbar.
-   * Needed in modals: iOS only shows the bottom toolbar of a navigation
-   * controller, and a modal screen has none.
-   */
-  floating?: boolean;
   /** Colour the floating footer fades into; the screen background. */
   background?: string;
   /** Drawn above the actions, such as the running timer's bar. */
@@ -31,39 +23,27 @@ type Props = {
 };
 
 /**
- * The native toolbar is kept for iOS 26 and later. Before, it is an opaque bar
- * too short for our buttons, and expo-router never hides it when the screen
- * goes away: it stayed, empty, under the tab bar.
- */
-function usesToolbar(floating: boolean | undefined) {
-  return HAS_FLOATING_BARS && !floating;
-}
-
-/**
  * Bottom space a scroll view must leave so its last rows clear the footer:
- * `rows` of actions, plus the accessory when there is one. With the native
- * toolbar, `contentInsetAdjustmentBehavior` already clears the actions.
+ * `rows` of actions, plus the accessory when there is one.
  */
-export function useFooterSpace(floating?: boolean, rows = 1, accessory = false) {
+export function useFooterSpace(rows = 1, accessory = false) {
   const insets = useSafeAreaInsets();
-  const accessoryRows = accessory ? 1 : 0;
-  if (usesToolbar(floating) && rows > 0) return touch.workout * accessoryRows + space[3] * accessoryRows;
-  const all = rows + accessoryRows;
+  const all = rows + (accessory ? 1 : 0);
   if (all === 0) return 0;
   return touch.workout * all + space[3] * (all + 1) + insets.bottom;
 }
 
 /**
  * The actions at the bottom of a screen, floating over the content with a
- * fade, like the header. On iOS 26+ (pushed screens) they live in the native
- * bottom toolbar, with the system's blur and edge fade; the
- * screen's scroll view needs `contentInsetAdjustmentBehavior="automatic"`.
- * Elsewhere, and in modals, they sit over a gradient into the background.
+ * fade into the background.
+ *
+ * Not the native toolbar of iOS 26: it takes over the views it shows, and when
+ * it goes away while another screen covers this one (the timer), the view that
+ * replaces them was left at the top left of the screen.
  */
-export function ScreenFooter({ actions, floating, background, accessory }: Props) {
+export function ScreenFooter({ actions, background, accessory }: Props) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
   const id = useId();
 
   const buttons = actions.map((action) => (
@@ -77,28 +57,6 @@ export function ScreenFooter({ actions, floating, background, accessory }: Props
       style={styles.button}
     />
   ));
-
-  if (usesToolbar(floating) && buttons.length > 0) {
-    // Native bar buttons size to their label: the app's own buttons go in a
-    // custom item instead, full width like the other main actions. The
-    // toolbar stays mounted when the accessory comes and goes: removing it
-    // while the screen is covered left its button drawn at the top.
-    return (
-      <>
-        <Stack.Toolbar>
-          <Stack.Toolbar.View hidesSharedBackground>
-            <View style={[styles.row, { width: width - space[4] * 2 }]}>{buttons}</View>
-          </Stack.Toolbar.View>
-        </Stack.Toolbar>
-        {accessory != null ? (
-          // A provider of its own reads the screen's insets, which include the toolbar.
-          <SafeAreaProvider style={StyleSheet.absoluteFill} pointerEvents="box-none">
-            <AboveToolbar>{accessory}</AboveToolbar>
-          </SafeAreaProvider>
-        ) : null}
-      </>
-    );
-  }
 
   const fill = background ?? colors.bg;
   return (
@@ -121,17 +79,7 @@ export function ScreenFooter({ actions, floating, background, accessory }: Props
   );
 }
 
-function AboveToolbar({ children }: { children: ReactNode }) {
-  const insets = useSafeAreaInsets();
-  return (
-    <View pointerEvents="box-none" style={[styles.aboveToolbar, { bottom: insets.bottom + space[3] }]}>
-      {children}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  aboveToolbar: { position: 'absolute', left: space[4], right: space[4] },
   floating: {
     position: 'absolute',
     left: 0,

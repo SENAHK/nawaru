@@ -87,7 +87,7 @@ type DosageStepProps = {
 
 function DosageStep({ draft, target, action, onAction, onChange }: DosageStepProps) {
   const { colors } = useTheme();
-  const footerSpace = useFooterSpace(true);
+  const footerSpace = useFooterSpace();
   const setValue = (key: keyof DosageValues, value: number) =>
     onChange({ ...draft, dosage: { ...draft.dosage, [key]: value } });
   const showLoad = draft.measures.includes('load') && LOAD_SCHEMES.has(draft.scheme);
@@ -156,7 +156,6 @@ function DosageStep({ draft, target, action, onAction, onChange }: DosageStepPro
       </ScrollView>
 
       <ScreenFooter
-        floating
         background={colors.surface}
         actions={[
           { title: 'Add', onPress: () => add(false) },

@@ -59,7 +59,7 @@ function ClassicLog() {
   }>();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const footerSpace = useFooterSpace(true);
+  const footerSpace = useFooterSpace();
   const logged = useDbQuery(() => hasLoggedSets(exerciseLogId), `logged:${exerciseLogId}`);
   const [focus, setFocus] = useState(false);
   const [panelHeight, setPanelHeight] = useState(0);
@@ -235,7 +235,6 @@ function ClassicLog() {
           </ScrollView>
 
           <ScreenFooter
-            floating
             actions={[
               ...(timer ? [] : [{ title: 'Start timer', onPress: startTimer }]),
               { title: timerActive ? 'Stop and save' : 'Save', onPress: timerActive ? confirmStop : save, primary: true },
