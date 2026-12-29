@@ -11,7 +11,7 @@ import { PressableScale } from '@/components/pressable-scale';
 import { Sheet } from '@/components/sheet';
 import { TextField } from '@/components/text-field';
 import { showToast } from '@/components/toast';
-import { clearLog, getLogContext, hasLoggedSets } from '@/db/queries/log';
+import { clearLog, getLogContext, hasLoggedSets, removeExercise } from '@/db/queries/log';
 import { getExerciseHistory } from '@/db/queries/progress';
 import { isSessionComplete } from '@/db/queries/schedule';
 import { useDbQuery } from '@/db/use-db-version';
@@ -104,20 +104,36 @@ export function FilmLog() {
     ]);
   };
 
-  const confirmClear = () =>
-    Alert.alert('Clear this log?', 'The sets, effort and notes of this exercise are removed.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Clear',
-        style: 'destructive',
-        onPress: () => {
-          closeSession();
-          clearLog(exerciseLogId);
-          router.back();
-          showToast('Log cleared');
-        },
-      },
-    ]);
+  const clear = () => {
+    closeSession();
+    clearLog(exerciseLogId);
+    router.back();
+    showToast('Log cleared');
+  };
+  const remove = () => {
+    closeSession();
+    // Without exercises left, the free session is gone: its screen, under this one, closes too.
+    if (removeExercise(exerciseLogId)) router.dismissAll();
+    else router.back();
+    showToast('Exercise removed');
+  };
+  // Prescribed exercises belong to the program: only their log can go.
+  const added = session.prescribed == null;
+  const confirmDelete = () =>
+    added
+      ? Alert.alert(
+          'Remove this exercise?',
+          logged ? 'Its sets, effort and notes are deleted too.' : 'It leaves the session.',
+          [
+            { text: 'Remove exercise', style: 'destructive', onPress: remove },
+            ...(logged ? [{ text: 'Clear log only', onPress: clear }] : []),
+            { text: 'Cancel', style: 'cancel' as const },
+          ],
+        )
+      : Alert.alert('Clear this log?', 'The sets, effort and notes of this exercise are removed.', [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Clear', style: 'destructive', onPress: clear },
+        ]);
 
   const grades = (
     <GradeWall
@@ -178,7 +194,9 @@ export function FilmLog() {
           <AppText variant="label" color="textSecondary" style={styles.position}>
             Exercise {context.position} of {context.total}
           </AppText>
-          {logged ? <RoundButton icon={Trash2} label="Clear log" onPress={confirmClear} /> : null}
+          {added || logged ? (
+            <RoundButton icon={Trash2} label={added ? 'Remove exercise' : 'Clear log'} onPress={confirmDelete} />
+          ) : null}
           <RoundButton icon={Info} label="How to do it" onPress={() => setHelpOpen(true)} />
         </View>
 
