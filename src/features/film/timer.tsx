@@ -9,7 +9,7 @@ import { PressableScale } from '@/components/pressable-scale';
 import type { Category } from '@/db/enums';
 import { LogParams } from '@/features/log/log-params';
 import { climbRestS } from '@/features/timer/build-steps';
-import { phaseLabel, sideName, timerContext, upNext } from '@/features/timer/labels';
+import { manualTarget, phaseLabel, sideName, timerContext, upNext } from '@/features/timer/labels';
 import { currentStep, progress, remainingMs } from '@/features/timer/machine';
 import { dispatch, toggleSounds, type Session } from '@/features/timer/store';
 import { useNow } from '@/features/timer/timer-panel';
@@ -60,12 +60,11 @@ export function FilmTimer({ session, timer, category, onPickGrade, onClose, onSt
   const phase = step?.phase ?? 'done';
   const effort = phase === 'on';
   const remaining = remainingMs(timer, now);
-  const manual = step != null && step.durationS == null;
   const { dosage, settings, details } = session;
+  const target = manualTarget(step, dosage);
+  const manual = target != null;
   // A boulder climbed several times is checked climb by climb.
   const byClimb = climbRestS(dosage) != null && step?.repIndex != null;
-  const count = byClimb ? (step?.repIndex ?? 0) : dosage.scheme === 'circuit' ? (dosage.itemsPerRound ?? 0) : (dosage.reps ?? 0);
-  const unit = byClimb ? `of ${dosage.itemsPerRound ?? 0}` : dosage.scheme === 'circuit' ? 'climbs' : 'reps';
 
   const photo = insets.top + PHOTO;
   const level = Math.round(photo * Math.min(1, progress(timer, now) ?? 0));
@@ -74,7 +73,7 @@ export function FilmTimer({ session, timer, category, onPickGrade, onClose, onSt
   // Stacked beside the countdown: "HANG", "LEFT".
   const words = [...headline.split(' '), ...(side ? [side] : [])];
   const line = width - space[5] * 2;
-  const value = manual ? String(count) : formatCountdown(remaining ?? 0);
+  const value = target ? String(target.count) : formatCountdown(remaining ?? 0);
   const next = upNext(timer, session.usesHangboard, dosage).replace('Up next: ', 'Next: ').replaceAll(' · ', ', ');
   const context = timerContext({ ...session, targetLoadKg: null }, step).replaceAll(' · ', ', ');
   const setup = [
@@ -131,13 +130,13 @@ export function FilmTimer({ session, timer, category, onPickGrade, onClose, onSt
               </CutText>
             ))}
           </View>
-          <View accessible accessibilityLabel={manual ? `${value} ${unit}` : `${value} left`} style={styles.figure}>
+          <View accessible accessibilityLabel={target ? `${value} ${target.unit}` : `${value} left`} style={styles.figure}>
             <CutText height={COUNTDOWN} maxWidth={line * (1 - WORDS_SHARE) - space[3]} color={film.lemon} label="">
               {value}
             </CutText>
-            {manual ? (
+            {target ? (
               <AppText variant="title3" style={{ color: film.lemon }}>
-                {unit}
+                {target.unit}
               </AppText>
             ) : null}
           </View>

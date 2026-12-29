@@ -91,7 +91,7 @@ type StepResult = {
 };
 ```
 
-Temps restant affiché = `stepEndsAt - now` (ou `stepEndsAt - pausedAt` en pause). Chrono montant d'une étape manuelle = `now - stepStartedAt`.
+Temps restant affiché = `stepEndsAt - now` (ou `stepEndsAt - pausedAt` en pause). Une étape manuelle n'affiche pas de chrono.
 
 ### 3.2 Transitions
 
@@ -255,7 +255,7 @@ Tant qu'un timer est `running` ou `paused`, une Live Activity l'affiche sur l'é
 | Dynamic Island minimale (une autre app partage l'île, par exemple la musique) | Le décompte seul |
 | Dynamic Island étendue | Main et phase, contexte, décompte, barre, `Up next` |
 
-Le décompte et la barre sont des vues natives (`Text` et `ProgressView` avec `timerInterval`) : ils avancent seuls, comme un minuteur système, à partir des instants de début et de fin de l'étape. Le libellé de la barre est masqué (`labelsHidden`), sinon iOS ajoute un petit temps écoulé dessous. En pause, le décompte est un texte fixe calculé au moment de la pause (une Live Activity ignore le `pauseTime` d'un `Text` minuté et continue de compter) et la barre affiche l'avancement à cet instant. Une étape manuelle (sans durée) compte vers le haut.
+Le décompte et la barre sont des vues natives (`Text` et `ProgressView` avec `timerInterval`) : ils avancent seuls, comme un minuteur système, à partir des instants de début et de fin de l'étape. Le libellé de la barre est masqué (`labelsHidden`), sinon iOS ajoute un petit temps écoulé dessous. En pause, le décompte est un texte fixe calculé au moment de la pause (une Live Activity ignore le `pauseTime` d'un `Text` minuté et continue de compter) et la barre affiche l'avancement à cet instant. Une étape manuelle (sans durée) n'a ni décompte ni barre, comme dans l'app : elle affiche ce qu'il faut faire (`4 reps`, `5 climbs`, `2 of 3` ; `×4` ou `2/3` dans la Dynamic Island compacte et minimale) jusqu'à la coche.
 
 Le décompte d'une étape s'arrête à `0:00` : seule une mise à jour de l'app fait passer l'activité à l'étape suivante. Sur iPhone, écran verrouillé, iOS laisse passer les premières mises à jour envoyées en arrière-plan puis ignore la suivante sans erreur : sur un Finger lifts, préparation, main gauche, repos entre les côtés et main droite s'affichaient, puis l'activité restait sur la main droite à `0:00` pendant tout le repos (l'app tournait : le bip de fin de la main droite jouait). D'où les deux règles ci-dessous : pas de mise à jour inutile, et des renvois après chaque changement. Une `staleDate` à la fin de l'étape ne sert pas de relais : testé sur simulateur iOS 26, le système ne redessine pas l'activité quand elle passe en `stale`.
 

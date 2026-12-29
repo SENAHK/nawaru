@@ -38,7 +38,7 @@ import {
 } from '@/theme';
 
 import { climbRestS } from './build-steps';
-import { phaseLabel, sideName, timerContext, upNext } from './labels';
+import { manualTarget, phaseLabel, sideName, timerContext, upNext } from './labels';
 import { currentStep, progress, remainingMs } from './machine';
 import { dispatch, toggleSounds, type Session } from './store';
 import type { TimerState } from './types';
@@ -84,16 +84,12 @@ export function TimerPanel({ session, timer, focus, onToggleFocus, onClose }: Ti
   // The rest between sides looks like any rest.
   const palette = timerColors[phase === 'switch' ? 'rest' : phase];
   const remaining = remainingMs(timer, now);
-  const manual = step != null && step.durationS == null;
+  const target = manualTarget(step, session.dosage);
+  const manual = target != null;
   const active = running || paused;
   // A manual step has no clock: it shows what to do, and a check ends it.
   // A boulder climbed several times is checked climb by climb: "2 OF 3".
   const byClimb = climbRestS(session.dosage) != null && step?.repIndex != null;
-  const manualTarget = byClimb
-    ? { count: step?.repIndex ?? 0, unit: `OF ${session.dosage.itemsPerRound ?? 0}` }
-    : session.dosage.scheme === 'circuit'
-      ? { count: session.dosage.itemsPerRound ?? 0, unit: 'CLIMBS' }
-      : { count: session.dosage.reps ?? 0, unit: 'REPS' };
   const ratio = progress(timer, now);
   const { soundsEnabled } = session.settings;
   const context = timerContext(session, step);
@@ -185,13 +181,13 @@ export function TimerPanel({ session, timer, focus, onToggleFocus, onClose }: Ti
           ) : null}
           <ProgressRing show={focus} ratio={ratio} color={palette.fg} track={palette.track}>
             <CountdownDigits
-              value={phase === 'done' ? '✓' : manual ? String(manualTarget.count) : formatCountdown(remaining ?? 0)}
+              value={phase === 'done' ? '✓' : target ? String(target.count) : formatCountdown(remaining ?? 0)}
               textStyle={countdownStyle}
               color={palette.fg}
             />
-            {manual ? (
+            {target ? (
               <AppText variant={focus ? 'displayM' : 'title2'} style={{ color: palette.fg }}>
-                {manualTarget.unit}
+                {target.unit.toUpperCase()}
               </AppText>
             ) : null}
           </ProgressRing>

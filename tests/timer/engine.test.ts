@@ -17,7 +17,7 @@ import {
   stop,
   tick,
 } from '../../src/features/timer/machine';
-import { timerContext, upNext } from '../../src/features/timer/labels';
+import { manualTarget, timerContext, upNext } from '../../src/features/timer/labels';
 import { applyTimerResults, buildPlannedRows } from '../../src/features/timer/rows';
 import type { Cue, TimerDosage, TimerState } from '../../src/features/timer/types';
 
@@ -392,6 +392,16 @@ describe('boulder climbed several times', () => {
         ['on', null],
       ],
     );
+  });
+
+  it('says what to do on a manual step, nothing on a timed one', () => {
+    const reps: TimerDosage = { scheme: 'reps', side: null, sets: 2, reps: 4, restBetweenSetsS: 60 };
+    const targets = (dosage: TimerDosage) => buildSteps(dosage, settings).map((step) => manualTarget(step, dosage));
+    assert.deepEqual(targets(reps), [null, { count: 4, unit: 'reps' }, null, { count: 4, unit: 'reps' }]);
+    assert.deepEqual(targets(transfer).slice(0, 4), [null, { count: 1, unit: 'of 3' }, null, { count: 2, unit: 'of 3' }]);
+    const circuit: TimerDosage = { scheme: 'circuit', side: null, rounds: 1, itemsPerRound: 5 };
+    assert.deepEqual(targets(circuit), [null, { count: 5, unit: 'climbs' }]);
+    assert.equal(manualTarget(null, reps), null);
   });
 
   it('fills only the climbs done', () => {

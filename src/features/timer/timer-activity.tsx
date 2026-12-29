@@ -34,20 +34,20 @@ export type TimerActivityProps = {
   foreground: string;
   /** Epoch ms. */
   startedAt: number;
-  /** Epoch ms; null on a manual step, which counts up instead. */
+  /** Epoch ms; null on a manual step, which shows its `target` instead. */
   endsAt: number | null;
+  /** "4 reps" on a manual step, null on a timed one. */
+  target: { count: number; unit: string } | null;
   /** Epoch ms while paused: the clock stands still at that instant. */
   pausedAt: number | null;
 };
 
 const TimerActivity = (props: TimerActivityProps, environment: LiveActivityEnvironment) => {
   'widget';
-  // A manual step counts up from its start; a day is longer than any of them.
-  const DAY_MS = 86400000;
-  const counting = props.endsAt == null;
+  const target = props.target;
   const interval = {
     lower: new Date(props.startedAt),
-    upper: new Date(props.endsAt ?? props.startedAt + DAY_MS),
+    upper: new Date(props.endsAt ?? props.startedAt),
   };
   const paused = props.pausedAt != null;
   const total = interval.upper.getTime() - interval.lower.getTime();
@@ -55,10 +55,7 @@ const TimerActivity = (props: TimerActivityProps, environment: LiveActivityEnvir
     paused && total > 0 ? Math.min(1, ((props.pausedAt ?? 0) - props.startedAt) / total) : null;
   // A Live Activity ignores the `pauseTime` of a timer text and keeps counting:
   // while paused, the clock is a plain text of the time at the pause.
-  const pausedMs = counting
-    ? (props.pausedAt ?? 0) - props.startedAt
-    : (props.endsAt ?? 0) - (props.pausedAt ?? 0);
-  const pausedS = Math.max(0, counting ? Math.floor(pausedMs / 1000) : Math.ceil(pausedMs / 1000));
+  const pausedS = Math.max(0, Math.ceil(((props.endsAt ?? 0) - (props.pausedAt ?? 0)) / 1000));
   const two = (n: number) => (n < 10 ? '0' + n : String(n));
   const pausedClock =
     pausedS >= 3600
@@ -87,24 +84,41 @@ const TimerActivity = (props: TimerActivityProps, environment: LiveActivityEnvir
   const headline = props.side ? props.side + ' · ' + props.label : props.label;
   const dim = environment.isLuminanceReduced ? 0.6 : 0.8;
 
-  const clock = (size: number, color: string) => {
+  // `short` for the small island views, where the unit does not fit: "×4", or "2/3" climbs.
+  const clock = (size: number, color: string, short = false) => {
     const modifiers = [
       font({ size, weight: 'bold', design: 'rounded' }),
       monospacedDigit(),
       foregroundStyle(color),
       multilineTextAlignment('trailing'),
     ];
+    // A manual step has no clock: it waits for its check, showing what to do.
+    if (target) {
+      const climb = target.unit.indexOf('of ') === 0;
+      return short ? (
+        <Text modifiers={modifiers}>
+          {climb ? target.count + '/' + target.unit.slice(3) : '×' + target.count}
+        </Text>
+      ) : (
+        <HStack spacing={6} alignment="lastTextBaseline">
+          <Text modifiers={modifiers}>{String(target.count)}</Text>
+          <Text modifiers={[font({ size: Math.round(size * 0.45), weight: 'bold' }), foregroundStyle(color), lineLimit(1)]}>
+            {target.unit}
+          </Text>
+        </HStack>
+      );
+    }
     return paused ? (
       <Text modifiers={modifiers}>{pausedClock}</Text>
     ) : (
-      <Text timerInterval={interval} countsDown={!counting} modifiers={modifiers} />
+      <Text timerInterval={interval} countsDown modifiers={modifiers} />
     );
   };
 
   const bar = (color: string) =>
-    pausedProgress != null ? (
+    target ? null : pausedProgress != null ? (
       <ProgressView value={pausedProgress} modifiers={[tint(color)]} />
-    ) : counting ? null : (
+    ) : (
       // Without a hidden label, iOS adds a small elapsed time under the bar.
       <ProgressView
         timerInterval={interval}
@@ -143,9 +157,9 @@ const TimerActivity = (props: TimerActivityProps, environment: LiveActivityEnvir
     ),
     compactLeading: <Image systemName={symbol} color={islandTint} />,
     // A timer text takes all the width it can: hold it to the digits.
-    compactTrailing: <VStack modifiers={[frame({ maxWidth: 52 })]}>{clock(15, islandTint)}</VStack>,
-    // Shown when another app shares the island (music...): the time left, not an icon.
-    minimal: <VStack modifiers={[frame({ maxWidth: 40 })]}>{clock(12, islandTint)}</VStack>,
+    compactTrailing: <VStack modifiers={[frame({ maxWidth: 52 })]}>{clock(15, islandTint, true)}</VStack>,
+    // Shown when another app shares the island (music...): the time left or the reps, not an icon.
+    minimal: <VStack modifiers={[frame({ maxWidth: 40 })]}>{clock(12, islandTint, true)}</VStack>,
     expandedLeading: (
       <VStack alignment="leading" spacing={2} modifiers={[padding({ leading: 8, top: 4 })]}>
         <Text modifiers={[font({ size: 17, weight: 'bold' }), foregroundStyle(islandTint), lineLimit(1)]}>
