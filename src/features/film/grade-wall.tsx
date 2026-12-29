@@ -21,8 +21,8 @@ import { HOLD_RATIO, routeHolds, routeX, shapeOf } from './grade-route';
 import { HoldPhoto } from './holds';
 import { CONTROL_RADIUS, RoundButton, useFilm } from './parts';
 
-/** Finger travel for one grade: more than the marker moves, to stop on the right one. */
-const TRAVEL = 35;
+/** Finger travel for one grade: about what the marker moves, so the whole scale fits in one slide. */
+const TRAVEL = 20;
 /** The route is drawn on a wall of this size, and follows the screen. */
 const WALL_WIDTH = 390;
 const WALL_HEIGHT = 572;
