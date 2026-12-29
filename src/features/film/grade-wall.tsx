@@ -17,7 +17,7 @@ import { haptic } from '@/lib/haptics';
 import { motion, space, useTheme } from '@/theme';
 
 import { CutText } from './cut-text';
-import { HOLD_RATIO, routeHolds, routeX, shapeOf } from './grade-route';
+import { holdRatio, routeHolds, routeX } from './grade-route';
 import { HoldPhoto } from './holds';
 import { CONTROL_RADIUS, RoundButton, useFilm } from './parts';
 
@@ -279,7 +279,7 @@ function Route({ system, index, onChange, hint }: RouteProps) {
             </Svg>
             {holds.map((hold) => {
               const { x, y } = spot(hold.index);
-              const tall = hold.width * HOLD_RATIO[shapeOf(hold.hold)];
+              const tall = hold.width * holdRatio(hold.hold);
               return (
                 <View key={hold.index} style={StyleSheet.absoluteFill}>
                   <AppText variant="bodyStrong" maxFontSizeMultiplier={1} style={[styles.level, { right: width - x + hold.width / 2 + 9, top: y - 11 }]}>

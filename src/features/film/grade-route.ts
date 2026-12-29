@@ -3,37 +3,37 @@
 
 import { boulderGrades, type BoulderGradeSystem } from '@/lib/grades';
 
-export type HoldShape = 'edge' | 'pinch' | 'pocket' | 'sloper';
+import { HOLD_RATIOS, type HoldShape } from './pile';
+
 type Tint = 'orange' | 'pink' | 'purple' | 'red' | 'teal';
 export type GradeHold = `${HoldShape}-${Tint}` | 'pocket-grey' | 'sloper-grey';
 
 /** Height of a hold for a width of 1. */
-export const HOLD_RATIO: Record<HoldShape, number> = { edge: 0.405, pinch: 2.2, pocket: 0.74, sloper: 0.97 };
+export const holdRatio = (hold: GradeHold) => HOLD_RATIOS[hold.split('-')[0] as HoldShape];
 
-export const shapeOf = (hold: GradeHold) => hold.split('-')[0] as HoldShape;
-
-const FONT_TINTS: Record<string, Tint> = { 4: 'teal', 5: 'orange', 6: 'red', 7: 'purple', 8: 'pink' };
-const FONT_SHAPES: Record<string, HoldShape> = { A: 'sloper', B: 'pocket', C: 'pinch' };
+/** One colour per level, from the easiest. */
+const TINTS: Tint[] = ['teal', 'orange', 'red', 'purple', 'pink'];
+/** Each level starts one shape further, so no two levels start with the same hold. */
+const SHAPES: HoldShape[] = ['edge', 'stump', 'crescent', 'pyramid', 'ridge', 'plank', 'pinch', 'pocket', 'sloper'];
+const FONT_STEPS = ['A', 'A+', 'B', 'B+', 'C', 'C+'];
 
 /** V grades have no letter: four of them share a colour. */
 export const V_BAND = 4;
-const V_TINTS: Tint[] = ['teal', 'orange', 'red', 'purple', 'pink'];
-const V_SHAPES: HoldShape[] = ['sloper', 'pocket', 'pinch', 'edge'];
 
-/** The hold that stands for a grade: the colour says the level, the shape the grade in it. */
+/** The hold that stands for a grade, different for each: the colour says the level, the shape the grade in it. */
 export function gradeHold(system: BoulderGradeSystem, grade: string): GradeHold | null {
   const index = boulderGrades(system).indexOf(grade);
   if (index < 0) return null;
-  if (system === 'v_scale') {
-    const band = Math.floor(index / V_BAND);
-    // Shifted by one from a band to the next, so a column is not all the same shape.
-    return `${V_SHAPES[(index + band) % V_SHAPES.length]}-${V_TINTS[band]}`;
-  }
   if (grade === '3') return 'pocket-grey';
   if (grade === '9A') return 'sloper-grey';
-  const tint = FONT_TINTS[grade[0]];
-  if (grade.endsWith('+')) return `edge-${tint}`;
-  return `${FONT_SHAPES[grade[1]] ?? (grade === '4' ? 'pocket' : 'sloper')}-${tint}`;
+  let level = Math.floor(index / V_BAND);
+  let step = index % V_BAND;
+  if (system === 'font') {
+    level = Number(grade[0]) - 4;
+    // 4 and 5 have no letter: only a plain grade and a +.
+    step = level < 2 ? grade.length - 1 : FONT_STEPS.indexOf(grade.slice(1));
+  }
+  return `${SHAPES[(level + step) % SHAPES.length]}-${TINTS[level]}`;
 }
 
 /** The next grade up or down the scale, or null at its ends. */
@@ -54,39 +54,35 @@ export type RouteHold = {
   rotation: number;
 };
 
-type RouteSpot = [grade: string, label: string, hold: GradeHold, x: number, width: number, rotation: number];
+type RouteSpot = [grade: string, label: string, x: number, width: number, rotation: number];
 
 const routes: Record<BoulderGradeSystem, RouteSpot[]> = {
   font: [
-    ['3', '3', 'pocket-grey', 262, 46, -6],
-    ['4', '4', 'edge-teal', 338, 62, 8],
-    ['5', '5', 'sloper-orange', 248, 56, -5],
-    ['6A', '6', 'sloper-red', 330, 66, 4],
-    ['7A', '7', 'pocket-purple', 240, 74, -8],
-    ['8A', '8', 'edge-pink', 336, 88, 6],
-    ['9A', '9', 'sloper-grey', 286, 60, 0],
+    ['3', '3', 262, 46, -6],
+    ['4', '4', 338, 62, 8],
+    ['5', '5', 248, 62, -5],
+    ['6A', '6', 330, 56, 4],
+    ['7A', '7', 240, 74, -4],
+    ['8A', '8', 334, 94, -4],
+    ['9A', '9', 286, 60, 0],
   ],
   v_scale: [
-    ['VB', 'VB', 'sloper-teal', 262, 56, -6],
-    ['V3', 'V3', 'pocket-orange', 338, 70, 6],
-    ['V7', 'V7', 'pinch-red', 248, 33, -8],
-    ['V11', 'V11', 'edge-purple', 330, 86, 5],
-    ['V15', 'V15', 'sloper-pink', 240, 64, -7],
-    ['V17', 'V17', 'pinch-pink', 336, 30, 8],
+    ['VB', 'VB', 262, 62, -6],
+    ['V3', 'V3', 338, 66, 6],
+    ['V7', 'V7', 248, 54, 4],
+    ['V11', 'V11', 330, 74, -4],
+    ['V15', 'V15', 240, 88, -4],
+    ['V17', 'V17', 336, 30, 8],
   ],
 };
 
 /** The holds of the route, from the easiest grade to the hardest. */
 export function routeHolds(system: BoulderGradeSystem): RouteHold[] {
   const grades = boulderGrades(system);
-  return routes[system].map(([grade, label, hold, x, width, rotation]) => ({
-    index: grades.indexOf(grade),
-    label,
-    hold,
-    x,
-    width,
-    rotation,
-  }));
+  return routes[system].flatMap(([grade, label, x, width, rotation]) => {
+    const hold = gradeHold(system, grade);
+    return hold ? [{ index: grades.indexOf(grade), label, hold, x, width, rotation }] : [];
+  });
 }
 
 /** Horizontal place of a grade on the route: on the line between two holds. */

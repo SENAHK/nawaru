@@ -14,7 +14,16 @@ describe('grade route', () => {
         assert.ok(existsSync(`assets/images/film/holds/${gradeHold(system, grade)}.webp`), `${system} ${grade}`);
       }
     }
-    assert.deepEqual([gradeHold('font', '6B+'), gradeHold('v_scale', 'V7'), gradeHold('font', 'V7')], ['edge-red', 'pinch-red', null]);
+    assert.deepEqual([gradeHold('font', '6B+'), gradeHold('v_scale', 'V7'), gradeHold('font', 'V7')], ['plank-red', 'crescent-red', null]);
+  });
+
+  it('gives every grade its own hold, and every level of the route its own shape', () => {
+    for (const system of systems) {
+      const grades = boulderGrades(system);
+      assert.equal(new Set(grades.map((grade) => gradeHold(system, grade))).size, grades.length, system);
+      const shapes = routeHolds(system).map(({ hold }) => hold.split('-')[0]);
+      assert.equal(new Set(shapes).size, shapes.length, system);
+    }
   });
 
   it('goes from the easiest grade to the hardest', () => {
