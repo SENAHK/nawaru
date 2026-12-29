@@ -2,6 +2,8 @@ import { router, useNavigation } from 'expo-router';
 import { useEffect } from 'react';
 import { Alert } from 'react-native';
 
+import { showToast } from '@/components/toast';
+import { removeExercise } from '@/db/queries/log';
 import { deleteWorkout, ensureWorkout, findExerciseLog, finishWorkout, reopenWorkout, type SessionItem, type SessionSummary } from '@/db/queries/schedule';
 import type { SessionStatus } from '@/features/schedule/schedule';
 import { closeSession, getSession, useSession } from '@/features/timer/store';
@@ -126,6 +128,29 @@ export function confirmDelete(session: SessionSummary) {
           deleteWorkout(id);
           // A free session no longer exists; a planned one goes back to planned or missed.
           if (!session.scheduledSessionId) router.back();
+        },
+      },
+    ],
+  );
+}
+
+/** Takes an exercise added by the athlete out of the session, logged or not: asks first. */
+export function confirmRemove(item: SessionItem) {
+  const { exerciseLogId } = item;
+  if (!item.added || !exerciseLogId) return;
+  Alert.alert(
+    `Remove ${item.name}?`,
+    item.state === 'todo' ? 'It leaves the session.' : 'Its sets, effort and notes are deleted too.',
+    [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Remove',
+        style: 'destructive',
+        onPress: () => {
+          if (getSession()?.exerciseLogId === exerciseLogId) closeSession();
+          // Without exercises left, the free session is gone.
+          if (removeExercise(exerciseLogId)) router.back();
+          showToast('Exercise removed');
         },
       },
     ],
