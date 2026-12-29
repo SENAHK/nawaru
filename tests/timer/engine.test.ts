@@ -14,6 +14,7 @@ import {
   resume,
   skip,
   start,
+  stepDirection,
   stop,
   tick,
 } from '../../src/features/timer/machine';
@@ -213,6 +214,31 @@ describe('machine', () => {
     assert.equal(currentStep(state)?.phase, 'rest');
     const fewer = replaceSteps(state, buildSteps(withSetCount(maxHangs, 2), settings), T0 + 215_000);
     assert.equal(fewer.status, 'done');
+  });
+});
+
+describe('step direction', () => {
+  const begun = start(buildSteps(repeaters, settings), T0);
+
+  it('goes forward on a tick or a skip, back on Back', () => {
+    const next = skip(begun, T0 + 5000);
+    assert.equal(stepDirection(begun, next), 1);
+    assert.equal(stepDirection(begun, tick(begun, T0 + 10_000)), 1);
+    assert.equal(stepDirection(next, back(next, T0 + 6000)), -1);
+  });
+
+  it('counts a restarted step as back, also while paused', () => {
+    assert.equal(stepDirection(begun, back(begun, T0 + 5000)), -1);
+    const paused = pause(begun, T0 + 4000);
+    assert.equal(stepDirection(paused, back(paused, T0 + 5000)), -1);
+  });
+
+  it('does not move on a pause, a resume or a new step list', () => {
+    const paused = pause(begun, T0 + 4000);
+    assert.equal(stepDirection(begun, paused), 0);
+    assert.equal(stepDirection(paused, resume(paused, T0 + 9000)), 0);
+    const longer = replaceSteps(begun, buildSteps(withSetCount(repeaters, 7), settings));
+    assert.equal(stepDirection(begun, longer), 0);
   });
 });
 
