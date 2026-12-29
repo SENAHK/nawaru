@@ -13,27 +13,23 @@ export const holdRatio = (hold: GradeHold) => HOLD_RATIOS[hold.split('-')[0] as 
 
 /** One colour per level, from the easiest. */
 const TINTS: Tint[] = ['teal', 'orange', 'red', 'purple', 'pink'];
-/** Each level starts one shape further, so no two levels start with the same hold. */
-const SHAPES: HoldShape[] = ['edge', 'stump', 'crescent', 'pyramid', 'ridge', 'plank', 'pinch', 'pocket', 'sloper'];
-const FONT_STEPS = ['A', 'A+', 'B', 'B+', 'C', 'C+'];
+/** The shapes take turns all along the scale. The order keeps the levels of the Font route apart. */
+const SHAPES: HoldShape[] = ['pocket', 'edge', 'pyramid', 'stump', 'plank', 'crescent', 'sloper', 'pinch', 'ridge'];
 
 /** V grades have no letter: four of them share a colour. */
-export const V_BAND = 4;
+const V_BAND = 4;
 
-/** The hold that stands for a grade, different for each: the colour says the level, the shape the grade in it. */
+/** The hold that stands for a grade, different for each: the colour says the level, the shape tells close grades apart. */
 export function gradeHold(system: BoulderGradeSystem, grade: string): GradeHold | null {
-  const index = boulderGrades(system).indexOf(grade);
+  const grades = boulderGrades(system);
+  const index = grades.indexOf(grade);
   if (index < 0) return null;
   if (grade === '3') return 'pocket-grey';
   if (grade === '9A') return 'sloper-grey';
-  let level = Math.floor(index / V_BAND);
-  let step = index % V_BAND;
-  if (system === 'font') {
-    level = Number(grade[0]) - 4;
-    // 4 and 5 have no letter: only a plain grade and a +.
-    step = level < 2 ? grade.length - 1 : FONT_STEPS.indexOf(grade.slice(1));
-  }
-  return `${SHAPES[(level + step) % SHAPES.length]}-${TINTS[level]}`;
+  const level = system === 'font' ? Number(grade[0]) - 4 : Math.floor(index / V_BAND);
+  // The last grade skips a shape: its turn falls on one the route already shows.
+  const turn = index === grades.length - 1 ? index + 1 : index;
+  return `${SHAPES[turn % SHAPES.length]}-${TINTS[level]}`;
 }
 
 /** The next grade up or down the scale, or null at its ends. */
@@ -67,12 +63,12 @@ const routes: Record<BoulderGradeSystem, RouteSpot[]> = {
     ['9A', '9', 286, 60, 0],
   ],
   v_scale: [
-    ['VB', 'VB', 262, 62, -6],
-    ['V3', 'V3', 338, 66, 6],
-    ['V7', 'V7', 248, 54, 4],
-    ['V11', 'V11', 330, 74, -4],
-    ['V15', 'V15', 240, 88, -4],
-    ['V17', 'V17', 336, 30, 8],
+    ['VB', 'VB', 262, 56, -6],
+    ['V3', 'V3', 334, 76, 6],
+    ['V7', 'V7', 248, 84, -4],
+    ['V11', 'V11', 330, 74, 5],
+    ['V15', 'V15', 240, 34, -8],
+    ['V17', 'V17', 330, 86, 5],
   ],
 };
 
