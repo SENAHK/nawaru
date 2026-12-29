@@ -1,4 +1,4 @@
-import { ArrowLeft, Search, SlidersHorizontal, Star } from 'lucide-react-native';
+import { Search, SlidersHorizontal, Star } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 
@@ -10,7 +10,6 @@ import { ListItem } from '@/components/list-item';
 import { ScreenHalo, useManualHeaderPadding, useTopScrollOffset } from '@/components/screen';
 import { SegmentedControl } from '@/components/segmented-control';
 import { TextField } from '@/components/text-field';
-import { CategoryTiles } from '@/features/film/category-tiles';
 import { getLibrary, toggleFavorite } from '@/db/queries/library';
 import { useDbQuery } from '@/db/use-db-version';
 import { schemeLabels } from '@/lib/labels';
@@ -40,10 +39,11 @@ type LibraryListProps = {
 };
 
 // S11 list: search, filters, grouping, favourites. Shared by the Library tab
-// and the exercise picker.
+// and the exercise picker. The tab of the Film theme has its own screens
+// (src/features/film/library.tsx).
 export function LibraryList({ onPress, bottomInset = 0, withHalo = false }: LibraryListProps) {
   const headerPadding = useManualHeaderPadding();
-  const { colors, categories, film } = useTheme();
+  const { colors, categories } = useTheme();
   const exercises = useDbQuery(getLibrary, 'library');
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState<LibraryFilters>(noFilters);
@@ -76,9 +76,7 @@ export function LibraryList({ onPress, bottomInset = 0, withHalo = false }: Libr
   };
 
   const count = activeFilterCount(filters);
-  // Film: the library opens on its categories; a tile, a search or a filter shows the list.
-  const tiles = film != null && withHalo && grouping === 'category' && count === 0 && query.trim() === '';
-  const sections = tiles ? [] : groupExercises(filterExercises(exercises, query, filters), grouping);
+  const sections = groupExercises(filterExercises(exercises, query, filters), grouping);
 
   // The controls scroll with the list, so the list is the first view of the
   // screen and slides under the native header.
@@ -132,15 +130,6 @@ export function LibraryList({ onPress, bottomInset = 0, withHalo = false }: Libr
           value={grouping}
           onChange={regroup}
         />
-        {tiles ? (
-          <CategoryTiles
-            exercises={exercises}
-            onPick={(category) => applyFilters({ ...noFilters, categories: [category] })}
-          />
-        ) : null}
-        {film && withHalo && !tiles && count > 0 ? (
-          <Button title="All categories" variant="ghost" icon={ArrowLeft} onPress={() => applyFilters(noFilters)} style={styles.back} />
-        ) : null}
       </View>
     </>
   );
@@ -208,24 +197,22 @@ export function LibraryList({ onPress, bottomInset = 0, withHalo = false }: Libr
           </View>
         )}
         ListEmptyComponent={
-          tiles ? undefined : (
-            <EmptyState
-              illustration="chalk"
-              title="No exercises match"
-              action={
-                count > 0 || query ? (
-                  <Button
-                    title="Clear filters"
-                    variant="secondary"
-                    onPress={() => {
-                      setFilters(noFilters);
-                      setQuery('');
-                    }}
-                  />
-                ) : undefined
-              }
-            />
-          )
+          <EmptyState
+            illustration="chalk"
+            title="No exercises match"
+            action={
+              count > 0 || query ? (
+                <Button
+                  title="Clear filters"
+                  variant="secondary"
+                  onPress={() => {
+                    setFilters(noFilters);
+                    setQuery('');
+                  }}
+                />
+              ) : undefined
+            }
+          />
         }
       />
 
@@ -266,7 +253,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
   },
   content: { flexGrow: 1 },
-  back: { alignSelf: 'flex-start', paddingHorizontal: space[1] },
   sectionHeader: { paddingTop: space[6], paddingBottom: space[3], textAlign: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', paddingLeft: space[4], paddingRight: space[1] },
   firstRow: {

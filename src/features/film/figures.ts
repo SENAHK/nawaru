@@ -7,9 +7,6 @@ import { setCount } from '@/features/timer/build-steps';
 import type { TimerDosage } from '@/features/timer/types';
 import { formatCountdown, formatDuration } from '@/lib/format';
 
-/** The tiles of the library, the widest category first. */
-export const tileCategories: readonly Category[] = ['strength', 'fingers', 'climbing', 'mobility', 'warmup'];
-
 export type Figure = { label: string; value: string; unit?: string };
 
 /** "45" s, "60" min, "2:30". */

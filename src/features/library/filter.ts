@@ -1,6 +1,6 @@
 // Library search, filters and grouping (docs/screens.md S11). Pure.
 
-import type { Category, DosageScheme, MuscleRole } from '@/db/enums';
+import type { BodyRegion, Category, DosageScheme, MuscleRole } from '@/db/enums';
 import { categories } from '@/db/enums';
 import { categoryLabels } from '@/lib/labels';
 
@@ -9,7 +9,7 @@ export type LibraryExercise = {
   name: string;
   category: Category;
   scheme: DosageScheme;
-  muscles: { id: string; name: string; role: MuscleRole }[];
+  muscles: { id: string; name: string; region: BodyRegion; role: MuscleRole }[];
   equipment: { id: string; name: string }[];
   favorite: boolean;
 };

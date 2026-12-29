@@ -50,7 +50,8 @@ src/app/
     index.tsx                    # S1 Home
     calendar.tsx                 # S2 Calendar
     programs.tsx                 # S7 Programs
-    library.tsx                  # S11 Library
+    library/index.tsx            # S11 Library
+    library/[group].tsx          # S11a Library page (thème Film)
     progress/index.tsx           # S12 Progress (dashboard)
     progress/load.tsx            # S12 Training load
     progress/hangs.tsx           # S12 Max hangs
@@ -74,6 +75,7 @@ src/app/
   coach/clients/index.tsx            # C1 Clients
   coach/programs/index.tsx           # C2 Programs
   coach/library/index.tsx            # C3 Library
+  coach/library/[group].tsx          # S11a Library page (thème Film)
   coaching/join.tsx                  # S14 My coach
   coaching/client/[athleteId].tsx    # S16 Client
   coaching/load.tsx                  # S18 Training load (coach)
@@ -426,6 +428,8 @@ Un aperçu `DosageSummary` est affiché en haut et mis à jour en direct. Le bou
 
 ### S11 Library
 
+> Description des thèmes classiques et du mode sélection. En thème Film, l'onglet a ses propres écrans (S11a).
+
 - **Barre de recherche** (nom, insensible aux accents et à la casse).
 - **Filtres** : bouton à icône à droite de la recherche (badge du nombre de valeurs actives) qui ouvre `FilterSheet` : favoris, catégorie, schéma (`Structure`), muscles, équipement ; seuls les muscles et équipements utilisés par la bibliothèque sont proposés. Filtres cumulables (ET entre groupes, OU à l'intérieur d'un groupe). Bouton `Clear` dans la feuille.
 - **Groupement** : SegmentedControl `Category` / `Muscle` / `A–Z`. Par muscle, un exercice apparaît sous chacun de ses muscles principaux (`Other` s'il n'en a pas).
@@ -437,6 +441,23 @@ Un aperçu `DosageSummary` est affiché en haut et mis à jour en direct. Le bou
 **État vide** (aucun résultat) : `No exercises match` + bouton `Clear filters` (vide aussi la recherche).
 
 > Favoris : table `exercise_favorite (user_id, exercise_id)` du modèle de données.
+
+### S11a Library, thème Film
+
+Deux niveaux (`src/features/film/library.tsx`), avec le retour natif entre les deux. Ni toggle de groupement ni `FilterSheet`.
+
+**Sommaire** (racine de l'onglet) :
+- Titre en lettres découpées, puis la **recherche** : nom, muscle principal, zone du corps ou équipement. Les résultats remplacent le sommaire, en deux groupes : `In the name`, puis `Muscle or gear`.
+- `Favorites` et `Recent` (les 10 derniers exercices logués, le plus récent d'abord), avec leur nombre.
+- Une ligne par catégorie : photo, nom, nombre d'exercices. `Conditioning`, de loin la plus grande, a en plus un raccourci par zone du corps (`Back`, `Chest`, `Shoulders`, `Arms`, `Core`, `Legs`).
+
+**Page** (`library/[group]`, paramètre `region` facultatif) : une catégorie, les favoris ou les récents.
+- Titre, nombre d'exercices et photo de la catégorie.
+- `Conditioning` : puces `All` et zones du corps. Sous `All`, une carte par zone. Un exercice apparaît dans la zone de chacun de ses muscles principaux ; il n'est compté qu'une fois dans le total.
+- **Ligne** : nom, muscles principaux, étoile favori. L'équipement n'est pas affiché, pour garder l'écran léger ; il est sur S11b.
+- Bouton de filtre dans l'en-tête : une feuille `Gear` avec un seul choix, `No gear` compris. Absent quand la page n'offre pas de choix.
+
+**États vides** : `No favorites yet`, `Nothing logged yet`, `No exercises match` (avec un bouton pour effacer).
 
 ### S11b Exercise detail
 
@@ -562,7 +583,7 @@ Espace Coach (`src/app/coach/programs/index.tsx`), en ligne uniquement : une sec
 
 ### C3 Library
 
-Espace Coach (`src/app/coach/library/index.tsx`) : la même liste que S11, un tap ouvre S11b.
+Espace Coach (`src/app/coach/library/index.tsx`) : les mêmes écrans que S11 et S11a, un tap ouvre S11b.
 
 ### S16 Client
 

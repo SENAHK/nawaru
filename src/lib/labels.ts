@@ -1,5 +1,5 @@
 import { categories } from '@/db/enums';
-import type { Category, DosageScheme, EffortScale, FingerCount, GripType, Measure } from '@/db/enums';
+import type { BodyRegion, Category, DosageScheme, EffortScale, FingerCount, GripType, Measure } from '@/db/enums';
 
 export const categoryLabels: Record<Category, string> = {
   fingers: 'Fingers',
@@ -14,6 +14,15 @@ export const categoryLabels: Record<Category, string> = {
 
 /** Categories offered to the user, without the retired one. */
 export const shownCategories: readonly Category[] = categories.filter((category) => category !== 'conditioning');
+
+export const regionLabels: Record<BodyRegion, string> = {
+  back: 'Back',
+  chest: 'Chest',
+  shoulders: 'Shoulders',
+  arms: 'Arms',
+  core: 'Core',
+  legs: 'Legs',
+};
 
 export const schemeLabels: Record<DosageScheme, string> = {
   reps: 'Reps',
