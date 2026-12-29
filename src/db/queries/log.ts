@@ -10,7 +10,7 @@ import type { BoulderGradeSystem } from '@/lib/grades';
 import { db, schema } from '../client';
 import type { Category, DosageScheme, EffortScale, FingerCount, GripType, Measure } from '../enums';
 import { requireAthlete } from './profile';
-import { ensureWorkout, lastEdgeMm, lastLoadKg } from './schedule';
+import { deleteWorkout, ensureWorkout, lastEdgeMm, lastLoadKg } from './schedule';
 
 const { activeTimer, equipment, exercise, exerciseEquipment, exerciseLog, exerciseMeasure, setLog } = schema;
 const { prescription, reference, userProfile, workout } = schema;
@@ -423,24 +423,61 @@ export function hasLoggedSets(exerciseLogId: string): boolean {
  * exercise goes back to "To do".
  */
 export function clearLog(exerciseLogId: string): void {
-  const now = Date.now();
   db.transaction((tx) => {
-    const sets = tx
-      .select({ id: setLog.id })
-      .from(setLog)
-      .where(and(eq(setLog.exerciseLogId, exerciseLogId), isNull(setLog.deletedAt)))
-      .all()
-      .map((set) => set.id);
-    if (sets.length > 0) {
-      tx.update(setLog).set({ deletedAt: now }).where(inArray(setLog.id, sets)).run();
-      tx.update(reference)
-        .set({ deletedAt: now })
-        .where(and(inArray(reference.sourceSetLogId, sets), isNull(reference.deletedAt)))
-        .run();
-    }
+    deleteSets(tx, exerciseLogId);
     tx.update(exerciseLog).set({ effortValue: null, notes: '' }).where(eq(exerciseLog.id, exerciseLogId)).run();
-    tx.delete(activeTimer).where(eq(activeTimer.exerciseLogId, exerciseLogId)).run();
   });
+}
+
+/**
+ * Takes an exercise the athlete added out of its session, with what was logged.
+ * A free session left empty goes too: returns true then. One prescribed by a
+ * program stays, only its log can be cleared.
+ */
+export function removeExercise(exerciseLogId: string): boolean {
+  const [row] = db
+    .select({ prescriptionId: exerciseLog.prescriptionId, workoutId: workout.id, scheduledSessionId: workout.scheduledSessionId })
+    .from(exerciseLog)
+    .innerJoin(workout, eq(workout.id, exerciseLog.workoutId))
+    .where(and(eq(exerciseLog.id, exerciseLogId), isNull(exerciseLog.deletedAt)))
+    .limit(1)
+    .all();
+  if (!row || row.prescriptionId) return false;
+
+  db.transaction((tx) => {
+    deleteSets(tx, exerciseLogId);
+    tx.update(exerciseLog).set({ deletedAt: Date.now() }).where(eq(exerciseLog.id, exerciseLogId)).run();
+  });
+  if (row.scheduledSessionId) return false;
+
+  const [left] = db
+    .select({ id: exerciseLog.id })
+    .from(exerciseLog)
+    .where(and(eq(exerciseLog.workoutId, row.workoutId), isNull(exerciseLog.deletedAt)))
+    .limit(1)
+    .all();
+  if (left) return false;
+  deleteWorkout(row.workoutId);
+  return true;
+}
+
+/** Soft-deletes the sets of a log and the references they produced, and drops its saved timer. */
+function deleteSets(tx: Transaction, exerciseLogId: string): void {
+  const now = Date.now();
+  const sets = tx
+    .select({ id: setLog.id })
+    .from(setLog)
+    .where(and(eq(setLog.exerciseLogId, exerciseLogId), isNull(setLog.deletedAt)))
+    .all()
+    .map((set) => set.id);
+  if (sets.length > 0) {
+    tx.update(setLog).set({ deletedAt: now }).where(inArray(setLog.id, sets)).run();
+    tx.update(reference)
+      .set({ deletedAt: now })
+      .where(and(inArray(reference.sourceSetLogId, sets), isNull(reference.deletedAt)))
+      .run();
+  }
+  tx.delete(activeTimer).where(eq(activeTimer.exerciseLogId, exerciseLogId)).run();
 }
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];

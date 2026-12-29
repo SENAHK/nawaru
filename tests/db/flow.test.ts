@@ -9,7 +9,7 @@ import { before, describe, it } from 'node:test';
 import { eq, sql } from 'drizzle-orm';
 
 import { db, schema } from '../../src/db/client';
-import { addFreeExercise, clearLog, getAddExerciseDraft, hasLoggedSets, loadLogSession, saveLog } from '../../src/db/queries/log';
+import { addFreeExercise, clearLog, getAddExerciseDraft, hasLoggedSets, loadLogSession, removeExercise, saveLog } from '../../src/db/queries/log';
 import { completeOnboarding, getAthlete } from '../../src/db/queries/profile';
 import {
   deleteWorkout,
@@ -330,6 +330,41 @@ describe('database flow', () => {
       after.items.filter((i) => i.exerciseLogId !== exerciseLogId).map((i) => i.state),
       before.items.filter((i) => i.exerciseLogId !== exerciseLogId).map((i) => i.state),
     );
+  });
+
+  it('removes an added exercise, and the free session with its last one', () => {
+    const [press] = db.select().from(schema.exercise).where(eq(schema.exercise.slug, 'bench-press')).all();
+    const [{ id: workoutId }] = db
+      .insert(schema.workout)
+      .values({ athleteId: getAthlete()!.id, performedOn: addDays(today(), -40) })
+      .returning()
+      .all();
+    const add = () => addFreeExercise({ workoutId }, getAddExerciseDraft(press.id)!);
+    const [first, second] = [add(), add()];
+    const log = loadLogSession(first)!;
+    saveLog(first, buildPlannedRows(log.dosage, 60).map((row) => ({ ...row, done: true })), log.details, log.gradeSystem);
+    const items = () => getFreeWorkouts({ workoutId })[0]?.items.map((item) => item.key);
+
+    assert.equal(removeExercise(first), false);
+    assert.deepEqual(items(), [second]);
+    assert.equal(hasLoggedSets(first), false);
+
+    assert.equal(removeExercise(second), true);
+    assert.equal(items(), undefined);
+  });
+
+  it('keeps an exercise of the program, and the planned session of a removed one', () => {
+    const [prescribed] = db.select().from(schema.exerciseLog).all().filter((log) => log.prescriptionId && !log.deletedAt);
+    assert.ok(prescribed);
+    const keys = () => getSessionOfWorkout(prescribed.workoutId)!.items.map((item) => item.key);
+    const before = keys();
+    assert.equal(removeExercise(prescribed.id), false);
+    assert.deepEqual(keys(), before);
+
+    const added = addFreeExercise({ workoutId: prescribed.workoutId }, getAddExerciseDraft(prescribed.exerciseId)!);
+    assert.equal(keys().length, before.length + 1);
+    assert.equal(removeExercise(added), false);
+    assert.deepEqual(keys(), before);
   });
 });
 
