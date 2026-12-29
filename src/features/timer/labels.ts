@@ -32,6 +32,23 @@ export function setUnit(dosage: TimerDosage): 'Boulder' | 'Round' | 'Set' {
   return dosage.scheme === 'circuit' ? 'Round' : 'Set';
 }
 
+export type ManualTarget = { count: number; unit: string };
+
+/**
+ * What to do on a manual step, which has no clock: "4 reps", "5 climbs". A
+ * boulder climbed several times is checked climb by climb: "2 of 3". Null on a
+ * timed step.
+ */
+export function manualTarget(step: Step | null, dosage: TimerDosage): ManualTarget | null {
+  if (!step || step.durationS != null) return null;
+  if (climbRestS(dosage) != null && step.repIndex != null) {
+    return { count: step.repIndex, unit: `of ${dosage.itemsPerRound ?? 0}` };
+  }
+  return dosage.scheme === 'circuit'
+    ? { count: dosage.itemsPerRound ?? 0, unit: 'climbs' }
+    : { count: dosage.reps ?? 0, unit: 'reps' };
+}
+
 export function upNext(timer: TimerState, usesHangboard: boolean, dosage: TimerDosage): string {
   const step = currentStep(timer);
   const next = nextStep(timer);

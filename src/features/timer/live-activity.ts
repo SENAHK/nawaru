@@ -7,7 +7,7 @@ import type { LiveActivity, LiveActivityFactory } from 'expo-widgets';
 
 import { sageTimerPhases, type TimerPhaseColors, type TimerPhaseKey } from '@/theme/tokens';
 
-import { phaseLabel, sideName, timerContext, upNext } from './labels';
+import { manualTarget, phaseLabel, sideName, timerContext, upNext } from './labels';
 import { currentStep } from './machine';
 import type { Session } from './store';
 import type { TimerActivityProps } from './timer-activity';
@@ -51,6 +51,7 @@ function propsOf(session: Session): TimerActivityProps | null {
     foreground: palette.fg,
     startedAt: timer.stepStartedAt,
     endsAt: timer.stepEndsAt,
+    target: manualTarget(step, session.dosage),
     pausedAt: timer.pausedAt,
   };
 }

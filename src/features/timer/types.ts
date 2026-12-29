@@ -5,7 +5,7 @@ export type StepSide = 'left' | 'right';
 
 export type Step = {
   phase: Phase;
-  /** Seconds; null for a manual step (count-up, ended by a button). */
+  /** Seconds; null for a manual step (no clock, ended by a button). */
   durationS: number | null;
   /** 1-based set, round (circuit) or slot number; 0 for the prep step. */
   setIndex: number;
