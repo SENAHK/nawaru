@@ -38,6 +38,7 @@ export function SetsCard({ session, category, timerActive, onPickGrade }: SetsCa
   const table = inReps || scheme === 'isometric';
   const currentKey = rows.find((row) => !row.done)?.key ?? null;
   const doneCount = rows.filter((row) => row.done).length;
+  const twoSided = rows.some((row) => row.side === 'left') && rows.some((row) => row.side === 'right');
   const unit = scheme === 'slots' ? 'slot' : setUnit(dosage).toLowerCase();
 
   return (
@@ -62,9 +63,12 @@ export function SetsCard({ session, category, timerActive, onPickGrade }: SetsCa
       ) : null}
       <View style={styles.rows}>
         {rows.map((row, index) => {
-          const firstOfRound = scheme === 'circuit' && row.setIndex !== rows[index - 1]?.setIndex;
+          const firstOfSet = row.setIndex !== rows[index - 1]?.setIndex;
+          const firstOfRound = scheme === 'circuit' && firstOfSet;
+          // Left and right of a set read as a pair. Rounds already have their own title and space.
+          const nextPair = twoSided && firstOfSet && !firstOfRound && index > 0;
           return (
-            <View key={row.key}>
+            <View key={row.key} style={nextPair && styles.nextPair}>
               {firstOfRound ? (
                 <View style={[styles.round, index > 0 && styles.nextRound]}>
                   <AppText variant="label" color="textSecondary">
@@ -315,6 +319,7 @@ const styles = StyleSheet.create({
   tickColumn: { width: TICK },
   round: { flexDirection: 'row', justifyContent: 'space-between', gap: space[2], paddingTop: space[3], paddingBottom: space[3] },
   nextRound: { paddingTop: space[6] },
+  nextPair: { marginTop: space[2] },
   rows: { gap: 6, paddingTop: space[1] },
   line: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   number: { width: 30, height: 30, borderRadius: 9, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },

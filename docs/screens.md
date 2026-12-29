@@ -2,6 +2,8 @@
 
 > Références : `data-model.md` (tables), `design-system.md` (tokens, composants, formats). Les libellés d'interface sont en anglais, comme dans l'app. Tous les écrans fonctionnent hors ligne : ils lisent et écrivent la base SQLite du téléphone, synchronisée en arrière-plan avec Supabase (`sync.md`), donc il n'y a pas d'état de chargement réseau. Seule la connexion demande le réseau.
 
+> Film est l'unique thème de l'app (`design-system.md` §2.0). Les descriptions des « thèmes classiques » concernent des écrans voués à disparaître : une nouvelle fonctionnalité ne se conçoit et ne se décrit que pour Film.
+
 ## 1. Navigation
 
 ### 1.1 Onglets (TabBar)
@@ -170,10 +172,10 @@ Juste après S0, une seule fois (état en mémoire, `src/features/onboarding/coa
 
 **En-tête** : titre de la période (`12–18 Jan` ou `January 2026`) ; pas de flèches, on change de période en glissant. En dessous, SegmentedControl `Week` / `Month` et bouton `Today`.
 
-**Filtre** : rangée de `Chip` (un par programme actif, avec sa couleur) + `Free sessions`. Tous actifs par défaut.
+**Filtre** : rangée de `Chip` (un par programme actif, avec sa couleur) + `Free sessions` (pastille neutre). Tous actifs par défaut.
 
 **Vue semaine** (défaut) : 7 lignes, lundi en premier.
-- Chaque ligne : jour (`Mon 12`), puis une ligne par séance (`ProgramDot`, nom, progression), et les workouts libres (`Free session`).
+- Chaque ligne : jour (`Mon 12`), puis une ligne par séance (pastille du programme, nom, progression), et les workouts libres (`Free session`, pastille neutre, pour que tous les noms soient alignés).
 - Le jour courant est mis en évidence (fond `accentSubtle`).
 - Tap sur une séance : S3. Tap sur un jour vide : rien.
 - Glisser horizontalement (semaine et mois) : la page suit le doigt et la période voisine apparaît à côté (`SwipePager`, geste interactif `usePanGesture`). Au relâchement, au-delà de la moitié de l'écran ou avec un geste rapide, la page tourne avec une vibration légère ; sinon elle revient en place (geste annulé). Les périodes voisines sont déjà montées. Avec un lecteur d'écran, le bouton `Today` propose les actions `Previous week` / `Next week`.
@@ -303,7 +305,7 @@ Dans un circuit où les mêmes blocs reviennent à chaque tour, les cotations so
 
 En thème Film, une ligne de bloc montre la prise et la cotation, avec `−` / `+` pour un petit écart ; `As last time` ou `As round N` dit d'où viennent les cotations d'un tour. Un tap sur la prise ouvre `GradeWall` à la place de `GradeSheet` : l'échelle est une voie sur une roche brune (Font : une prise par niveau ; V-scale : une prise toutes les quatre notes ; toutes de forme différente). Glisser n'importe où monte ou descend d'une note tous les 20 pt, un tap sur une prise va à sa note, `Use 6B+` enregistre. L'aide `Slide, or tap a hold` disparaît au premier mouvement, et ne revient plus après trois utilisations. La corbeille efface la cotation (ou retire le bloc en durée libre). Prises et tracé : `src/features/film/grade-route.ts`.
 
-- Unilatéral alterné : les lignes vont par paires `L` / `R` pour chaque set.
+- Unilatéral alterné : les lignes vont par paires `L` / `R` pour chaque set, avec un peu plus d'espace entre deux sets (`1R` et `2L`) qu'entre les deux côtés d'un même set.
 - Boutons `Skip set` (retire le dernier set non fait) et `Add set` sous la liste.
 - Pas de suppression par glissement pour l'instant : `Skip set` la remplace.
 

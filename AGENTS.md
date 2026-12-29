@@ -22,6 +22,16 @@ When the user asks to change **data** (a program, a session, a prescription, an 
 
 Editing only a `.ts` file changes nothing for the users. Schema changes go through a migration in `supabase/migrations/` (applied with `apply_migration`, then `get_advisors`) and a Drizzle migration for SQLite (`npm run db:generate`).
 
+## Design: the Film theme only
+
+Film is the only theme of the app. Sage, Lavender and Midnight are deprecated and will be removed. For any prototype, mockup or new feature:
+
+- Design and build for Film only, in both modes (light, the default, and dark). Do not propose, mock up or check variants for the other themes.
+- Read the Film entry in `docs/design-system.md` §2.0 first, and reuse the existing Film parts: `src/features/film/`, `filmTypography`, `CutText`, `KeyFigure`. Colors come from `useTheme()`, never hardcoded.
+- Do not add a classic version of a new screen, nor a new `film ? … : …` branch for the sake of the other themes. When a screen has both versions, change the Film one only.
+- Until the old themes are removed, their code only has to compile and pass the tests: if a shared type requires a new token, give them the simplest valid value.
+- Do not remove the old themes as a side effect of another task: the removal is its own task (profiles store the theme in `user_profile.palette`).
+
 ## Git
 
 The default branch is `master`; there is no `main`. Use `master` as the base of branches, diffs and pull requests (`origin/master`).

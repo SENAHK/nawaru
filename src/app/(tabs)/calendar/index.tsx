@@ -50,7 +50,7 @@ function CalendarPage({ mode, index, hidden, focus, onFocusLayout, onPressDay }:
 
 // S2 Calendar (docs/screens.md).
 export default function CalendarScreen() {
-  const { programTone } = useTheme();
+  const { colors, programTone } = useTheme();
   const [mode, setMode] = useState<CalendarMode>('week');
   const [anchor, setAnchor] = useState(today);
   // Filters are kept as what is hidden, so new programs show up by default.
@@ -147,7 +147,12 @@ export default function CalendarScreen() {
               onPress={() => toggle(program.programId)}
             />
           ))}
-          <ChoiceChip label="Free sessions" selected={!hidden.has(FREE)} onPress={() => toggle(FREE)} />
+          <ChoiceChip
+            label="Free sessions"
+            dotColor={colors.textSecondary}
+            selected={!hidden.has(FREE)}
+            onPress={() => toggle(FREE)}
+          />
         </ScrollView>
 
         <View onLayout={(event) => (pagerTop.current = event.nativeEvent.layout.y)}>
