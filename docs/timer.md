@@ -251,7 +251,7 @@ Tant qu'un timer est `running` ou `paused`, une Live Activity l'affiche sur l'é
 | Progression | Barre d'avancement de l'étape |
 | Bas | `Up next: …` |
 | Fond | Couleur de la phase du thème courant (§2.3 de `design-system.md`), le repos entre les côtés comme un repos |
-| Dynamic Island compacte | Symbole de la phase à gauche, décompte à droite, en teinte claire (le fond de l'île est noir) |
+| Dynamic Island compacte | Symbole à gauche, décompte à droite. Pendant un effort, le symbole est celui de la catégorie (fingers : main, climbing : montagne, conditioning : haltère, mobility : étirement, warm-up : flamme) ; sinon celui de la phase (sablier du repos, pause...). En teinte claire (le fond de l'île est noir) |
 | Dynamic Island minimale (une autre app partage l'île, par exemple la musique) | Le décompte seul |
 | Dynamic Island étendue | Main et phase, contexte, décompte, barre, `Up next` |
 

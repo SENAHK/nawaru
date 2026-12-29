@@ -32,7 +32,7 @@ Deux réglages indépendants dans Settings > Appearance, tous deux dans le profi
   - Polices : Inter Tight (titres en 800, approche serrée), IBM Plex Mono en capitales pour les petits libellés (`label`) et en minuscules pour les valeurs de liste (`filmTypography`, `filmMono`). Les grands chiffres et titres courts sont des lettres découpées dessinées en SVG (`CutText`, alphabet dans `glyphs.ts`, contour stable pour un même texte). Le chiffre clé d'une carte passe par `KeyFigure` (`src/components/key-figure.tsx`) : lettres découpées en Film (unité à côté, en `metricUnit`), texte `metric` dans les autres thèmes.
   - Teintes de catégorie (`prints`) : anneau de séance (un arc par set), coches. Texte à l'encre dessus.
   - Prises empilées (`HoldPile`, `assets/images/film/holds/`) : prises d'escalade en couleur ou en noir et blanc, empilées selon leur hauteur une fois tournées (`pile.ts`). Réservées au parcours d'arrivée.
-  - Timer : photo de roche qui se consume par le haut avec le temps écoulé ; atténuée hors effort.
+  - Timer : photo de roche, teintée selon la catégorie de l'exercice comme les photos de catégorie (`timer.webp` pour fingers, `timer-<catégorie>.webp` pour les autres), qui se consume par le haut avec le temps écoulé ; atténuée hors effort.
 - Chaque combinaison thème × mode a ses couleurs, dégradés, teintes de catégories et couleurs de timer (`themes` dans `src/theme/tokens.ts`) ; `tests/theme/contrast.test.ts` vérifie le contraste AA des huit.
 
 ### 2.1 Palettes de base

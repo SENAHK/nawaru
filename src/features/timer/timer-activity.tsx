@@ -18,6 +18,8 @@ import {
 } from '@expo/ui/swift-ui/modifiers';
 import { createLiveActivity, type LiveActivityEnvironment } from 'expo-widgets';
 
+import type { Category } from '@/db/enums';
+
 export type TimerActivityProps = {
   /** HANG, REST, GET READY... or PAUSED. */
   label: string;
@@ -26,6 +28,8 @@ export type TimerActivityProps = {
   /** Phase key, for the Dynamic Island symbol and tint. */
   phase: 'prep' | 'on' | 'off' | 'rest' | 'switch' | 'done';
   exercise: string;
+  /** For the Dynamic Island symbol of an effort. */
+  category: Category;
   /** "Set 2/4 · Rep 3/6". */
   context: string;
   upNext: string;
@@ -71,14 +75,23 @@ const TimerActivity = (props: TimerActivityProps, environment: LiveActivityEnvir
     switch: '#A9C4EC',
     done: '#A7D9B4',
   };
-  const symbols = {
-    prep: 'timer',
-    on: 'hand.raised.fill',
-    off: 'hourglass',
-    rest: 'hourglass',
-    switch: 'arrow.left.arrow.right',
-    done: 'checkmark',
+  const effortSymbols = {
+    fingers: 'hand.raised.fill',
+    climbing: 'mountain.2.fill',
+    strength: 'dumbbell.fill',
+    conditioning: 'dumbbell.fill',
+    mobility: 'figure.flexibility',
+    warmup: 'flame.fill',
   } as const;
+  const symbols = {
+    prep: 'timer' as const,
+    // A timer started by an older version of the app has no category.
+    on: effortSymbols[props.category] ?? ('timer' as const),
+    off: 'hourglass' as const,
+    rest: 'hourglass' as const,
+    switch: 'arrow.left.arrow.right' as const,
+    done: 'checkmark' as const,
+  };
   const islandTint = paused ? '#C9C6C0' : islandTints[props.phase];
   const symbol = paused ? ('pause.fill' as const) : symbols[props.phase];
   const headline = props.side ? props.side + ' · ' + props.label : props.label;

@@ -173,6 +173,7 @@ export type LogSessionData = {
   exerciseLogId: string;
   exerciseId: string;
   exerciseName: string;
+  category: Category;
   /** Effort label: "HANG" on a hangboard, "GO" elsewhere. */
   usesHangboard: boolean;
   measures: Measure[];
@@ -236,6 +237,7 @@ export function loadLogSession(exerciseLogId: string): LogSessionData | null {
     exerciseLogId,
     exerciseId: row.exercise.id,
     exerciseName: row.exercise.name,
+    category: row.exercise.category,
     usesHangboard: gear.some((item) => item.slug === 'hangboard'),
     measures,
     prescribed: log.prescriptionId

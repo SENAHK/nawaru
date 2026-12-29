@@ -45,6 +45,7 @@ function propsOf(session: Session): TimerActivityProps | null {
     side: step?.side != null && phase !== 'switch' ? sideName(step.side) : '',
     phase,
     exercise: session.exerciseName,
+    category: session.category,
     context: timerContext(session, step),
     upNext: upNext(timer, session.usesHangboard, session.dosage),
     background: palette.bg,
