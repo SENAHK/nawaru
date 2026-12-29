@@ -305,7 +305,7 @@ Dans un circuit où les mêmes blocs reviennent à chaque tour, les cotations so
 
 En thème Film, une ligne de bloc montre la prise et la cotation, avec `−` / `+` pour un petit écart ; `As last time` ou `As round N` dit d'où viennent les cotations d'un tour. Un tap sur la prise ouvre `GradeWall` à la place de `GradeSheet` : l'échelle est une voie sur une roche brune (Font : une prise par niveau ; V-scale : une prise toutes les quatre notes ; toutes de forme différente). Glisser n'importe où monte ou descend d'une note tous les 20 pt, un tap sur une prise va à sa note, `Use 6B+` enregistre. L'aide `Slide, or tap a hold` disparaît au premier mouvement, et ne revient plus après trois utilisations. La corbeille efface la cotation (ou retire le bloc en durée libre). Prises et tracé : `src/features/film/grade-route.ts`.
 
-- Unilatéral alterné : les lignes vont par paires `L` / `R` pour chaque set.
+- Unilatéral alterné : les lignes vont par paires `L` / `R` pour chaque set, avec un peu plus d'espace entre deux sets (`1R` et `2L`) qu'entre les deux côtés d'un même set.
 - Boutons `Skip set` (retire le dernier set non fait) et `Add set` sous la liste.
 - Pas de suppression par glissement pour l'instant : `Skip set` la remplace.
 
