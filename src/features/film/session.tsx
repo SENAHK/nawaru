@@ -43,8 +43,6 @@ import {
 import { useNextExercise } from './use-next-exercise';
 
 const RING = 116;
-/** How far the photo of a card moves for its "…" button. */
-const MORE = 32;
 
 /** A session in the Film theme: how far it is, what is up now, what is next, what is done. */
 export function FilmSession({ session }: { session: SessionSummary }) {
@@ -243,13 +241,27 @@ function UpNow({ item, underWay, timing, logged, onRemove, children }: UpNowProp
   const detail = [itemDetail(item), effort].filter(Boolean).join(', ');
   return (
     <FilmCard style={styles.upNow}>
-      <CategoryPhoto category={item.category} width={116} height={76} style={[styles.photo, item.added && styles.photoBesideMenu]} />
-      <AppText variant="label" color="textSecondary">
-        {logged ? 'Done' : timing ? 'Timer running' : underWay ? 'Up now' : 'First up'}
-      </AppText>
-      <AppText variant="hero" accessibilityRole="header" style={[styles.name, item.added && styles.nameBesideMenu]}>
-        {item.name}
-      </AppText>
+      <View style={styles.cardHeader}>
+        <AppText variant="label" color="textSecondary">
+          {logged ? 'Done' : timing ? 'Timer running' : underWay ? 'Up now' : 'First up'}
+        </AppText>
+        {removable ? (
+          <View ref={more} collapsable={false} style={styles.more}>
+            <IconButton
+              icon={Ellipsis}
+              label={`Options for ${item.name}`}
+              variant="plain"
+              onPress={() => more.current?.measureInWindow((_x, y, _width, height) => setMenuTop(y + height))}
+            />
+          </View>
+        ) : null}
+      </View>
+      <View style={styles.nameRow}>
+        <AppText variant="hero" accessibilityRole="header" style={styles.flex}>
+          {item.name}
+        </AppText>
+        <CategoryPhoto category={item.category} width={116} height={76} />
+      </View>
       <Figures figures={itemFigures(item)} style={styles.figures} />
       {detail ? <AppText variant="label">{detail}</AppText> : null}
       {item.note ? (
@@ -259,21 +271,11 @@ function UpNow({ item, underWay, timing, logged, onRemove, children }: UpNowProp
       ) : null}
       {children}
       {removable ? (
-        <>
-          <View ref={more} collapsable={false} style={styles.more}>
-            <IconButton
-              icon={Ellipsis}
-              label={`Options for ${item.name}`}
-              variant="plain"
-              onPress={() => more.current?.measureInWindow((_x, y, _width, height) => setMenuTop(y + height))}
-            />
-          </View>
-          <DropMenu
-            top={menuTop}
-            onClose={() => setMenuTop(null)}
-            items={[{ icon: Trash2, title: 'Remove exercise', danger: true, onPress: onRemove }]}
-          />
-        </>
+        <DropMenu
+          top={menuTop}
+          onClose={() => setMenuTop(null)}
+          items={[{ icon: Trash2, title: 'Remove exercise', danger: true, onPress: onRemove }]}
+        />
       ) : null}
     </FilmCard>
   );
@@ -382,13 +384,11 @@ const styles = StyleSheet.create({
   progress: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingHorizontal: space[1] },
   progressText: { flex: 1, gap: 2 },
   upNow: { gap: space[2], paddingVertical: space[5] },
-  photo: { position: 'absolute', right: space[4], top: space[4] },
-  // Room for the "…" button in the corner, kept when it hides so that nothing jumps.
-  photoBesideMenu: { right: space[4] + MORE },
-  more: { position: 'absolute', right: space[1], top: space[1] },
-  name: { paddingRight: 116 },
-  nameBesideMenu: { paddingRight: 116 + MORE },
-  figures: { marginTop: space[3], marginBottom: space[1], paddingRight: space[5] },
+  cardHeader: { minHeight: size.icon.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  // The icon ends at the edge of the content; its touch area reaches over the padding.
+  more: { margin: (size.icon.lg - touch.min) / 2 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  figures: { marginTop: space[2], marginBottom: space[1], paddingRight: space[5] },
   cardAction: { marginTop: space[2] },
   // As tall as the button it replaces.
   logged: {
