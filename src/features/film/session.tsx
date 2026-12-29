@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Check, CircleMinus, Ellipsis, Play, Trash2, type LucideIcon } from 'lucide-react-native';
+import { Check, Ellipsis, Play, Trash2, type LucideIcon } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import { Animated, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -111,9 +111,14 @@ export function FilmSession({ session }: { session: SessionSummary }) {
                       style={styles.cardAction}
                     />
                     {current === timing ? null : (
-                      <FilmButton look="quiet" title="Log without timer" onPress={() => open(current)} />
+                      <View style={styles.quietActions}>
+                        <FilmButton look="quiet" title="Log without timer" onPress={() => open(current)} />
+                        {current.added ? <FilmButton look="quiet" title="Remove" onPress={() => confirmRemove(current)} /> : null}
+                      </View>
                     )}
                   </>
+                ) : current.added ? (
+                  <FilmButton look="quiet" title="Remove" onPress={() => confirmRemove(current)} />
                 ) : null}
               </UpNow>
             </Animated.View>
@@ -163,9 +168,6 @@ export function FilmSession({ session }: { session: SessionSummary }) {
             router.push({ pathname: '/session-done/[workoutId]', params: { workoutId } }),
           )
         }
-        // The exercise on the card, when the program did not prescribe it.
-        removable={current?.added && !logged ? current.name : null}
-        onRemove={() => current && confirmRemove(current)}
         onDelete={() => confirmDelete(session)}
       />
     </Screen>
@@ -294,16 +296,13 @@ type SessionMenuProps = {
   visible: boolean;
   doneCount: number;
   canFinish: boolean;
-  /** Name of the exercise that can leave the session. */
-  removable: string | null;
   onClose: () => void;
   onFinish: () => void;
-  onRemove: () => void;
   onDelete: () => void;
 };
 
 /** The "…" menu, dropped under its button. */
-function SessionMenu({ visible, doneCount, canFinish, removable, onClose, onFinish, onRemove, onDelete }: SessionMenuProps) {
+function SessionMenu({ visible, doneCount, canFinish, onClose, onFinish, onDelete }: SessionMenuProps) {
   const { colors } = useTheme();
   const top = useHeaderInset();
   // iOS opens nothing over a modal that is closing: the choice runs once it is gone.
@@ -329,10 +328,7 @@ function SessionMenu({ visible, doneCount, canFinish, removable, onClose, onFini
             onPress={() => choose(onFinish)}
           />
         ) : null}
-        {removable ? (
-          <MenuRow icon={CircleMinus} title="Remove exercise" detail={removable} line={canFinish} onPress={() => choose(onRemove)} />
-        ) : null}
-        <MenuRow icon={Trash2} title="Delete log" danger line={canFinish || removable != null} onPress={() => choose(onDelete)} />
+        <MenuRow icon={Trash2} title="Delete log" danger line={canFinish} onPress={() => choose(onDelete)} />
       </View>
     </Modal>
   );
@@ -374,6 +370,7 @@ const styles = StyleSheet.create({
   name: { paddingRight: 116 },
   figures: { marginTop: space[3], marginBottom: space[1], paddingRight: space[5] },
   cardAction: { marginTop: space[2] },
+  quietActions: { flexDirection: 'row', justifyContent: 'space-evenly' },
   // As tall as the button it replaces.
   logged: {
     minHeight: 60,
