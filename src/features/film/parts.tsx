@@ -101,12 +101,26 @@ export function Figures({ figures, height = 42, style }: { figures: Figure[]; he
 // ---------------------------------------------------------------------------
 // Blocks
 
-export function FilmCard({ children, onPress, accessibilityLabel, style }: { children: ReactNode; onPress?: () => void; accessibilityLabel?: string; style?: StyleProp<ViewStyle> }) {
+type FilmCardProps = {
+  children: ReactNode;
+  onPress?: () => void;
+  /** False when the card wraps its own buttons: screen readers then reach them one by one. */
+  accessible?: boolean;
+  accessibilityLabel?: string;
+  style?: StyleProp<ViewStyle>;
+};
+
+export function FilmCard({ children, onPress, accessible = true, accessibilityLabel, style }: FilmCardProps) {
   const { colors } = useTheme();
   const look = [styles.card, { backgroundColor: colors.card }, style];
   if (!onPress) return <View style={look}>{children}</View>;
   return (
-    <PressableScale accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onPress} style={look}>
+    <PressableScale
+      accessible={accessible}
+      accessibilityRole={accessible ? 'button' : undefined}
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+      style={look}>
       {children}
     </PressableScale>
   );

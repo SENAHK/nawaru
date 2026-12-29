@@ -139,12 +139,14 @@ function SessionOfDay({ session }: { session: SessionSummary }) {
       }),
     );
   return (
-    <FilmCard style={styles.session}>
-      <PressableScale
+    <FilmCard accessible={false} onPress={() => openSession(session)} style={styles.session}>
+      {/* The whole card takes the tap; for screen readers, its head is the button. */}
+      <View
+        accessible
         accessibilityRole="button"
         accessibilityLabel={`${session.title}, ${items.length} exercises${status === 'done' ? ', done' : ''}`}
         accessibilityHint="Opens the session"
-        onPress={() => openSession(session)}
+        onAccessibilityTap={() => openSession(session)}
         style={styles.sessionHead}>
         <View style={styles.sessionTitle}>
           <SessionTitle title={session.title} maxWidth={width - 200} />
@@ -170,7 +172,7 @@ function SessionOfDay({ session }: { session: SessionSummary }) {
             </View>
           ) : null}
         </View>
-      </PressableScale>
+      </View>
       <ExerciseGroups
         items={items}
         footer={
