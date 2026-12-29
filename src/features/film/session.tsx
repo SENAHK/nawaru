@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Check, Ellipsis, Play, Trash2, type LucideIcon } from 'lucide-react-native';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import { Animated, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
@@ -43,6 +43,8 @@ import {
 import { useNextExercise } from './use-next-exercise';
 
 const RING = 116;
+/** How far the photo of a card moves for its "…" button. */
+const MORE = 32;
 
 /** A session in the Film theme: how far it is, what is up now, what is next, what is done. */
 export function FilmSession({ session }: { session: SessionSummary }) {
@@ -51,6 +53,7 @@ export function FilmSession({ session }: { session: SessionSummary }) {
   const hasBar = timed?.timer != null;
   const { status, next } = useSessionAction(session);
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuTop = useHeaderInset() + space[2];
 
   // Just after a log, the lists stay as they were until the next exercise takes its place.
   const { shown, logged, style: moving } = useNextExercise(session);
@@ -99,7 +102,7 @@ export function FilmSession({ session }: { session: SessionSummary }) {
               leaves a Reanimated view at the top, over the ring. */}
           {current ? (
             <Animated.View style={moving}>
-              <UpNow item={current} underWay={underWay} timing={current === timing} logged={logged != null}>
+              <UpNow item={current} underWay={underWay} timing={current === timing} logged={logged != null} onRemove={() => confirmRemove(current)}>
                 {logged ? (
                   <LoggedStrip category={logged.category} />
                 ) : underWay && next ? (
@@ -114,15 +117,6 @@ export function FilmSession({ session }: { session: SessionSummary }) {
                       <FilmButton look="quiet" title="Log without timer" onPress={() => open(current)} />
                     )}
                   </>
-                ) : null}
-                {current.added && !logged && current !== timing ? (
-                  <FilmButton
-                    look="danger"
-                    title="Remove"
-                    onPress={() => confirmRemove(current)}
-                    // Right under the figures before the session starts.
-                    style={underWay ? undefined : styles.cardAction}
-                  />
                 ) : null}
               </UpNow>
             </Animated.View>
@@ -161,18 +155,26 @@ export function FilmSession({ session }: { session: SessionSummary }) {
         />
       ) : null}
 
-      <SessionMenu
-        visible={menuOpen}
-        doneCount={done.length}
-        // Nothing to keep, or nothing left: no early finish.
-        canFinish={done.length > 0 && left.length > 0 && !over}
+      <DropMenu
+        top={menuOpen ? menuTop : null}
         onClose={() => setMenuOpen(false)}
-        onFinish={() =>
-          finishSession(session, (workoutId) =>
-            router.push({ pathname: '/session-done/[workoutId]', params: { workoutId } }),
-          )
-        }
-        onDelete={() => confirmDelete(session)}
+        items={[
+          // Nothing to keep, or nothing left: no early finish.
+          ...(done.length > 0 && left.length > 0 && !over
+            ? [
+                {
+                  icon: Check,
+                  title: 'Finish session',
+                  detail: `Keep the ${done.length} ${done.length === 1 ? 'exercise' : 'exercises'} done`,
+                  onPress: () =>
+                    finishSession(session, (workoutId) =>
+                      router.push({ pathname: '/session-done/[workoutId]', params: { workoutId } }),
+                    ),
+                },
+              ]
+            : []),
+          { icon: Trash2, title: 'Delete log', danger: true, onPress: () => confirmDelete(session) },
+        ]}
       />
     </Screen>
   );
@@ -230,18 +232,22 @@ function Progress({ session, status, left, done }: ProgressProps) {
   );
 }
 
-type UpNowProps = { item: SessionItem; underWay: boolean; timing: boolean; logged: boolean; children: React.ReactNode };
+type UpNowProps = { item: SessionItem; underWay: boolean; timing: boolean; logged: boolean; onRemove: () => void; children: React.ReactNode };
 
-function UpNow({ item, underWay, timing, logged, children }: UpNowProps) {
+function UpNow({ item, underWay, timing, logged, onRemove, children }: UpNowProps) {
+  const more = useRef<ComponentRef<typeof View>>(null);
+  const [menuTop, setMenuTop] = useState<number | null>(null);
+  // Only what the athlete added can go, and not while its timer runs.
+  const removable = item.added && !timing && !logged;
   const effort = item.effort ? `${item.effort.scale === 'feel' ? effortTitles.feel : item.effort.scale} ${formatEffort(item.effort.scale, item.effort.value)}` : null;
   const detail = [itemDetail(item), effort].filter(Boolean).join(', ');
   return (
     <FilmCard style={styles.upNow}>
-      <CategoryPhoto category={item.category} width={116} height={76} style={styles.photo} />
+      <CategoryPhoto category={item.category} width={116} height={76} style={[styles.photo, item.added && styles.photoBesideMenu]} />
       <AppText variant="label" color="textSecondary">
         {logged ? 'Done' : timing ? 'Timer running' : underWay ? 'Up now' : 'First up'}
       </AppText>
-      <AppText variant="hero" accessibilityRole="header" style={styles.name}>
+      <AppText variant="hero" accessibilityRole="header" style={[styles.name, item.added && styles.nameBesideMenu]}>
         {item.name}
       </AppText>
       <Figures figures={itemFigures(item)} style={styles.figures} />
@@ -252,6 +258,23 @@ function UpNow({ item, underWay, timing, logged, children }: UpNowProps) {
         </AppText>
       ) : null}
       {children}
+      {removable ? (
+        <>
+          <View ref={more} collapsable={false} style={styles.more}>
+            <IconButton
+              icon={Ellipsis}
+              label={`Options for ${item.name}`}
+              variant="plain"
+              onPress={() => more.current?.measureInWindow((_x, y, _width, height) => setMenuTop(y + height))}
+            />
+          </View>
+          <DropMenu
+            top={menuTop}
+            onClose={() => setMenuTop(null)}
+            items={[{ icon: Trash2, title: 'Remove exercise', danger: true, onPress: onRemove }]}
+          />
+        </>
+      ) : null}
     </FilmCard>
   );
 }
@@ -296,19 +319,11 @@ function DoneRow({ item, onPress }: { item: SessionItem; onPress: () => void }) 
   );
 }
 
-type SessionMenuProps = {
-  visible: boolean;
-  doneCount: number;
-  canFinish: boolean;
-  onClose: () => void;
-  onFinish: () => void;
-  onDelete: () => void;
-};
+type MenuItem = Pick<MenuRowProps, 'icon' | 'title' | 'detail' | 'danger' | 'onPress'>;
 
-/** The "…" menu, dropped under its button. */
-function SessionMenu({ visible, doneCount, canFinish, onClose, onFinish, onDelete }: SessionMenuProps) {
+/** The menu of a "…" button, dropped at `top` under it. Null when closed. */
+function DropMenu({ top, items, onClose }: { top: number | null; items: MenuItem[]; onClose: () => void }) {
   const { colors } = useTheme();
-  const top = useHeaderInset();
   // iOS opens nothing over a modal that is closing: the choice runs once it is gone.
   const picked = useRef<(() => void) | null>(null);
   const run = () => {
@@ -320,19 +335,16 @@ function SessionMenu({ visible, doneCount, canFinish, onClose, onFinish, onDelet
     onClose();
     if (Platform.OS !== 'ios') run();
   };
+  // Kept while the menu fades out.
+  const [lastTop, setLastTop] = useState(0);
+  if (top != null && top !== lastTop) setLastTop(top);
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} onDismiss={run}>
+    <Modal visible={top != null} transparent animationType="fade" onRequestClose={onClose} onDismiss={run}>
       <Pressable accessibilityLabel="Close menu" onPress={onClose} style={[styles.scrim, { backgroundColor: colors.scrim }]} />
-      <View style={[styles.menu, { top: top + space[2], backgroundColor: colors.card, boxShadow: `0 14px 44px ${colors.shadow}` }]}>
-        {canFinish ? (
-          <MenuRow
-            icon={Check}
-            title="Finish session"
-            detail={`Keep the ${doneCount} ${doneCount === 1 ? 'exercise' : 'exercises'} done`}
-            onPress={() => choose(onFinish)}
-          />
-        ) : null}
-        <MenuRow icon={Trash2} title="Delete log" danger line={canFinish} onPress={() => choose(onDelete)} />
+      <View style={[styles.menu, { top: lastTop, backgroundColor: colors.card, boxShadow: `0 14px 44px ${colors.shadow}` }]}>
+        {items.map((item, index) => (
+          <MenuRow key={item.title} {...item} line={index > 0} onPress={() => choose(item.onPress)} />
+        ))}
       </View>
     </Modal>
   );
@@ -371,7 +383,11 @@ const styles = StyleSheet.create({
   progressText: { flex: 1, gap: 2 },
   upNow: { gap: space[2], paddingVertical: space[5] },
   photo: { position: 'absolute', right: space[4], top: space[4] },
+  // Room for the "…" button in the corner, kept when it hides so that nothing jumps.
+  photoBesideMenu: { right: space[4] + MORE },
+  more: { position: 'absolute', right: space[1], top: space[1] },
   name: { paddingRight: 116 },
+  nameBesideMenu: { paddingRight: 116 + MORE },
   figures: { marginTop: space[3], marginBottom: space[1], paddingRight: space[5] },
   cardAction: { marginTop: space[2] },
   // As tall as the button it replaces.
