@@ -172,10 +172,10 @@ Juste après S0, une seule fois (état en mémoire, `src/features/onboarding/coa
 
 **En-tête** : titre de la période (`12–18 Jan` ou `January 2026`) ; pas de flèches, on change de période en glissant. En dessous, SegmentedControl `Week` / `Month` et bouton `Today`.
 
-**Filtre** : rangée de `Chip` (un par programme actif, avec sa couleur) + `Free sessions`. Tous actifs par défaut.
+**Filtre** : rangée de `Chip` (un par programme actif, avec sa couleur) + `Free sessions` (pastille neutre). Tous actifs par défaut.
 
 **Vue semaine** (défaut) : 7 lignes, lundi en premier.
-- Chaque ligne : jour (`Mon 12`), puis une ligne par séance (`ProgramDot`, nom, progression), et les workouts libres (`Free session`).
+- Chaque ligne : jour (`Mon 12`), puis une ligne par séance (pastille du programme, nom, progression), et les workouts libres (`Free session`, pastille neutre, pour que tous les noms soient alignés).
 - Le jour courant est mis en évidence (fond `accentSubtle`).
 - Tap sur une séance : S3. Tap sur un jour vide : rien.
 - Glisser horizontalement (semaine et mois) : la page suit le doigt et la période voisine apparaît à côté (`SwipePager`, geste interactif `usePanGesture`). Au relâchement, au-delà de la moitié de l'écran ou avec un geste rapide, la page tourne avec une vibration légère ; sinon elle revient en place (geste annulé). Les périodes voisines sont déjà montées. Avec un lecteur d'écran, le bouton `Today` propose les actions `Previous week` / `Next week`.

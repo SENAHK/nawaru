@@ -5,10 +5,10 @@ import { Enter } from '@/components/enter';
 import { PressableScale } from '@/components/pressable-scale';
 import type { SessionSummary } from '@/db/queries/schedule';
 import { openSession } from '@/features/session/session-action';
-import { ProgramDot, SessionProgress } from '@/features/session/session-parts';
+import { SessionProgress } from '@/features/session/session-parts';
 import { addDays } from '@/lib/dates';
 import { useToday } from '@/lib/use-today';
-import { border, linearGradient, radius, space, touch, useTheme } from '@/theme';
+import { border, linearGradient, radius, size, space, touch, useTheme } from '@/theme';
 
 const dayFormat = new Intl.DateTimeFormat('en-GB', { weekday: 'short' });
 
@@ -77,12 +77,15 @@ export function WeekView({
 }
 
 export function SessionLine({ session, onPress }: { session: SessionSummary; onPress?: () => void }) {
+  const { colors, programTone } = useTheme();
+  // Free sessions get a neutral dot, as in the month view, so every title starts at the same place.
+  const dotColor = session.program ? programTone(session.program.color).main : colors.textSecondary;
   return (
     <PressableScale
       accessibilityRole="button"
       onPress={onPress ?? (() => openSession(session))}
       style={styles.line}>
-      <ProgramDot color={session.program?.color ?? null} />
+      <View style={[styles.dot, { backgroundColor: dotColor }]} />
       <AppText variant="bodyStrong" numberOfLines={1} style={styles.title}>
         {session.title}
       </AppText>
@@ -116,5 +119,6 @@ const styles = StyleSheet.create({
   sessions: { flex: 1, justifyContent: 'center' },
   empty: { paddingVertical: space[2] },
   line: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: touch.min },
+  dot: { width: size.dot, height: size.dot, borderRadius: radius.full },
   title: { flex: 1 },
 });
