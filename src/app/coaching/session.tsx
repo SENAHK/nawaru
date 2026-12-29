@@ -26,6 +26,7 @@ import {
   type SessionDraft,
 } from '@/features/coaching/program-draft';
 import { dosageFields, LOAD_SCHEMES } from '@/features/library/dosage-fields';
+import { FilmLibraryPicker } from '@/features/film/library';
 import { LibraryList } from '@/features/library/library-list';
 import { formatDuration, loadStepper } from '@/lib/format';
 import { schemeLabels } from '@/lib/labels';
@@ -204,8 +205,17 @@ export default function CoachSessionScreen() {
 }
 
 function ExercisePicker({ visible, onClose, onPick }: { visible: boolean; onClose: () => void; onPick: (exerciseId: string) => void }) {
-  const { colors } = useTheme();
+  const { colors, film } = useTheme();
   const insets = useSafeAreaInsets();
+  if (film) {
+    return (
+      <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+        <View style={[styles.sheet, { backgroundColor: colors.surface }]}>
+          <FilmLibraryPicker onCancel={onClose} onPick={(exercise) => onPick(exercise.id)} />
+        </View>
+      </Modal>
+    );
+  }
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <View style={[styles.picker, { backgroundColor: colors.surface }]}>
@@ -231,6 +241,7 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   label: { width: space[16] + space[4] },
   stepper: { flex: 1, flexDirection: 'row' },
+  sheet: { flex: 1 },
   picker: { flex: 1, paddingHorizontal: space[4], paddingTop: space[3], gap: space[2] },
   pickerHeader: { flexDirection: 'row', alignItems: 'center' },
   pickerTitle: { flex: 1 },

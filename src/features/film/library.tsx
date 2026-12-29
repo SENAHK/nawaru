@@ -2,6 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { Clock, Search, SlidersHorizontal, Star, type LucideIcon } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { Pressable, ScrollView, SectionList, StyleSheet, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
@@ -10,6 +11,7 @@ import { EmptyState } from '@/components/empty-state';
 import { PressableScale } from '@/components/pressable-scale';
 import { Screen, useManualHeaderPadding, useTopScrollOffset } from '@/components/screen';
 import { Sheet } from '@/components/sheet';
+import { SheetHeader } from '@/components/sheet-header';
 import { TextField } from '@/components/text-field';
 import type { BodyRegion, Category } from '@/db/enums';
 import { getLibrary, toggleFavorite } from '@/db/queries/library';
@@ -43,6 +45,7 @@ import { CARD_RADIUS, CategoryPhoto, Chevron, CONTROL_RADIUS, FilmCard, Mono, us
 const hubCategories: readonly Category[] = ['fingers', 'climbing', 'strength', 'mobility', 'warmup'];
 const TITLE_HEIGHT = 36;
 const PHOTO_WIDTH = 118;
+const PICKER_TITLE = 'Add exercise';
 
 const countLabel = (count: number) => `${count} ${count === 1 ? 'exercise' : 'exercises'}`;
 
@@ -66,6 +69,19 @@ type FilmLibraryProps = {
 
 /** The library of the Film theme: search, the athlete's own lists, one line per category. */
 export function FilmLibrary({ headerLeft, onOpen }: FilmLibraryProps) {
+  return (
+    <Screen headerLeft={headerLeft} ownScroll halo={false}>
+      <Contents onOpen={onOpen} onPress={openExercise} />
+    </Screen>
+  );
+}
+
+type ContentsProps = Pick<FilmLibraryProps, 'onOpen'> & {
+  onPress: (exercise: LibraryExercise) => void;
+  inSheet?: boolean;
+};
+
+function Contents({ onOpen, onPress, inSheet }: ContentsProps) {
   const { colors } = useTheme();
   const film = useFilm();
   const { exercises, members } = useLibrary();
@@ -73,90 +89,93 @@ export function FilmLibrary({ headerLeft, onOpen }: FilmLibraryProps) {
   const searching = query.trim() !== '';
 
   return (
-    <Screen headerLeft={headerLeft} ownScroll halo={false}>
-      <ExerciseSections
-        sections={searching ? searchSections(exercises, query) : []}
-        resetKey={query}
-        withPhotos
-        header={
-          <View style={styles.hub}>
+    <ExerciseSections
+      sections={searching ? searchSections(exercises, query) : []}
+      resetKey={query}
+      withPhotos
+      inSheet={inSheet}
+      onPress={onPress}
+      header={
+        <View style={styles.hub}>
+          {/* A sheet has its title in its header. */}
+          {inSheet ? null : (
             <View accessible accessibilityRole="header" accessibilityLabel="Library" style={styles.hubTitle}>
               <CutText height={46} label="">
                 Library
               </CutText>
             </View>
-            <View style={styles.search}>
-              <Search size={size.icon.md} strokeWidth={size.iconStroke} color={colors.textSecondary} style={styles.searchIcon} />
-              <TextField
-                value={query}
-                onChangeText={setQuery}
-                accessibilityLabel="Search exercises"
-                placeholder="Name, muscle or gear"
-                placeholderTextColor={colors.textSecondary}
-                autoCorrect={false}
-                clearButtonMode="while-editing"
-                returnKeyType="search"
-                style={[styles.searchField, { backgroundColor: colors.card }]}
-              />
-            </View>
-            {searching ? null : (
-              <>
-                <View style={styles.lists}>
-                  <ListButton icon={Star} label="Favorites" count={members('favorites').length} onPress={() => onOpen('favorites')} />
-                  <ListButton icon={Clock} label="Recent" count={members('recent').length} onPress={() => onOpen('recent')} />
-                </View>
-                <FilmCard style={styles.contents}>
-                  {hubCategories.map((category, index) => {
-                    const count = members(category).length;
-                    return (
-                      <View key={category} style={index > 0 && { borderTopWidth: 1, borderTopColor: colors.border }}>
-                        <PressableScale
-                          accessibilityRole="button"
-                          accessibilityLabel={`${categoryLabels[category]}, ${countLabel(count)}`}
-                          onPress={() => onOpen(category)}
-                          style={styles.category}>
-                          <CategoryPhoto category={category} width={76} height={56} />
-                          <AppText variant="title3" numberOfLines={1} style={styles.categoryName}>
-                            {categoryLabels[category]}
-                          </AppText>
-                          <Mono color="textSecondary">{count}</Mono>
-                          <Chevron />
-                        </PressableScale>
-                        {category === SPLIT_CATEGORY ? (
-                          <View style={styles.regions}>
-                            {regionOrder.map((region) => (
-                              <PressableScale
-                                key={region}
-                                accessibilityRole="button"
-                                accessibilityLabel={`${categoryLabels[category]}, ${regionLabels[region]}`}
-                                onPress={() => onOpen(category, region)}
-                                style={[styles.region, { backgroundColor: film.step }]}>
-                                <AppText variant="bodyStrong" numberOfLines={1} style={styles.chipText}>
-                                  {regionLabels[region]}
-                                </AppText>
-                              </PressableScale>
-                            ))}
-                          </View>
-                        ) : null}
-                      </View>
-                    );
-                  })}
-                </FilmCard>
-              </>
-            )}
-          </View>
-        }
-        empty={
-          searching ? (
-            <EmptyState
-              illustration="chalk"
-              title="No exercises match"
-              action={<Button title="Clear search" variant="secondary" onPress={() => setQuery('')} />}
+          )}
+          <View style={styles.search}>
+            <Search size={size.icon.md} strokeWidth={size.iconStroke} color={colors.textSecondary} style={styles.searchIcon} />
+            <TextField
+              value={query}
+              onChangeText={setQuery}
+              accessibilityLabel="Search exercises"
+              placeholder="Name, muscle or gear"
+              placeholderTextColor={colors.textSecondary}
+              autoCorrect={false}
+              clearButtonMode="while-editing"
+              returnKeyType="search"
+              style={[styles.searchField, { backgroundColor: colors.card }]}
             />
-          ) : undefined
-        }
-      />
-    </Screen>
+          </View>
+          {searching ? null : (
+            <>
+              <View style={styles.lists}>
+                <ListButton icon={Star} label="Favorites" count={members('favorites').length} onPress={() => onOpen('favorites')} />
+                <ListButton icon={Clock} label="Recent" count={members('recent').length} onPress={() => onOpen('recent')} />
+              </View>
+              <FilmCard style={styles.contents}>
+                {hubCategories.map((category, index) => {
+                  const count = members(category).length;
+                  return (
+                    <View key={category} style={index > 0 && { borderTopWidth: 1, borderTopColor: colors.border }}>
+                      <PressableScale
+                        accessibilityRole="button"
+                        accessibilityLabel={`${categoryLabels[category]}, ${countLabel(count)}`}
+                        onPress={() => onOpen(category)}
+                        style={styles.category}>
+                        <CategoryPhoto category={category} width={76} height={56} />
+                        <AppText variant="title3" numberOfLines={1} style={styles.categoryName}>
+                          {categoryLabels[category]}
+                        </AppText>
+                        <Mono color="textSecondary">{count}</Mono>
+                        <Chevron />
+                      </PressableScale>
+                      {category === SPLIT_CATEGORY ? (
+                        <View style={styles.regions}>
+                          {regionOrder.map((region) => (
+                            <PressableScale
+                              key={region}
+                              accessibilityRole="button"
+                              accessibilityLabel={`${categoryLabels[category]}, ${regionLabels[region]}`}
+                              onPress={() => onOpen(category, region)}
+                              style={[styles.region, { backgroundColor: film.step }]}>
+                              <AppText variant="bodyStrong" numberOfLines={1} style={styles.chipText}>
+                                {regionLabels[region]}
+                              </AppText>
+                            </PressableScale>
+                          ))}
+                        </View>
+                      ) : null}
+                    </View>
+                  );
+                })}
+              </FilmCard>
+            </>
+          )}
+        </View>
+      }
+      empty={
+        searching ? (
+          <EmptyState
+            illustration="chalk"
+            title="No exercises match"
+            action={<Button title="Clear search" variant="secondary" onPress={() => setQuery('')} />}
+          />
+        ) : undefined
+      }
+    />
   );
 }
 
@@ -197,7 +216,14 @@ function BackToLibrary({ root }: Pick<FilmLibraryPageProps, 'root'>) {
   return null;
 }
 
-function GroupPage({ group, initialRegion }: { group: LibraryGroup; initialRegion: BodyRegion | null }) {
+type GroupPageProps = {
+  group: LibraryGroup;
+  initialRegion: BodyRegion | null;
+  /** In the picker: what a tap does, and the way back to the contents page. */
+  picker?: { onPress: (exercise: LibraryExercise) => void; onBack: () => void };
+};
+
+function GroupPage({ group, initialRegion, picker }: GroupPageProps) {
   const { colors } = useTheme();
   const film = useFilm();
   const { width } = useWindowDimensions();
@@ -220,25 +246,24 @@ function GroupPage({ group, initialRegion }: { group: LibraryGroup; initialRegio
     setGearOpen(false);
   };
 
-  return (
-    <Screen
-      ownScroll
-      halo={false}
-      headerRight={
-        options.length > 1 ? (
-          <PressableScale
-            accessibilityRole="button"
-            accessibilityLabel={gear ? 'Filter by gear, 1 active' : 'Filter by gear'}
-            onPress={() => setGearOpen(true)}
-            style={[styles.filter, gear != null && { backgroundColor: film.lemon }]}>
-            <SlidersHorizontal size={size.icon.md} strokeWidth={size.iconStroke} color={gear ? film.ink : colors.textPrimary} />
-          </PressableScale>
-        ) : null
-      }>
+  const filter =
+    options.length > 1 ? (
+      <PressableScale
+        accessibilityRole="button"
+        accessibilityLabel={gear ? 'Filter by gear, 1 active' : 'Filter by gear'}
+        onPress={() => setGearOpen(true)}
+        style={[styles.filter, gear != null && { backgroundColor: film.lemon }]}>
+        <SlidersHorizontal size={size.icon.md} strokeWidth={size.iconStroke} color={gear ? film.ink : colors.textPrimary} />
+      </PressableScale>
+    ) : null;
+  const content = (
+    <>
       <ExerciseSections
         sections={sections}
         resetKey={`${region}:${gear}`}
         withPhotos={own}
+        inSheet={picker != null}
+        onPress={picker?.onPress ?? openExercise}
         header={
           <View style={styles.pageHeader}>
             <View style={styles.pageHead}>
@@ -297,6 +322,20 @@ function GroupPage({ group, initialRegion }: { group: LibraryGroup; initialRegio
           ))}
         </View>
       </Sheet>
+    </>
+  );
+
+  if (picker) {
+    return (
+      <View style={styles.flex}>
+        <SheetHeader title={PICKER_TITLE} action="Back" onAction={picker.onBack} right={filter} />
+        {content}
+      </View>
+    );
+  }
+  return (
+    <Screen ownScroll halo={false} headerRight={filter}>
+      {content}
     </Screen>
   );
 }
@@ -342,6 +381,32 @@ function RegionChips({ selected, onSelect }: { selected: BodyRegion | null; onSe
 }
 
 // ---------------------------------------------------------------------------
+// S6 Exercise picker: the same two levels inside a sheet
+
+type FilmLibraryPickerProps = { onCancel: () => void; onPick: (exercise: LibraryExercise) => void };
+
+/** The library in a sheet: a tap picks the exercise instead of opening it. Brings its own header. */
+export function FilmLibraryPicker({ onCancel, onPick }: FilmLibraryPickerProps) {
+  const [page, setPage] = useState<{ group: LibraryGroup; region: BodyRegion | null } | null>(null);
+  return (
+    <>
+      {/* Stays behind the page, to keep its search and its scroll. */}
+      <View style={page ? styles.hidden : styles.flex}>
+        <SheetHeader title={PICKER_TITLE} action="Cancel" onAction={onCancel} />
+        <Contents inSheet onPress={onPick} onOpen={(group, region) => setPage({ group, region: region ?? null })} />
+      </View>
+      {page ? (
+        <GroupPage
+          group={page.group}
+          initialRegion={page.region}
+          picker={{ onPress: onPick, onBack: () => setPage(null) }}
+        />
+      ) : null}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // List shared by both screens
 
 type ExerciseSectionsProps = {
@@ -352,12 +417,17 @@ type ExerciseSectionsProps = {
   withPhotos?: boolean;
   header: ReactElement;
   empty?: ReactElement;
+  onPress: (exercise: LibraryExercise) => void;
+  /** Under the header of a sheet, not under the native one. */
+  inSheet?: boolean;
 };
 
 /** Exercises in cards, one card per section. The header scrolls with them. */
-function ExerciseSections({ sections, resetKey, withPhotos, header, empty }: ExerciseSectionsProps) {
+function ExerciseSections({ sections, resetKey, withPhotos, header, empty, onPress, inSheet }: ExerciseSectionsProps) {
   const headerPadding = useManualHeaderPadding();
-  const top = useTopScrollOffset();
+  const screenTop = useTopScrollOffset();
+  const top = inSheet ? 0 : screenTop;
+  const insets = useSafeAreaInsets();
   const listRef = useRef<SectionList<LibraryExercise, LibrarySection>>(null);
   const scrollY = useRef(top);
   // Other results: show the first ones. A list already at its top is left alone.
@@ -372,7 +442,7 @@ function ExerciseSections({ sections, resetKey, withPhotos, header, empty }: Exe
       ref={listRef}
       sections={sections}
       keyExtractor={(item, index) => `${item.id}:${index}`}
-      contentInsetAdjustmentBehavior="automatic"
+      contentInsetAdjustmentBehavior={inSheet ? 'never' : 'automatic'}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       showsVerticalScrollIndicator={false}
@@ -383,7 +453,10 @@ function ExerciseSections({ sections, resetKey, withPhotos, header, empty }: Exe
       }}
       ListHeaderComponent={header}
       ListEmptyComponent={empty}
-      contentContainerStyle={[styles.content, { paddingTop: headerPadding }]}
+      contentContainerStyle={[
+        styles.content,
+        inSheet ? { paddingTop: space[2], paddingBottom: insets.bottom + space[4] } : { paddingTop: headerPadding },
+      ]}
       renderSectionHeader={({ section }) =>
         section.title ? (
           <View style={styles.sectionHead}>
@@ -397,13 +470,21 @@ function ExerciseSections({ sections, resetKey, withPhotos, header, empty }: Exe
         ) : null
       }
       renderItem={({ item, index, section }) => (
-        <ExerciseRow item={item} first={index === 0} last={index === section.data.length - 1} withPhoto={withPhotos} />
+        <ExerciseRow item={item} first={index === 0} last={index === section.data.length - 1} withPhoto={withPhotos} onPress={onPress} />
       )}
     />
   );
 }
 
-function ExerciseRow({ item, first, last, withPhoto }: { item: LibraryExercise; first: boolean; last: boolean; withPhoto?: boolean }) {
+type ExerciseRowProps = {
+  item: LibraryExercise;
+  first: boolean;
+  last: boolean;
+  withPhoto?: boolean;
+  onPress: (exercise: LibraryExercise) => void;
+};
+
+function ExerciseRow({ item, first, last, withPhoto, onPress }: ExerciseRowProps) {
   const { colors } = useTheme();
   const muscles = primaryMuscles(item).map((muscle) => muscle.name).join(', ');
   return (
@@ -412,7 +493,7 @@ function ExerciseRow({ item, first, last, withPhoto }: { item: LibraryExercise; 
         <PressableScale
           accessibilityRole="button"
           accessibilityLabel={[item.name, muscles].filter(Boolean).join(', ')}
-          onPress={() => openExercise(item)}
+          onPress={() => onPress(item)}
           style={styles.rowMain}>
           {withPhoto ? <CategoryPhoto category={item.category} width={44} height={36} /> : null}
           <View style={styles.flex}>
@@ -449,6 +530,7 @@ function ExerciseRow({ item, first, last, withPhoto }: { item: LibraryExercise; 
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  hidden: { display: 'none' },
   // Bottom room for the tab bar and the session bar.
   content: { flexGrow: 1, paddingHorizontal: space[4], paddingBottom: space[16] },
   hub: { gap: space[2], paddingTop: space[1] },

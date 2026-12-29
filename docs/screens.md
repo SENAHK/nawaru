@@ -156,6 +156,7 @@ Juste après S0, une seule fois (état en mémoire, `src/features/onboarding/coa
    - Liste des exercices : pastille de catégorie (une coche verte une fois l'exercice logué), nom, `DosageSummary`, charge résolue à droite.
    - Bouton : `Start session`, `Continue session` ou `View` (faite). Il lance directement l'exercice, avec les mêmes règles que le bouton principal de S3. L'écran de la séance (S3) s'ouvre d'abord, puis l'exercice par-dessus une fois la transition finie (ensemble, iOS n'afficherait pas la barre du haut de la séance) : fermer ou enregistrer l'exercice y mène, pas à Home.
    - Tap sur la carte : ouvre S3.
+   - Thème Film : le bouton est en bas de la carte de la séance, juste au-dessus de `Add exercise` (rien ne flotte au-dessus de la barre d'onglets).
 3. **Free session** : si un workout libre existe aujourd'hui, carte du même format.
 4. Bouton secondaire `Add exercise` : ouvre S6, ajoute au workout libre du jour (créé si besoin).
 5. **Missed** (section repliée par défaut, visible seulement s'il y en a) : séances manquées des 7 derniers jours. Un tap ouvre S3.
@@ -324,8 +325,8 @@ Cotations : `GradeSheet`, grille de pastilles dans le système de bloc de l'athl
 
 Ouvert depuis Home (workout libre du jour), depuis S3 (`Add exercise` en bas de liste : ce workout, créé si besoin) ou depuis S11b (`Add to today`, qui passe directement à l'étape 2).
 
-1. Recherche dans la bibliothèque : la liste de S11 en mode sélection, avec recherche, filtres, groupement et favoris.
-2. Après sélection : formulaire de dosage rapide (identique à S10, sans les options de test ni de progression), pré-rempli avec la dernière réalisation de cet exercice (dosage et meilleure charge réussie), sinon avec des valeurs par défaut par schéma (§3.3). La ligne d'aide indique `Pre-filled from your last time` ou `Default values`. Bouton `Change exercise` pour revenir à la liste.
+1. Recherche dans la bibliothèque : la liste de S11 en mode sélection, avec recherche, filtres, groupement et favoris. En thème Film, le sommaire et les pages de S11a dans la feuille (`FilmLibraryPicker`), un tap choisit l'exercice.
+2. Après sélection : formulaire de dosage rapide (identique à S10, sans les options de test ni de progression), pré-rempli avec la dernière réalisation de cet exercice (dosage et meilleure charge réussie), sinon avec des valeurs par défaut par schéma (§3.3). La ligne d'aide indique `Pre-filled from your last time` ou `Default values`. `Back` revient à la liste, là où on l'avait laissée.
 3. Deux boutons : `Add` crée un `exercise_log` sans prescription dans le workout ciblé, ferme la feuille et affiche le toast `Pull-ups added` ; `Add and start` le crée puis ouvre S4 et lance le timer.
 
 ### S7 Programs
@@ -428,13 +429,13 @@ Un aperçu `DosageSummary` est affiché en haut et mis à jour en direct. Le bou
 
 ### S11 Library
 
-> Description des thèmes classiques et du mode sélection. En thème Film, l'onglet a ses propres écrans (S11a).
+> Description des thèmes classiques. En thème Film, l'onglet et le mode sélection ont leurs propres écrans (S11a).
 
 - **Barre de recherche** (nom, insensible aux accents et à la casse).
 - **Filtres** : bouton à icône à droite de la recherche (badge du nombre de valeurs actives) qui ouvre `FilterSheet` : favoris, catégorie, schéma (`Structure`), muscles, équipement ; seuls les muscles et équipements utilisés par la bibliothèque sont proposés. Filtres cumulables (ET entre groupes, OU à l'intérieur d'un groupe). Bouton `Clear` dans la feuille.
 - **Groupement** : SegmentedControl `Category` / `Muscle` / `A–Z`. Par muscle, un exercice apparaît sous chacun de ses muscles principaux (`Other` s'il n'en a pas).
 - **Ligne** : pastille catégorie, nom, schéma et équipement en `bodySm`, étoile favori à droite (un tap l'active ou la retire, sans ouvrir le détail).
-- **Mode sélection** (depuis S6 / S9) : même liste (composant `LibraryList`), un tap sélectionne l'exercice au lieu d'ouvrir le détail.
+- **Mode sélection** (depuis S6 / S17b) : même liste (composant `LibraryList`), un tap sélectionne l'exercice au lieu d'ouvrir le détail.
 - Changer la recherche, les filtres ou le groupement remonte la liste en haut, pour que les premiers résultats restent visibles.
 - Recherche, filtres et groupement ne sont pas mémorisés d'une ouverture à l'autre.
 
