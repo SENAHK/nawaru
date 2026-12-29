@@ -86,7 +86,7 @@ src/app/
 
 S6 est une route présentée en modal (feuille native iOS) : elle enchaîne deux étapes (recherche, puis dosage) et se remplace par S4 à la fin, ce qui est plus simple avec Expo Router qu'une feuille non routée.
 
-Bottom sheets (non routées, `Sheet` = feuille native `pageSheet`) : `GripSheet` et `GradeSheet` (S5), `PrescriptionSheet` (S10), `EnrollSheet`, `ShiftSheet`, `FilterSheet`, `DaySheet`.
+Bottom sheets (non routées, `Sheet` = feuille native `pageSheet`) : `GripSheet` et `GradeSheet` (S5 ; `GradeWall` en thème Film, un `Modal` transparent car glisser vers le bas y change la cotation), `PrescriptionSheet` (S10), `EnrollSheet`, `ShiftSheet`, `FilterSheet`, `DaySheet`.
 
 ### 1.3 Règles globales
 
@@ -298,6 +298,10 @@ Même écran et même route que S4, sans la zone timer : c'est l'état de S4 qua
 | `free_duration` | Durée totale (Stepper min) ; liste facultative de blocs réussis (cotation), bouton `Add climb`, pas de limite. Un bloc se retire depuis sa feuille de cotation (`Remove climb`) |
 
 Cotations : `GradeSheet`, grille de pastilles dans le système de bloc de l'athlète (`Font` ou `V-scale`), puisque les exercices d'escalade de la bibliothèque sont des blocs. Un tap sur la cotation choisie l'efface.
+
+Dans un circuit où les mêmes blocs reviennent à chaque tour, les cotations sont pré-remplies avec celles du premier tour de la dernière fois (même système), comme la charge : elles restent grisées tant que le bloc n'est pas fait ou modifié, et sont enregistrées avec lui. Changer une cotation la reporte sur les tours suivants, sauf ceux déjà faits ou modifiés à la main (`pickGrade`).
+
+En thème Film, une ligne de bloc montre la prise et la cotation, avec `−` / `+` pour un petit écart ; `As last time` ou `As round N` dit d'où viennent les cotations d'un tour. Un tap sur la prise ouvre `GradeWall` à la place de `GradeSheet` : l'échelle est une voie sur une roche brune (Font : une prise par niveau ; V-scale : une prise toutes les quatre notes). Glisser n'importe où monte ou descend d'une note tous les 35 pt, un tap sur une prise va à sa note, `Use 6B+` enregistre. L'aide `Slide, or tap a hold` disparaît au premier mouvement, et ne revient plus après trois utilisations. La corbeille efface la cotation (ou retire le bloc en durée libre). Prises et tracé : `src/features/film/grade-route.ts`.
 
 - Unilatéral alterné : les lignes vont par paires `L` / `R` pour chaque set.
 - Boutons `Skip set` (retire le dernier set non fait) et `Add set` sous la liste.
