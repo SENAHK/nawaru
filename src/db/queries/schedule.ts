@@ -23,6 +23,8 @@ export type SessionItem = {
   key: string;
   /** Set once the workout exists. */
   exerciseLogId: string | null;
+  /** Added by the athlete, not prescribed by a program: it can be removed. */
+  added: boolean;
   exerciseId: string;
   name: string;
   category: Category;
@@ -200,6 +202,7 @@ function plannedItems(athleteId: string, plannedSessionIds: string[]): Map<strin
     const item: SessionItem = {
       key: rx.id,
       exerciseLogId: null,
+      added: false,
       exerciseId: target.id,
       name: target.name,
       category: target.category,
@@ -258,6 +261,7 @@ function workoutItems(workoutIds: string[]): Map<string, SessionItem[]> {
     const item: SessionItem = {
       key: log.id,
       exerciseLogId: log.id,
+      added: log.prescriptionId == null,
       exerciseId: row.exercise.id,
       name: row.exercise.name,
       category: row.exercise.category,

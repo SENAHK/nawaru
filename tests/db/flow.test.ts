@@ -363,6 +363,9 @@ describe('database flow', () => {
 
     const added = addFreeExercise({ workoutId: prescribed.workoutId }, getAddExerciseDraft(prescribed.exerciseId)!);
     assert.equal(keys().length, before.length + 1);
+    const session = getSessionOfWorkout(prescribed.workoutId)!;
+    assert.equal(session.items.find((item) => item.key === added)?.added, true);
+    assert.equal(session.items.find((item) => item.key === prescribed.id)?.added, false);
     assert.equal(removeExercise(added), false);
     assert.deepEqual(keys(), before);
   });
