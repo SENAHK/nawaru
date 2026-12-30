@@ -180,7 +180,7 @@ Sert surtout à voir les séances de la semaine et du mois, et à les ouvrir. Pa
 **Bande de séance** (`CutBar`, `sessionPieces`) : un morceau par catégorie, long comme son nombre de sets, découpé à la main comme les titres. Plein = fait, contour = à faire, pointillés gris = manqué (ou laissé dans une séance terminée). Une catégorie en partie faite donne deux morceaux. La découpe dépend de l'id de la séance : elle ne change pas d'un affichage à l'autre.
 
 **Vue semaine** (défaut) : 7 lignes, lundi en premier, les dates dans la marge.
-- Une carte par séance (`SessionCard`), la même tous les jours et sur l'écran `day/[date]`. En haut, le titre en texte normal et l'état : tag `Done` (le même que sur Home), `Missed` (carte sans fond, contour en pointillés) ou `3/6 done`. Puis la bande. En bas, les catégories à gauche et le volume à droite, toujours.
+- Une carte par séance (`SessionCard`), la même tous les jours et sur l'écran `day/[date]`. En haut, le titre en texte normal et, à droite, l'état : tag `Done` (le même que sur Home), `Missed` (carte sans fond, contour en pointillés) ou `3/6 done`. Puis la bande. En bas, les catégories à gauche et le volume à droite, toujours. Le chevron est au bord droit, centré en hauteur.
 - Aujourd'hui : seule la date change, sur citron. Jour de repos : ligne basse, `Mon, rest`.
 - Jour ouvert depuis l'ancien Home (thèmes dépréciés) : sa date est cerclée.
 - Tap sur une séance : S3. Tap sur un jour vide : rien.

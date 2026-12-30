@@ -16,6 +16,10 @@ import { categoryNames, sessionPieces } from './strips';
 
 const BORDER = 2;
 
+const CHEVRON_INSET = 5;
+/** Width the chevron takes beside the content. */
+const CHEVRON = space[2] + size.icon.sm - CHEVRON_INSET;
+
 export const sessionKey = (session: SessionSummary) => session.scheduledSessionId ?? session.workoutId ?? session.title;
 
 /** Colour of a category, the same in light and dark. */
@@ -84,25 +88,24 @@ export function SessionCard({ session, width }: SessionCardProps) {
         missed ? { borderColor: colors.track } : { borderColor: colors.card, backgroundColor: colors.card },
         missed && styles.missed,
       ]}>
-      <View style={styles.line}>
-        <AppText variant="title3" numberOfLines={1} style={styles.title}>
-          {session.title}
-        </AppText>
-        {session.status === 'done' ? <DoneTag /> : null}
-        <View style={styles.end}>
-          {state ? <Note>{state}</Note> : null}
-          <ChevronRight size={size.icon.sm} strokeWidth={2} color={colors.textSecondary} style={styles.chevron} />
+      <View style={styles.content}>
+        <View style={styles.line}>
+          <AppText variant="title3" numberOfLines={1} style={styles.title}>
+            {session.title}
+          </AppText>
+          {session.status === 'done' ? <DoneTag /> : state ? <Note>{state}</Note> : null}
+        </View>
+        {session.items.length > 0 ? (
+          <SessionBar session={session} width={width - 2 * (space[4] + BORDER) - CHEVRON} height={17} />
+        ) : null}
+        <View style={[styles.line, styles.foot]}>
+          <AppText variant="bodySm" color="textSecondary" numberOfLines={3} style={styles.names}>
+            {categoryNames(session.items) || 'No exercises'}
+          </AppText>
+          {volume ? <Note>{volume}</Note> : null}
         </View>
       </View>
-      {session.items.length > 0 ? (
-        <SessionBar session={session} width={width - 2 * (space[4] + BORDER)} height={17} />
-      ) : null}
-      <View style={[styles.line, styles.foot]}>
-        <AppText variant="bodySm" color="textSecondary" numberOfLines={3} style={styles.names}>
-          {categoryNames(session.items) || 'No exercises'}
-        </AppText>
-        {volume ? <Note>{volume}</Note> : null}
-      </View>
+      <ChevronRight size={size.icon.sm} strokeWidth={2} color={colors.textSecondary} style={styles.chevron} />
     </PressableScale>
   );
 }
@@ -110,22 +113,23 @@ export function SessionCard({ session, width }: SessionCardProps) {
 const styles = StyleSheet.create({
   card: {
     minHeight: 84,
-    justifyContent: 'center',
-    gap: 5,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
     paddingHorizontal: space[4],
     paddingVertical: space[1],
     borderWidth: BORDER,
     borderRadius: CARD_RADIUS,
     borderCurve: 'continuous',
   },
+  content: { flex: 1, gap: 5 },
   missed: { borderStyle: 'dashed' },
   line: { minHeight: 20, flexDirection: 'row', alignItems: 'center', gap: space[2] },
   // On a narrow phone a long volume goes under the names.
   foot: { alignItems: 'flex-start', flexWrap: 'wrap', rowGap: 0 },
-  title: { flexShrink: 1 },
-  names: { flexGrow: 1, flexShrink: 1, flexBasis: 110 },
-  end: { flexGrow: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: space[1] },
-  // Its drawing ends before its box: lined up with the volume below.
-  chevron: { marginRight: -5 },
+  title: { flex: 1 },
+  names: { flexGrow: 1, flexShrink: 1, flexBasis: 96 },
+  // Its drawing ends before its box.
+  chevron: { marginRight: -CHEVRON_INSET },
   note: { flexShrink: 0, marginLeft: 'auto' },
 });
