@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { Check, ListFilter } from 'lucide-react-native';
 import { useRef, useState, type ComponentRef } from 'react';
 import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -11,14 +11,14 @@ import { Sheet } from '@/components/sheet';
 import { getCalendarPrograms } from '@/db/queries/enrollment';
 import { getCalendarSessions, type SessionSummary } from '@/db/queries/schedule';
 import { useDbQuery } from '@/db/use-db-version';
-import { FREE, hiddenToParam, isShown, type Hidden } from '@/features/calendar/filter';
+import { FREE, isShown, type Hidden } from '@/features/calendar/filter';
 import { MonthView } from '@/features/calendar/month-view';
+import { openDay } from '@/features/calendar/open-day';
 import { periodAt, periodIndex, type CalendarMode } from '@/features/calendar/period';
 import { SwipePager } from '@/features/calendar/swipe-pager';
 import { useTodayTile } from '@/features/calendar/today-tile';
 import { WeekView } from '@/features/calendar/week-view';
 import { CutText } from '@/features/film/cut-text';
-import { openSession } from '@/features/session/session-action';
 import { today } from '@/lib/dates';
 import { formatMonthTitle, formatWeekRange } from '@/lib/format';
 import { useToday } from '@/lib/use-today';
@@ -110,11 +110,6 @@ export default function CalendarScreen() {
       return next;
     });
 
-  const openDay = (date: string, sessions: SessionSummary[]) => {
-    if (sessions.length === 1) openSession(sessions[0]);
-    else router.push({ pathname: '/day/[date]', params: { date, hidden: hiddenToParam(hidden) } });
-  };
-
   const title = mode === 'week' ? formatWeekRange(period.from, period.to) : formatMonthTitle(period.start, now);
   const filtered = hidden.size > 0;
   const sources = [...programs.map(({ programId, name }) => ({ id: programId, name })), { id: FREE, name: 'Free sessions' }];
@@ -184,7 +179,7 @@ export default function CalendarScreen() {
                 hidden={hidden}
                 focus={focus}
                 onFocusLayout={showFocus}
-                onPressDay={openDay}
+                onPressDay={(date, sessions) => openDay(date, sessions, hidden)}
               />
             )}
           />

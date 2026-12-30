@@ -12,6 +12,7 @@ import { WeekRings } from '@/components/week-rings';
 import { getProgramsProgress, type ProgramProgressRow } from '@/db/queries/enrollment';
 import { getCalendarSessions, getTodayData, type SessionSummary, type TodayData } from '@/db/queries/schedule';
 import { useDbQuery } from '@/db/use-db-version';
+import { openDay } from '@/features/calendar/open-day';
 import { confirmEarly, openSession, useSessionAction } from '@/features/session/session-action';
 import { emptyDay, weekPages } from '@/features/today/summary';
 import { addDays, mondayOf } from '@/lib/dates';
@@ -39,6 +40,7 @@ export function FilmHome() {
   const from = addDays(monday, -WEEKS_PAST * 7);
   const to = addDays(monday, WEEKS_AHEAD * 7 + 6);
   const strip = useDbQuery(() => getCalendarSessions(from, to), `week-strip-${from}:${to}`);
+  const sessionsOn = (day: string) => strip.filter((session) => session.scheduledDate === day);
   const programs = useDbQuery(() => getProgramsProgress(date), `programs-progress-${date}`);
 
   const sessions = [...data.sessions, ...data.freeSessions];
@@ -58,7 +60,8 @@ export function FilmHome() {
         <Rise>
           <WeekRings
             weeks={weekPages(date, strip, WEEKS_PAST, WEEKS_AHEAD)}
-            onPressDay={(day) => router.navigate({ pathname: '/calendar', params: { date: day, at: String(Date.now()) } })}
+            onPressDay={(day) => openDay(day, sessionsOn(day))}
+            canOpen={(day) => sessionsOn(day).length > 0}
           />
         </Rise>
 
