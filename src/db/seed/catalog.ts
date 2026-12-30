@@ -1188,4 +1188,18 @@ export const exercises: ExerciseSeed[] = [
     instructions:
       'Kneel with your hands on the wheel. Roll forward with your ribs down and your glutes tight, as far as you can without arching your lower back, then pull back to the start.',
   },
+  {
+    slug: 'crunches',
+    name: 'Crunches',
+    category: 'strength',
+    scheme: 'reps',
+    effort: 'rir',
+    measures: STRENGTH_MEASURES,
+    equipment: [],
+    primary: ['abs'],
+    secondary: ['obliques'],
+    description: 'Simple floor exercise for the abs, easy to load and to add at the end of a session.',
+    instructions:
+      'Lie on your back with your knees bent and your feet flat. Curl your shoulders off the floor, bringing your ribs towards your hips, and pause. Lower slowly without pulling on your neck. To add load, hold a plate on your chest.',
+  },
 ];
