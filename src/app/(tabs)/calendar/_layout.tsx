@@ -2,8 +2,7 @@ import { Stack } from 'expo-router';
 
 import { useStackHeaderOptions } from '@/components/stack-header';
 
-// Native tabs have no header of their own: each tab hosts a native stack
-// for its translucent header.
+// The calendar draws its own title, cut out, with its buttons beside it.
 export default function TabStackLayout() {
-  return <Stack screenOptions={useStackHeaderOptions()} />;
+  return <Stack screenOptions={{ ...useStackHeaderOptions(), headerShown: false }} />;
 }

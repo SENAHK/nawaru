@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Check, ChevronDown, Play, Settings } from 'lucide-react-native';
+import { ChevronDown, Play, Settings } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -12,6 +12,7 @@ import { WeekRings } from '@/components/week-rings';
 import { getProgramsProgress, type ProgramProgressRow } from '@/db/queries/enrollment';
 import { getCalendarSessions, getTodayData, type SessionSummary, type TodayData } from '@/db/queries/schedule';
 import { useDbQuery } from '@/db/use-db-version';
+import { openDay } from '@/features/calendar/open-day';
 import { confirmEarly, openSession, useSessionAction } from '@/features/session/session-action';
 import { emptyDay, weekPages } from '@/features/today/summary';
 import { addDays, mondayOf } from '@/lib/dates';
@@ -22,7 +23,7 @@ import { useToday } from '@/lib/use-today';
 import { CutText } from './cut-text';
 import { ExerciseGroups } from './exercise-groups';
 import { loadFigure, volumeLabel } from './figures';
-import { AddExerciseButton, Chevron, FilmButton, FilmCard, printInk, RestPhoto, Rise, SectionHead, useFilm, WeekBar } from './parts';
+import { AddExerciseButton, Chevron, DoneTag, FilmButton, FilmCard, RestPhoto, Rise, SectionHead, SessionTitle, WeekBar } from './parts';
 
 // Weeks reachable by swiping the day strip.
 const WEEKS_PAST = 3;
@@ -39,6 +40,7 @@ export function FilmHome() {
   const from = addDays(monday, -WEEKS_PAST * 7);
   const to = addDays(monday, WEEKS_AHEAD * 7 + 6);
   const strip = useDbQuery(() => getCalendarSessions(from, to), `week-strip-${from}:${to}`);
+  const sessionsOn = (day: string) => strip.filter((session) => session.scheduledDate === day);
   const programs = useDbQuery(() => getProgramsProgress(date), `programs-progress-${date}`);
 
   const sessions = [...data.sessions, ...data.freeSessions];
@@ -58,7 +60,8 @@ export function FilmHome() {
         <Rise>
           <WeekRings
             weeks={weekPages(date, strip, WEEKS_PAST, WEEKS_AHEAD)}
-            onPressDay={(day) => router.navigate({ pathname: '/calendar', params: { date: day, at: String(Date.now()) } })}
+            onPressDay={(day) => openDay(day, sessionsOn(day))}
+            canOpen={(day) => sessionsOn(day).length > 0}
           />
         </Rise>
 
@@ -125,7 +128,6 @@ function RestTitle({ title }: { title: string }) {
 
 function SessionOfDay({ session }: { session: SessionSummary }) {
   const { width } = useWindowDimensions();
-  const film = useFilm();
   const { status, next } = useSessionAction(session, { fromHome: true });
   const { program, items } = session;
   const logged = items.filter((item) => item.state !== 'todo').length;
@@ -163,14 +165,7 @@ function SessionOfDay({ session }: { session: SessionSummary }) {
           <AppText variant="bodySm" color="textSecondary" style={styles.flex}>
             {program ? `${program.name}, week ${program.week}` : 'Free session'}
           </AppText>
-          {status === 'done' ? (
-            <View style={[styles.done, { backgroundColor: film.lemon }]}>
-              <Check size={size.icon.sm} strokeWidth={3} color={printInk('strength')} />
-              <AppText variant="caption" style={{ color: film.ink }}>
-                Done
-              </AppText>
-            </View>
-          ) : null}
+          {status === 'done' ? <DoneTag /> : null}
         </View>
       </View>
       <ExerciseGroups
@@ -187,21 +182,6 @@ function SessionOfDay({ session }: { session: SessionSummary }) {
 }
 
 /** Hand-cut when the name is short; a long one stays readable in plain type. */
-function SessionTitle({ title, maxWidth }: { title: string; maxWidth: number }) {
-  if (title.length <= 8) {
-    return (
-      <CutText height={64} maxWidth={maxWidth} label={title}>
-        {title}
-      </CutText>
-    );
-  }
-  return (
-    <AppText variant="title1" style={styles.flex}>
-      {title}
-    </AppText>
-  );
-}
-
 function ProgramCard({ program, week }: { program: ProgramProgressRow; week: TodayData['week'] | null }) {
   const { colors } = useTheme();
   const { name, percent, position, upcoming, weeks } = program;
@@ -340,7 +320,6 @@ const styles = StyleSheet.create({
   sessionTitle: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space[3] },
   sessionCount: { alignItems: 'flex-end' },
   origin: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
-  done: { flexDirection: 'row', alignItems: 'center', gap: space[1], paddingHorizontal: space[2], height: 26, borderRadius: 8 },
   start: { marginTop: space[4] },
   rest: { gap: space[3] },
   restRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space[2] },

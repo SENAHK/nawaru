@@ -1,74 +1,47 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Enter } from '@/components/enter';
-import { PressableScale } from '@/components/pressable-scale';
 import type { SessionSummary } from '@/db/queries/schedule';
-import { openSession } from '@/features/session/session-action';
-import { SessionProgress } from '@/features/session/session-parts';
+import { CutText } from '@/features/film/cut-text';
 import { addDays } from '@/lib/dates';
+import { formatDate, formatWeekday } from '@/lib/format';
 import { useToday } from '@/lib/use-today';
-import { border, linearGradient, radius, size, space, touch, useTheme } from '@/theme';
+import { space, useTheme } from '@/theme';
 
-const dayFormat = new Intl.DateTimeFormat('en-GB', { weekday: 'short' });
+import { LargeSessionCard, SessionCard, sessionKey } from './session-cards';
+import { useTodayTile } from './today-tile';
 
-/** Seven cards, Monday first; each lists that day's sessions (docs/screens.md S2). */
-export function WeekView({
-  monday,
-  sessions,
-  focus,
-  onFocusLayout,
-}: {
+const DATE_WIDTH = 56;
+
+type WeekViewProps = {
   monday: string;
   sessions: SessionSummary[];
-  /** Day opened from Today's week strip: it takes the highlight from today in its week. */
+  /** Day opened from Home's week strip: its date is ringed. */
   focus?: string | null;
   /** Position of that day in the list, once laid out. */
   onFocusLayout?: (y: number) => void;
-}) {
-  const { colors, gradients } = useTheme();
-  const now = useToday();
-  const hasFocus = focus != null && focus >= monday && focus <= addDays(monday, 6);
-  const selected = hasFocus ? focus : now;
+};
 
+/** The week as a diary: dates in the margin, one card per session (docs/screens.md S2). */
+export function WeekView({ monday, sessions, focus, onFocusLayout }: WeekViewProps) {
+  const now = useToday();
   return (
     <View style={styles.root}>
       {Array.from({ length: 7 }, (_, index) => {
         const date = addDays(monday, index);
-        const day = sessions.filter((session) => session.scheduledDate === date);
-        const isToday = date === now;
-        const isSelected = date === selected;
         return (
           <Enter
             key={date}
             index={index}
             onLayout={date === focus ? (event) => onFocusLayout?.(event.nativeEvent.layout.y) : undefined}
-            style={[
-              styles.day,
-              {
-                backgroundColor: colors.card,
-                borderColor: isSelected ? colors.accent : colors.border,
-              },
-            ]}>
-            {/* The selected day, today by default: the date sits in an accent pill. */}
-            <View
-              style={[styles.dayLabel, isSelected && { backgroundImage: linearGradient(gradients.accentFill) }]}>
-              <AppText variant="label" color={isSelected ? 'onAccent' : isToday ? 'accent' : 'textSecondary'}>
-                {dayFormat.format(new Date(`${date}T00:00:00`))}
-              </AppText>
-              <AppText variant="title2" color={isSelected ? 'onAccent' : isToday ? 'accent' : 'textPrimary'}>
-                {Number(date.slice(8))}
-              </AppText>
-            </View>
-            <View style={styles.sessions}>
-              {day.length === 0 ? (
-                <AppText color="textTertiary" style={styles.empty}>
-                  –
-                </AppText>
-              ) : (
-                day.map((session) => <SessionLine key={session.scheduledSessionId ?? session.workoutId} session={session} />)
-              )}
-            </View>
+            style={styles.day}>
+            <Day
+              date={date}
+              sessions={sessions.filter((session) => session.scheduledDate === date)}
+              isToday={date === now}
+              ringed={date === focus && date !== now}
+            />
           </Enter>
         );
       })}
@@ -76,49 +49,68 @@ export function WeekView({
   );
 }
 
-export function SessionLine({ session, onPress }: { session: SessionSummary; onPress?: () => void }) {
-  const { colors, programTone } = useTheme();
-  // Free sessions get a neutral dot, as in the month view, so every title starts at the same place.
-  const dotColor = session.program ? programTone(session.program.color).main : colors.textSecondary;
+type DayProps = { date: string; sessions: SessionSummary[]; isToday: boolean; ringed: boolean };
+
+function Day({ date, sessions, isToday, ringed }: DayProps) {
+  const { colors } = useTheme();
+  const { width } = useWindowDimensions();
+  const tile = useTodayTile();
+  const rest = sessions.length === 0;
+  const quiet = rest && !isToday;
+  const cardWidth = width - 2 * space[4] - DATE_WIDTH - space[2];
+  const Card = isToday ? LargeSessionCard : SessionCard;
   return (
-    <PressableScale
-      accessibilityRole="button"
-      onPress={onPress ?? (() => openSession(session))}
-      style={styles.line}>
-      <View style={[styles.dot, { backgroundColor: dotColor }]} />
-      <AppText variant="bodyStrong" numberOfLines={1} style={styles.title}>
-        {session.title}
-      </AppText>
-      <View>
-        <SessionProgress session={session} />
+    <>
+      <View
+        accessible
+        accessibilityRole="header"
+        accessibilityLabel={`${formatDate(date)}${isToday ? ', today' : ''}${rest ? ', rest' : ''}`}
+        style={[
+          styles.date,
+          quiet ? styles.quietDate : styles.fullDate,
+          { borderColor: ringed ? colors.textPrimary : 'transparent' },
+          isToday && { backgroundColor: tile.background, borderColor: tile.background },
+        ]}>
+        <CutText
+          height={quiet ? 24 : 38}
+          maxWidth={DATE_WIDTH - space[2]}
+          color={isToday ? tile.ink : quiet ? colors.textTertiary : colors.textPrimary}
+          label="">
+          {String(Number(date.slice(8)))}
+        </CutText>
+        {quiet ? null : (
+          <AppText
+            variant="label"
+            color="textSecondary"
+            maxFontSizeMultiplier={1.2}
+            style={isToday && { color: tile.ink }}>
+            {formatWeekday(date)}
+          </AppText>
+        )}
       </View>
-    </PressableScale>
+      {rest ? (
+        <View style={styles.rest} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <AppText variant="label" color="textSecondary">
+            {isToday ? 'Rest' : `${formatWeekday(date)}, rest`}
+          </AppText>
+        </View>
+      ) : (
+        <View style={styles.sessions}>
+          {sessions.map((session) => (
+            <Card key={sessionKey(session)} session={session} width={cardWidth} />
+          ))}
+        </View>
+      )}
+    </>
   );
 }
 
 const styles = StyleSheet.create({
   root: { gap: space[2] },
-  day: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[3],
-    padding: space[2],
-    paddingRight: space[4],
-    borderRadius: radius.lg,
-    borderCurve: 'continuous',
-    borderWidth: border.hairline,
-  },
-  dayLabel: {
-    width: touch.workout,
-    minHeight: touch.workout,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.md,
-    borderCurve: 'continuous',
-  },
-  sessions: { flex: 1, justifyContent: 'center' },
-  empty: { paddingVertical: space[2] },
-  line: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: touch.min },
-  dot: { width: size.dot, height: size.dot, borderRadius: radius.full },
-  title: { flex: 1 },
+  day: { flexDirection: 'row', gap: space[2] },
+  date: { width: DATE_WIDTH, alignItems: 'center', borderWidth: 2, borderRadius: 18, borderCurve: 'continuous', alignSelf: 'flex-start' },
+  quietDate: { height: 40, justifyContent: 'center' },
+  fullDate: { minHeight: 84, paddingTop: 9, gap: 2 },
+  rest: { justifyContent: 'center', paddingLeft: space[4] },
+  sessions: { flex: 1, gap: space[2] },
 });

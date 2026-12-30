@@ -1,38 +1,41 @@
 import { useLocalSearchParams } from 'expo-router';
+import { Check, ListFilter } from 'lucide-react-native';
 import { useRef, useState, type ComponentRef } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/button';
-import { ChoiceChip } from '@/components/choice-chip';
-import { Screen, useTopScrollOffset } from '@/components/screen';
+import { AppText } from '@/components/app-text';
+import { PressableScale } from '@/components/pressable-scale';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Sheet } from '@/components/sheet';
 import { getCalendarPrograms } from '@/db/queries/enrollment';
 import { getCalendarSessions, type SessionSummary } from '@/db/queries/schedule';
 import { useDbQuery } from '@/db/use-db-version';
+import { FREE, isShown, type Hidden } from '@/features/calendar/filter';
 import { MonthView } from '@/features/calendar/month-view';
+import { openDay } from '@/features/calendar/open-day';
 import { periodAt, periodIndex, type CalendarMode } from '@/features/calendar/period';
 import { SwipePager } from '@/features/calendar/swipe-pager';
-import { SessionLine, WeekView } from '@/features/calendar/week-view';
-import { openSession } from '@/features/session/session-action';
+import { useTodayTile } from '@/features/calendar/today-tile';
+import { WeekView } from '@/features/calendar/week-view';
+import { CutText } from '@/features/film/cut-text';
 import { today } from '@/lib/dates';
-import { formatDate, formatMonth, formatWeekRange } from '@/lib/format';
-import { space, useTheme } from '@/theme';
+import { formatMonthTitle, formatWeekRange } from '@/lib/format';
+import { useToday } from '@/lib/use-today';
+import { size, space, touch, useTheme } from '@/theme';
 
-const FREE = 'free';
-// Share of the screen height where a day opened from Today lands, at the lowest.
+// Share of the screen height where a day opened from Home lands, at the lowest.
 const FOCUS_LINE = 0.4;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-
-const isShown = (session: SessionSummary, hidden: ReadonlySet<string>) => !hidden.has(session.program?.id ?? FREE);
+const TODAY_WIDTH = 76;
 
 type CalendarPageProps = {
   mode: CalendarMode;
   index: number;
-  hidden: ReadonlySet<string>;
+  hidden: Hidden;
   focus: string | null;
   onFocusLayout: (y: number) => void;
-  onPressDay: (date: string) => void;
+  onPressDay: (date: string, sessions: SessionSummary[]) => void;
 };
 
 /** One week or month. It reads its own sessions, so turning a page only loads the new neighbour. */
@@ -50,19 +53,21 @@ function CalendarPage({ mode, index, hidden, focus, onFocusLayout, onPressDay }:
 
 // S2 Calendar (docs/screens.md).
 export default function CalendarScreen() {
-  const { colors, programTone } = useTheme();
+  const { colors } = useTheme();
+  const tile = useTodayTile();
+  const insets = useSafeAreaInsets();
+  const now = useToday();
   const [mode, setMode] = useState<CalendarMode>('week');
   const [anchor, setAnchor] = useState(today);
-  // Filters are kept as what is hidden, so new programs show up by default.
-  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
-  const [day, setDay] = useState<string | null>(null);
-  const [pending, setPending] = useState<SessionSummary | null>(null);
-  // Opened from Today's week strip: `date` is the tapped day, `at` makes each tap a new request.
+  const [hidden, setHidden] = useState<Hidden>(new Set());
+  const [filtering, setFiltering] = useState(false);
+  // Opened from Home's week strip: `date` is the tapped day, `at` makes each tap a new request.
   const params = useLocalSearchParams<{ date?: string; at?: string }>();
   const [focus, setFocus] = useState<string | null>(null);
 
   const index = periodIndex(mode, anchor);
   const period = periodAt(mode, index);
+  const away = index !== periodIndex(mode, now);
   // Jumping to a date (not a swipe) starts the pager again there.
   const [jumps, setJumps] = useState(0);
   const jumpTo = (date: string, focused: string | null) => {
@@ -87,11 +92,13 @@ export default function CalendarScreen() {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const pagerTop = useRef(0);
   const scrolledFor = useRef<string | undefined>(undefined);
-  const top = useTopScrollOffset();
-  const { height } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  // iOS insets the content under the status bar by itself, and rests at minus that inset.
+  const autoInset = Platform.OS === 'ios';
   const showFocus = (y: number) => {
     if (scrolledFor.current === seenAt) return;
     scrolledFor.current = seenAt;
+    const top = autoInset ? -insets.top : 0;
     scroll.current?.scrollTo({ y: Math.max(top, pagerTop.current + y - height * FOCUS_LINE), animated: false });
   };
 
@@ -103,57 +110,62 @@ export default function CalendarScreen() {
       return next;
     });
 
-  const daySessions = useDbQuery(() => (day ? getCalendarSessions(day, day) : []), `calendar-day-${day}`).filter((session) =>
-    isShown(session, hidden),
-  );
+  const title = mode === 'week' ? formatWeekRange(period.from, period.to) : formatMonthTitle(period.start, now);
+  const filtered = hidden.size > 0;
+  const sources = [...programs.map(({ programId, name }) => ({ id: programId, name })), { id: FREE, name: 'Free sessions' }];
+  const buttonsWidth = touch.min + space[2] + (away ? TODAY_WIDTH + space[2] : 0);
 
   return (
-    <Screen
-      scroll
-      scrollRef={scroll}
-      title={mode === 'week' ? formatWeekRange(period.from, period.to) : formatMonth(period.start)}
-      style={styles.content}>
-        <View style={styles.modeRow}>
-          <View style={styles.mode}>
-            <SegmentedControl
-              options={[
-                { value: 'week', label: 'Week' },
-                { value: 'month', label: 'Month' },
-              ]}
-              value={mode}
-              onChange={setMode}
-            />
-          </View>
-          <Button
-            title="Today"
-            variant="secondary"
-            onPress={() => jumpTo(today(), null)}
+    <View collapsable={false} style={[styles.root, { backgroundColor: colors.bg }]}>
+      <ScrollView
+        ref={scroll}
+        contentInsetAdjustmentBehavior="automatic"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[styles.content, { paddingTop: (autoInset ? 0 : insets.top) + space[2] }]}>
+        <View style={styles.head}>
+          <View
+            accessible
+            accessibilityRole="header"
+            accessibilityLabel={title}
             // Screen readers cannot drag the pages.
             accessibilityActions={[
               { name: 'previous', label: `Previous ${mode}` },
               { name: 'next', label: `Next ${mode}` },
             ]}
-            onAccessibilityAction={({ nativeEvent }) => move(nativeEvent.actionName === 'next' ? 1 : -1)}
-          />
+            onAccessibilityAction={({ nativeEvent }) => move(nativeEvent.actionName === 'next' ? 1 : -1)}>
+            <CutText height={46} maxWidth={width - 2 * space[4] - space[1] - buttonsWidth} label="">
+              {title}
+            </CutText>
+          </View>
+          <View style={styles.buttons}>
+            {away ? (
+              <PressableScale
+                accessibilityRole="button"
+                onPress={() => jumpTo(today(), null)}
+                style={[styles.button, styles.today, { backgroundColor: colors.card }]}>
+                <AppText variant="bodyStrong" maxFontSizeMultiplier={1.2}>
+                  Today
+                </AppText>
+              </PressableScale>
+            ) : null}
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel={filtered ? 'Filter, on' : 'Filter'}
+              onPress={() => setFiltering(true)}
+              style={[styles.button, { backgroundColor: filtered ? tile.background : colors.card }]}>
+              <ListFilter size={size.icon.md} strokeWidth={2.2} color={filtered ? tile.ink : colors.textPrimary} />
+            </PressableScale>
+          </View>
         </View>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
-          {programs.map((program) => (
-            <ChoiceChip
-              key={program.programId}
-              label={program.name}
-              dotColor={programTone(program.color).main}
-              selected={!hidden.has(program.programId)}
-              onPress={() => toggle(program.programId)}
-            />
-          ))}
-          <ChoiceChip
-            label="Free sessions"
-            dotColor={colors.textSecondary}
-            selected={!hidden.has(FREE)}
-            onPress={() => toggle(FREE)}
-          />
-        </ScrollView>
+        <SegmentedControl
+          options={[
+            { value: 'week', label: 'Week' },
+            { value: 'month', label: 'Month' },
+          ]}
+          value={mode}
+          onChange={setMode}
+        />
 
         <View onLayout={(event) => (pagerTop.current = event.nativeEvent.layout.y)}>
           <SwipePager
@@ -167,39 +179,61 @@ export default function CalendarScreen() {
                 hidden={hidden}
                 focus={focus}
                 onFocusLayout={showFocus}
-                onPressDay={setDay}
+                onPressDay={(date, sessions) => openDay(date, sessions, hidden)}
               />
             )}
           />
         </View>
+      </ScrollView>
+      {/* The content scrolls under the clock, not through it. */}
+      <View pointerEvents="none" style={[styles.statusBar, { height: insets.top, backgroundColor: colors.bg }]} />
 
-      <Sheet
-        visible={day != null}
-        title={day ? formatDate(day) : ''}
-        onClose={() => setDay(null)}
-        onDismiss={() => {
-          // Navigate once the sheet is gone, or the push is lost under it.
-          if (pending) openSession(pending);
-          setPending(null);
-        }}>
-        {daySessions.map((session) => (
-          <SessionLine
-            key={session.scheduledSessionId ?? session.workoutId}
-            session={session}
-            onPress={() => {
-              setPending(session);
-              setDay(null);
-            }}
-          />
-        ))}
+      <Sheet visible={filtering} title="Show" onClose={() => setFiltering(false)}>
+        {sources.map(({ id, name }) => {
+          const on = !hidden.has(id);
+          return (
+            <PressableScale
+              key={id}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: on }}
+              onPress={() => toggle(id)}
+              style={styles.source}>
+              <AppText variant="bodyStrong" style={styles.sourceName}>
+                {name}
+              </AppText>
+              <View
+                style={[
+                  styles.check,
+                  on
+                    ? { backgroundColor: tile.background, borderColor: tile.background }
+                    : { borderColor: colors.textTertiary },
+                ]}>
+                {on ? <Check size={size.icon.sm} strokeWidth={3} color={tile.ink} /> : null}
+              </View>
+            </PressableScale>
+          );
+        })}
       </Sheet>
-    </Screen>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { gap: space[4], paddingTop: space[3] },
-  filters: { gap: space[2] },
-  modeRow: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-  mode: { flex: 1 },
+  root: { flex: 1 },
+  // Bottom room for the tab bar and the session bar.
+  content: { gap: space[4], paddingHorizontal: space[4], paddingBottom: space[16] },
+  head: { minHeight: touch.min, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginLeft: space[1] },
+  buttons: { flexDirection: 'row', gap: space[2] },
+  button: {
+    width: touch.min,
+    height: touch.min,
+    borderRadius: touch.min / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  today: { width: TODAY_WIDTH },
+  statusBar: { position: 'absolute', top: 0, left: 0, right: 0 },
+  source: { minHeight: touch.workout, flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  sourceName: { flex: 1 },
+  check: { width: 28, height: 28, borderRadius: 10, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
 });

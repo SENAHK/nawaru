@@ -134,13 +134,16 @@ function Ring({ day, index, diameter }: RingProps) {
   );
 }
 
-function Day({ day, index, onPress }: { day: DayRing; index: number; onPress: (date: string) => void }) {
+type DayProps = { day: DayRing; index: number; onPress: (date: string) => void; canOpen?: (date: string) => boolean };
+
+function Day({ day, index, onPress, canOpen }: DayProps) {
   const { film } = useTheme();
   return (
     <PressableScale
       accessibilityRole="button"
       accessibilityLabel={day.accessibilityLabel}
-      accessibilityHint="Opens the calendar on this day"
+      accessibilityHint={canOpen ? 'Opens the session of this day' : 'Opens the calendar on this day'}
+      disabled={canOpen ? !canOpen(day.date) : false}
       onPress={() => onPress(day.date)}
       style={styles.day}>
       <AppText
@@ -159,14 +162,16 @@ type WeekRingsProps = {
   weeks: WeekPage[];
   /** Called with the tapped day (YYYY-MM-DD). */
   onPressDay: (date: string) => void;
+  /** Whether a day leads somewhere: a rest day may not. */
+  canOpen?: (date: string) => boolean;
 };
 
 /**
  * One row of rings per week, swiped horizontally. Today is a solid disc, a done
  * day a green ring, a planned day a thin ring, a missed day a dashed ring and a
- * rest day its date alone. Tapping a day opens it in the calendar.
+ * rest day its date alone.
  */
-export function WeekRings({ weeks, onPressDay }: WeekRingsProps) {
+export function WeekRings({ weeks, onPressDay, canOpen }: WeekRingsProps) {
   const { colors, film } = useTheme();
   const reduced = useReducedMotion();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -218,7 +223,7 @@ export function WeekRings({ weeks, onPressDay }: WeekRingsProps) {
             {weeks.map((page) => (
               <View key={page.monday} style={[styles.page, { width }]}>
                 {page.days.map((day, dayIndex) => (
-                  <Day key={day.date} day={day} index={dayIndex} onPress={onPressDay} />
+                  <Day key={day.date} day={day} index={dayIndex} onPress={onPressDay} canOpen={canOpen} />
                 ))}
               </View>
             ))}
