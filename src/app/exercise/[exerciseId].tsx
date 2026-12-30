@@ -153,7 +153,7 @@ export default function ExerciseDetailScreen() {
           {schemeDescriptions[exercise.dosageScheme]}
         </AppText>
         <Fact label="Effort scale" value={effortScaleLabels[exercise.defaultEffortScale]} />
-        <Fact label="One side at a time" value={exercise.unilateralAllowed ? 'Possible' : 'No'} />
+        <Fact label="One side at a time" value={exercise.unilateralAllowed ? 'Yes' : 'No'} />
         {exercise.isTestable ? (
           <AppText variant="bodySm" color="textSecondary">
             Logged as a test, your best successful set becomes a reference for loads given in %.

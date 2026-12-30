@@ -57,8 +57,9 @@ async function call<T>(pg: PGlite, userId: string, name: string, args: Record<st
 }
 
 const exercises = new Map<string, ExerciseInfo>([
-  ['ex:max-hang', { loadOnBodyweight: true }],
-  ['ex:weighted-pull-ups', { loadOnBodyweight: true }],
+  ['ex:max-hang', { loadOnBodyweight: true, unilateral: false }],
+  ['ex:weighted-pull-ups', { loadOnBodyweight: true, unilateral: false }],
+  ['ex:pistol-squat', { loadOnBodyweight: true, unilateral: true }],
 ]);
 
 let pg: PGlite;
@@ -203,6 +204,34 @@ describe('coach program editor', () => {
       const [row] = (await pg.query<Row>(`select target_effort from prescription where id = 'p-new'`)).rows;
       assert.equal(row.target_effort, target);
     }
+  });
+
+  it('sets the side from the exercise, on new and saved prescriptions', () => {
+    const item = { dosage: { sets: 3, reps: 5 }, loadKg: null, effortScale: 'rir', targetEffort: null, notes: '' } as const;
+    const sided: ProgramDraft = {
+      ...newProgramDraft({ id: 'sides', enrollmentId: 'enr-sides' }, '2026-12-21', '#9A7DD4'),
+      sessions: [
+        {
+          id: 'legs',
+          week: 1,
+          day: 1,
+          name: '',
+          notes: '',
+          items: [
+            { ...item, id: 'pistol', exerciseId: 'ex:pistol-squat' },
+            { ...item, id: 'pull', exerciseId: 'ex:weighted-pull-ups' },
+          ],
+        },
+      ],
+    };
+    const options = { link, exercises, now: 1, today: '2026-12-20', newId };
+    const sides = (rows: CoachRow[]) =>
+      rows.filter((row) => row.t === 'prescription').map((row) => [row.r.id, row.r.side]);
+    const created = programRows(sided, { ...options, existing: [] });
+    assert.deepEqual(sides(created), [['pistol', 'alternate'], ['pull', 'both']]);
+    // Saved before the side was set: fixed at the next save.
+    const existing = created.map((row) => (row.r.id === 'pistol' ? { ...row, r: { ...row.r, side: null } } : row));
+    assert.deepEqual(sides(programRows(sided, { ...options, existing })), [['pistol', 'alternate']]);
   });
 
   it('snaps a typed target to the scale', () => {

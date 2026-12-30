@@ -8,6 +8,7 @@ export type ExerciseSeed = {
   category: Category;
   scheme: DosageScheme;
   effort: EffortScale;
+  /** Can only be done one side after the other: every set is left, then right. */
   unilateral?: boolean;
   testable?: boolean;
   /** The load is lifted, not added to bodyweight (dumbbells, barbell, finger lifts): "70 kg", not "+70 kg". */
@@ -233,7 +234,6 @@ export const exercises: ExerciseSeed[] = [
     category: 'strength',
     scheme: 'isometric',
     effort: 'rpe',
-    unilateral: true,
     measures: ['load', 'effort', 'result'],
     equipment: ['pull-up-bar'],
     primary: ['biceps', 'lats'],
@@ -291,7 +291,6 @@ export const exercises: ExerciseSeed[] = [
     scheme: 'reps',
     externalLoad: true,
     effort: 'rir',
-    unilateral: true,
     measures: STRENGTH_MEASURES,
     equipment: ['dumbbells'],
     primary: ['deltoids', 'triceps'],
@@ -649,7 +648,6 @@ export const exercises: ExerciseSeed[] = [
     scheme: 'reps',
     externalLoad: true,
     effort: 'rir',
-    unilateral: true,
     measures: STRENGTH_MEASURES,
     equipment: ['kettlebell'],
     primary: ['biceps', 'forearm-extensors'],
@@ -741,7 +739,6 @@ export const exercises: ExerciseSeed[] = [
     scheme: 'reps',
     externalLoad: true,
     effort: 'rir',
-    unilateral: true,
     measures: STRENGTH_MEASURES,
     equipment: ['dumbbells'],
     primary: ['biceps'],

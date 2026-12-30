@@ -57,7 +57,7 @@ export type ProgramDraft = {
 export type ClientLink = { coachProfileId: string; athleteProfileId: string };
 
 /** What the draft needs to know about an exercise of the catalog. */
-export type ExerciseInfo = { loadOnBodyweight: boolean };
+export type ExerciseInfo = { loadOnBodyweight: boolean; unilateral: boolean };
 
 export const MAX_WEEKS = 52;
 
@@ -328,7 +328,6 @@ export function programRows(draft: ProgramDraft, options: SaveOptions): CoachRow
           // Fields the simple editor does not show (grip, edge, tempo...) are kept.
           grip_type: null,
           finger_count: null,
-          side: null,
           edge_mm: null,
           support_label: null,
           tempo: null,
@@ -340,6 +339,8 @@ export function programRows(draft: ProgramDraft, options: SaveOptions): CoachRow
           deleted_at: null,
           planned_session_id: session.id,
           exercise_id: item.exerciseId,
+          // The exercise alone sets the side: the coach does not choose it.
+          side: info ? (info.unilateral ? 'alternate' : 'both') : ((old?.side as string | null | undefined) ?? null),
           ...Object.fromEntries(dosageKeys.map(([key, column]) => [column, item.dosage[key] ?? null])),
           ...loadColumns(item.loadKg, info),
           effort_scale: item.effortScale,
