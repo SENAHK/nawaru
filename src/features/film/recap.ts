@@ -2,7 +2,6 @@ import { getProgramsProgress, type ProgramProgressRow } from '@/db/queries/enrol
 import { getExerciseHistory } from '@/db/queries/progress';
 import { getSessionOfWorkout, nextSessionDate, type SessionSummary } from '@/db/queries/schedule';
 import { getStatWorkout } from '@/db/queries/stats';
-import { isLogged } from '@/features/schedule/schedule';
 import { effectiveSets, workoutLoad } from '@/features/stats/metrics';
 import { formatLoad } from '@/lib/format';
 
@@ -25,7 +24,7 @@ export function getSessionRecap(workoutId: string, date: string): SessionRecap |
 
   const timed = workout.logs.filter((log) => log.scheme === 'free_duration');
   const records = session.items.flatMap((item) => {
-    if (!isLogged(item)) return [];
+    if (item.state === 'todo') return [];
     const history = getExerciseHistory(item.exerciseId);
     const own = history.find((entry) => entry.id === item.exerciseLogId);
     // A first time is not a record: there must be something to beat.

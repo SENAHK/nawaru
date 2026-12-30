@@ -24,7 +24,7 @@ import {
   type HangSet,
   type LoggedExercise,
 } from '@/features/progress/stats';
-import { progressOfLogs, sessionStatus, type SessionStatus } from '@/features/schedule/schedule';
+import { sessionStatus, type SessionStatus } from '@/features/schedule/schedule';
 import {
   effectiveSets,
   loadRatio,
@@ -100,7 +100,6 @@ type LogRow = DosageRow & {
   effort_scale?: EffortScale;
   effort_value?: number;
   notes: string;
-  skipped_at?: number | null;
 };
 
 type SetRow = {
@@ -157,7 +156,6 @@ export type ClientLog = Omit<StatLog, 'sets'> & {
   edgeMm: number | null;
   hangboard: boolean;
   notes: string;
-  skipped: boolean;
 };
 
 export type ClientProgram = {
@@ -263,7 +261,6 @@ export function buildHistory(payload: ClientLogsPayload, since: string, today: s
       effortScale: row.effort_scale ?? null,
       effortValue: row.effort_value ?? null,
       notes: row.notes,
-      skipped: row.skipped_at != null,
       sets: (setsByLog.get(row.id) ?? []).map((set) => ({
         setIndex: set.set_index,
         roundIndex: set.round_index ?? null,
@@ -296,7 +293,7 @@ export function buildHistory(payload: ClientLogsPayload, since: string, today: s
           date,
           today,
           workout
-            ? progressOfLogs(workout.logs.map((log) => ({ sets: log.sets.length, skipped: log.skipped })), row?.ended_at != null)
+            ? { exercises: workout.logs.length, loggedExercises: workout.logs.filter((log) => log.sets.length > 0).length, ended: row?.ended_at != null }
             : null,
         ),
       note: row?.notes.trim() ?? '',

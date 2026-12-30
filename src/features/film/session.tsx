@@ -10,18 +10,17 @@ import { Screen, useManualHeaderPadding } from '@/components/screen';
 import { ScreenFooter, useFooterSpace } from '@/components/screen-footer';
 import { useHeaderInset } from '@/components/stack-header';
 import type { SessionItem, SessionSummary } from '@/db/queries/schedule';
-import { isLogged } from '@/features/schedule/schedule';
 import {
-  canSkip,
   confirmDelete,
   confirmEarly,
   confirmRemove,
-  confirmSkip,
   finishSession,
   openExercise,
+  skipItem,
   useSessionAction,
 } from '@/features/session/session-action';
 import { FloatingSessionBar } from '@/features/session/session-bar';
+import { canSkip, nextItem, useSkips } from '@/features/session/skips';
 import { useSession } from '@/features/timer/store';
 import { effortTitles, formatEffort } from '@/lib/effort';
 import { formatDate } from '@/lib/format';
@@ -53,6 +52,7 @@ export function FilmSession({ session }: { session: SessionSummary }) {
   const timed = useSession();
   const hasBar = timed?.timer != null;
   const { status, next } = useSessionAction(session);
+  const skips = useSkips();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuTop = useHeaderInset() + space[2];
 
@@ -61,15 +61,13 @@ export function FilmSession({ session }: { session: SessionSummary }) {
 
   const { items } = shown;
   const left = items.filter((item) => item.state === 'todo');
-  const done = items.filter(isLogged);
+  const done = items.filter((item) => item.state !== 'todo');
   const timing = timed?.timer ? items.find((item) => item.exerciseLogId === timed.exerciseLogId) : undefined;
   const underWay = status === 'in_progress';
   // Once over, what was not done is only listed.
   const over = status === 'done';
-  const current = over ? undefined : (logged ?? timing ?? left[0]);
+  const current = over ? undefined : (logged ?? timing ?? nextItem(items, skips));
   const others = left.filter((item) => item !== current);
-  const skipped = items.filter((item) => item.state === 'skipped' && item !== current);
-  const skippable = current && !logged && canSkip(session, current) ? current : undefined;
   // Under way, the card of the exercise carries the action.
   const footerAction = next && !underWay ? next : null;
   const footerSpace = useFooterSpace(footerAction ? 1 : 0, hasBar);
@@ -91,7 +89,7 @@ export function FilmSession({ session }: { session: SessionSummary }) {
     <Screen
       title={session.title}
       headerRight={
-        session.workoutId || skippable ? (
+        session.workoutId ? (
           <IconButton icon={Ellipsis} label="Session options" variant="plain" onPress={() => setMenuOpen(true)} />
         ) : undefined
       }
@@ -107,7 +105,13 @@ export function FilmSession({ session }: { session: SessionSummary }) {
               leaves a Reanimated view at the top, over the ring. */}
           {current ? (
             <Animated.View style={moving}>
-              <UpNow item={current} underWay={underWay} timing={current === timing} logged={logged != null} onRemove={() => confirmRemove(current)}>
+              <UpNow
+                item={current}
+                underWay={underWay}
+                timing={current === timing}
+                logged={logged != null}
+                onSkip={canSkip(items, current, skips) ? () => skipItem(session, current, showDone) : undefined}
+                onRemove={current.added ? () => confirmRemove(current) : undefined}>
                 {logged ? (
                   <LoggedStrip category={logged.category} />
                 ) : underWay && next ? (
@@ -150,17 +154,6 @@ export function FilmSession({ session }: { session: SessionSummary }) {
               </View>
             </View>
           ) : null}
-
-          {skipped.length > 0 ? (
-            <View style={styles.section}>
-              <SectionHead title="Skipped" note="Tap to log" />
-              <View style={styles.done}>
-                {skipped.map((item) => (
-                  <DoneRow key={item.key} item={item} onPress={() => open(item)} />
-                ))}
-              </View>
-            </View>
-          ) : null}
         </View>
       </ScrollView>
 
@@ -175,16 +168,6 @@ export function FilmSession({ session }: { session: SessionSummary }) {
         top={menuOpen ? menuTop : null}
         onClose={() => setMenuOpen(false)}
         items={[
-          ...(skippable
-            ? [
-                {
-                  icon: SkipForward,
-                  title: 'Skip exercise',
-                  detail: skippable.name,
-                  onPress: () => confirmSkip(session, skippable, showDone),
-                },
-              ]
-            : []),
           // Nothing to keep, or nothing left: no early finish.
           ...(done.length > 0 && left.length > 0 && !over
             ? [
@@ -196,9 +179,7 @@ export function FilmSession({ session }: { session: SessionSummary }) {
                 },
               ]
             : []),
-          ...(session.workoutId
-            ? [{ icon: Trash2, title: 'Delete log', danger: true, onPress: () => confirmDelete(session) }]
-            : []),
+          { icon: Trash2, title: 'Delete log', danger: true, onPress: () => confirmDelete(session) },
         ]}
       />
     </Screen>
@@ -218,9 +199,7 @@ function Progress({ session, status, left, done }: ProgressProps) {
   const title = over
     ? left.length > 0
       ? 'Finished early'
-      : done.length < items.length
-        ? 'Session done'
-        : 'All done'
+      : 'All done'
     : status === 'in_progress'
       ? left.length <= 2
         ? 'Almost there'
@@ -259,13 +238,28 @@ function Progress({ session, status, left, done }: ProgressProps) {
   );
 }
 
-type UpNowProps = { item: SessionItem; underWay: boolean; timing: boolean; logged: boolean; onRemove: () => void; children: React.ReactNode };
+type UpNowProps = {
+  item: SessionItem;
+  underWay: boolean;
+  timing: boolean;
+  logged: boolean;
+  /** Without them, the menu does not offer the action. */
+  onSkip?: () => void;
+  onRemove?: () => void;
+  children: React.ReactNode;
+};
 
-function UpNow({ item, underWay, timing, logged, onRemove, children }: UpNowProps) {
+function UpNow({ item, underWay, timing, logged, onSkip, onRemove, children }: UpNowProps) {
   const more = useRef<ComponentRef<typeof View>>(null);
   const [menuTop, setMenuTop] = useState<number | null>(null);
-  // Only what the athlete added can go, and not while its timer runs.
-  const removable = item.added && !timing && !logged;
+  // Nothing to choose while its timer runs, nor once logged.
+  const options: MenuItem[] =
+    timing || logged
+      ? []
+      : [
+          ...(onSkip ? [{ icon: SkipForward, title: 'Skip exercise', onPress: onSkip }] : []),
+          ...(onRemove ? [{ icon: Trash2, title: 'Remove exercise', danger: true, onPress: onRemove }] : []),
+        ];
   const effort = item.effort ? `${item.effort.scale === 'feel' ? effortTitles.feel : item.effort.scale} ${formatEffort(item.effort.scale, item.effort.value)}` : null;
   const detail = [itemDetail(item), effort].filter(Boolean).join(', ');
   return (
@@ -274,7 +268,7 @@ function UpNow({ item, underWay, timing, logged, onRemove, children }: UpNowProp
         <AppText variant="label" color="textSecondary">
           {logged ? 'Done' : timing ? 'Timer running' : underWay ? 'Up now' : 'First up'}
         </AppText>
-        {removable ? (
+        {options.length > 0 ? (
           <View ref={more} collapsable={false} style={styles.more}>
             <IconButton
               icon={Ellipsis}
@@ -299,13 +293,7 @@ function UpNow({ item, underWay, timing, logged, onRemove, children }: UpNowProp
         </AppText>
       ) : null}
       {children}
-      {removable ? (
-        <DropMenu
-          top={menuTop}
-          onClose={() => setMenuTop(null)}
-          items={[{ icon: Trash2, title: 'Remove exercise', danger: true, onPress: onRemove }]}
-        />
-      ) : null}
+      {options.length > 0 ? <DropMenu top={menuTop} onClose={() => setMenuTop(null)} items={options} /> : null}
     </FilmCard>
   );
 }
@@ -323,24 +311,17 @@ function LoggedStrip({ category }: { category: SessionItem['category'] }) {
   );
 }
 
-/** An exercise no longer to do: logged, or skipped. */
 function DoneRow({ item, onPress }: { item: SessionItem; onPress: () => void }) {
   const film = useFilm();
-  const { colors } = useTheme();
-  const skipped = item.state === 'skipped';
   return (
     <PressableScale
       accessibilityRole="button"
-      accessibilityLabel={`${item.name}, ${skipped ? 'skipped' : item.state === 'partial' ? 'done with failed sets' : 'done'}`}
-      accessibilityHint={skipped ? 'Opens the log' : 'Edits the log'}
+      accessibilityLabel={`${item.name}, ${item.state === 'partial' ? 'done with failed sets' : 'done'}`}
+      accessibilityHint="Edits the log"
       onPress={onPress}
       style={styles.doneRow}>
-      <View style={[styles.check, { backgroundColor: skipped ? film.off : film.prints[item.category] }]}>
-        {skipped ? (
-          <SkipForward size={size.icon.sm} strokeWidth={2.4} color={colors.textPrimary} />
-        ) : (
-          <Check size={size.icon.sm} strokeWidth={3} color={printInk(item.category)} />
-        )}
+      <View style={[styles.check, { backgroundColor: film.prints[item.category] }]}>
+        <Check size={size.icon.sm} strokeWidth={3} color={printInk(item.category)} />
       </View>
       <View style={styles.flex}>
         <AppText variant="bodyStrong">{item.name}</AppText>

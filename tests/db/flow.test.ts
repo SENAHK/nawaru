@@ -9,7 +9,7 @@ import { before, describe, it } from 'node:test';
 import { eq, sql } from 'drizzle-orm';
 
 import { db, schema } from '../../src/db/client';
-import { addFreeExercise, clearLog, getAddExerciseDraft, hasLoggedSets, loadLogSession, removeExercise, saveLog, skipExercise } from '../../src/db/queries/log';
+import { addFreeExercise, clearLog, getAddExerciseDraft, hasLoggedSets, loadLogSession, removeExercise, saveLog } from '../../src/db/queries/log';
 import { completeOnboarding, getAthlete } from '../../src/db/queries/profile';
 import {
   deleteWorkout,
@@ -36,6 +36,7 @@ import {
   shiftEnrollment,
   stopEnrollment,
 } from '../../src/db/queries/enrollment';
+import { canSkip, finishIfOnlySkipped, nextItem, skipExercise } from '../../src/features/session/skips';
 import { getSessionRecap } from '../../src/features/film/recap';
 import { getLibrary, isFavorite, toggleFavorite } from '../../src/db/queries/library';
 import {
@@ -161,24 +162,20 @@ describe('database flow', () => {
     // The last exercise ends the session, with nothing to press.
     assert.equal(isSessionComplete(exerciseLogId), false);
     const warmUpId = findExerciseLog(workoutId, session.items[0].key)!;
-    // Skipping it ends the session too; clearing its log makes it to do again.
-    const state = () => getSessionOfWorkout(workoutId)!;
+    // Skipped, it no longer holds the session back, and stays not done.
+    assert.equal(finishIfOnlySkipped(workoutId), false);
     skipExercise(warmUpId);
-    assert.deepEqual([state().status, state().items[0].state], ['done', 'skipped']);
-    assert.equal(isSessionComplete(exerciseLogId), true);
-    clearLog(warmUpId);
-    assert.deepEqual([state().status, state().items[0].state], ['in_progress', 'todo']);
-    skipExercise(warmUpId);
+    assert.equal(finishIfOnlySkipped(workoutId), true);
+    const skippedOne = getSessionOfWorkout(workoutId)!;
+    assert.deepEqual([skippedOne.status, skippedOne.ended, skippedOne.items[0].state], ['done', true, 'todo']);
+    // Resumed, it is proposed again.
+    reopenWorkout(workoutId);
+    assert.equal(finishIfOnlySkipped(workoutId), false);
 
     const warmUp = loadLogSession(warmUpId)!;
     saveLog(warmUpId, buildPlannedRows(warmUp.dosage, null).map((row) => ({ ...row, done: true })), warmUp.details, warmUp.gradeSystem);
     assert.equal(isSessionComplete(exerciseLogId), true);
     assert.equal(getScheduledSessions({ scheduledSessionId: session.scheduledSessionId! })[0].status, 'done');
-    // Logged after all: no longer skipped.
-    assert.equal(state().items[0].state, 'done');
-    clearLog(warmUpId);
-    assert.equal(state().items[0].state, 'todo');
-    saveLog(warmUpId, buildPlannedRows(warmUp.dosage, null).map((row) => ({ ...row, done: true })), warmUp.details, warmUp.gradeSystem);
     assert.equal(getTodayData(today()).lastReference?.valueKg, 24);
   });
 
@@ -382,6 +379,24 @@ describe('database flow', () => {
     assert.equal(session.items.find((item) => item.key === prescribed.id)?.added, false);
     assert.equal(removeExercise(added), false);
     assert.deepEqual(keys(), before);
+  });
+});
+
+describe('skipped exercises', () => {
+  const item = (exerciseLogId: string, state: 'todo' | 'done' = 'todo') => ({ exerciseLogId, state });
+  const [a, b] = [item('a'), item('b')];
+
+  it('come after the others', () => {
+    assert.equal(nextItem([a, b], new Set()), a);
+    assert.equal(nextItem([a, b], new Set(['a'])), b);
+    assert.equal(nextItem([a, item('b', 'done')], new Set(['a'])), a);
+  });
+
+  it('never leave a session with nothing to do and nothing logged', () => {
+    assert.equal(canSkip([a, b], a, new Set()), true);
+    assert.equal(canSkip([a, b], b, new Set(['a'])), false);
+    assert.equal(canSkip([a, item('b', 'done')], a, new Set()), true);
+    assert.equal(canSkip([a], a, new Set()), false);
   });
 });
 

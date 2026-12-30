@@ -4,7 +4,7 @@
 import { and, asc, count, eq, gte, inArray, isNotNull, isNull, lte } from 'drizzle-orm';
 
 import { comboKey, formatCombo } from '@/features/progress/stats';
-import { programWeekOf, progressOfLogs, sessionStatus, type SessionStatus } from '@/features/schedule/schedule';
+import { programWeekOf, sessionStatus, type SessionStatus } from '@/features/schedule/schedule';
 import {
   calendarWeeks,
   failures,
@@ -347,7 +347,7 @@ function enrollmentSessions(enrollmentId: string, today: string): EnrollmentSess
   const workoutIds = sessions.flatMap((item) => (item.workout ? [item.workout.id] : []));
   const exercises = workoutIds.length
     ? db
-        .select({ workoutId: exerciseLog.workoutId, skippedAt: exerciseLog.skippedAt, sets: count(setLog.id) })
+        .select({ workoutId: exerciseLog.workoutId, sets: count(setLog.id) })
         .from(exerciseLog)
         .leftJoin(setLog, and(eq(setLog.exerciseLogId, exerciseLog.id), isNull(setLog.deletedAt)))
         .where(and(inArray(exerciseLog.workoutId, workoutIds), isNull(exerciseLog.deletedAt)))
@@ -361,13 +361,11 @@ function enrollmentSessions(enrollmentId: string, today: string): EnrollmentSess
     status: sessionStatus(
       item.scheduled.scheduledDate,
       today,
-      item.workout &&
-        progressOfLogs(
-          exercises
-            .filter((log) => log.workoutId === item.workout?.id)
-            .map(({ sets, skippedAt }) => ({ sets, skipped: skippedAt != null })),
-          item.workout.endedAt != null,
-        ),
+      item.workout && {
+        exercises: exercises.filter((log) => log.workoutId === item.workout?.id).length,
+        loggedExercises: exercises.filter((log) => log.workoutId === item.workout?.id && log.sets > 0).length,
+        ended: item.workout.endedAt != null,
+      },
     ),
   }));
 }

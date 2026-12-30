@@ -3,11 +3,13 @@ import { useEffect } from 'react';
 import { Alert } from 'react-native';
 
 import { showToast } from '@/components/toast';
-import { removeExercise, skipExercise } from '@/db/queries/log';
-import { deleteWorkout, ensureWorkout, findExerciseLog, finishWorkout, isSessionComplete, reopenWorkout, type SessionItem, type SessionSummary } from '@/db/queries/schedule';
-import { isLogged, type SessionStatus } from '@/features/schedule/schedule';
+import { removeExercise } from '@/db/queries/log';
+import { deleteWorkout, ensureWorkout, findExerciseLog, finishWorkout, reopenWorkout, type SessionItem, type SessionSummary } from '@/db/queries/schedule';
+import type { SessionStatus } from '@/features/schedule/schedule';
 import { closeSession, getSession, useSession } from '@/features/timer/store';
 import { today } from '@/lib/dates';
+
+import { finishIfOnlySkipped, nextItem, skipExercise, useSkips } from './skips';
 
 /** Before logging a session planned later: asks first, unless it is already begun. */
 export function confirmEarly(session: SessionSummary, action: string, run: () => void) {
@@ -162,29 +164,15 @@ export function confirmRemove(item: SessionItem) {
   );
 }
 
-/**
- * Whether an exercise can be skipped: not the only one left of a session with
- * nothing logged, which would leave nothing to do in it.
- */
-export const canSkip = ({ items }: SessionSummary, item: SessionItem) =>
-  item.state === 'todo' && items.some((other) => other !== item && (other.state === 'todo' || isLogged(other)));
-
-/** Skips an exercise. `onComplete` runs when it was the last one to do. Asks first if its timer would be lost. */
-export function confirmSkip(session: SessionSummary, item: SessionItem, onComplete: (workoutId: string) => void) {
-  const skip = () => {
+/** Moves on to the next exercise. `onFinished` runs when only skipped ones are left: the session is over. */
+export function skipItem(session: SessionSummary, item: SessionItem, onFinished: (workoutId: string) => void) {
+  confirmEarly(session, 'Skip', () => {
     const log = ensureLog(session, item);
     if (!log) return;
-    if (getSession()?.exerciseLogId === log.exerciseLogId) closeSession();
     skipExercise(log.exerciseLogId);
-    if (isSessionComplete(log.exerciseLogId)) return onComplete(log.workoutId);
-    showToast(`${item.name} skipped`);
-  };
-  const running = getSession();
-  if (!running?.timer || running.exerciseLogId !== item.exerciseLogId) return confirmEarly(session, 'Skip', skip);
-  Alert.alert(`Skip ${item.name}?`, 'Its timer and sets will be lost.', [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Skip', style: 'destructive', onPress: skip },
-  ]);
+    if (finishIfOnlySkipped(log.workoutId)) onFinished(log.workoutId);
+    else showToast(`${item.name} skipped`);
+  });
 }
 
 /** Finishes a session with exercises left. An exercise still being timed would be lost: asks first. */
@@ -220,15 +208,16 @@ export type SessionAction = {
 
 /**
  * What the main button of a session does (docs/screens.md S3): it starts the
- * first exercise not logged yet, or goes back to the one being timed.
+ * first exercise not logged nor skipped yet, or goes back to the one being timed.
  */
 export function useSessionAction(session: SessionSummary | null, { fromHome = false } = {}): SessionAction {
   const timed = useSession();
+  const skips = useSkips();
   if (!session) return { status: 'planned', next: null };
   const current = timed?.timer
     ? session.items.find((item) => item.exerciseLogId === timed.exerciseLogId)
     : undefined;
-  const item = current ?? session.items.find(({ state }) => state === 'todo');
+  const item = current ?? nextItem(session.items, skips);
   const underWay = current != null || session.status === 'in_progress';
   return {
     status: underWay ? 'in_progress' : session.status,

@@ -8,7 +8,7 @@ import { categoryIcons } from '@/components/category-icon';
 import { IconCircle } from '@/components/icon-circle';
 import { IconButton } from '@/components/icon-button';
 import type { SessionItem, SessionSummary } from '@/db/queries/schedule';
-import { isLogged, type SessionStatus } from '@/features/schedule/schedule';
+import type { SessionStatus } from '@/features/schedule/schedule';
 import { useToday } from '@/lib/use-today';
 import { radius, size, space, useTheme } from '@/theme';
 
@@ -26,7 +26,7 @@ export function SessionProgress({ session, status = session.status }: { session:
   const now = useToday();
   const { colors } = useTheme();
   if (status === 'in_progress') {
-    const logged = session.items.filter(isLogged).length;
+    const logged = session.items.filter((item) => item.state !== 'todo').length;
     return (
       <View accessible accessibilityLabel={`${logged} of ${session.items.length} exercises done`}>
         <Badge variant="progress" label={`${logged} / ${session.items.length}`} />
@@ -68,7 +68,7 @@ export function ExerciseLine({ item, linked, checked }: { item: SessionItem; lin
   const { categories, colors } = useTheme();
   const body = (
     <>
-      {checked && isLogged(item) ? (
+      {checked && item.state !== 'todo' ? (
         <View accessible accessibilityLabel="Done" style={[styles.check, { backgroundColor: colors.successSubtle }]}>
           <Check size={size.icon.sm} strokeWidth={size.iconStroke} color={colors.success} />
         </View>

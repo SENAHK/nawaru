@@ -20,6 +20,7 @@ import { referenceToast } from '@/features/log/reference-toast';
 import { setCount } from '@/features/timer/build-steps';
 import { setUnit } from '@/features/timer/labels';
 import type { LogRow } from '@/features/timer/rows';
+import { finishIfOnlySkipped } from '@/features/session/skips';
 import {
   closeSession,
   editDetails,
@@ -80,7 +81,7 @@ export function FilmLog() {
     const record =
       session.dirty && getExerciseHistory(session.exerciseId).some((entry) => entry.id === exerciseLogId && entry.pr);
     // Editing a finished session later does not finish it again.
-    if (!logged && isSessionComplete(exerciseLogId)) {
+    if (!logged && (isSessionComplete(exerciseLogId) || finishIfOnlySkipped(context.workoutId))) {
       haptic.success();
       router.replace({ pathname: '/session-done/[workoutId]', params: { workoutId: context.workoutId } });
       return;

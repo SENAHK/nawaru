@@ -229,7 +229,6 @@ Règles :
 | `grip_type`, `finger_count`, `side`, `edge_mm`, `support_label` | | Valeurs réellement utilisées |
 | `effort_scale`, `effort_value` | | Effort global de l'exercice |
 | `notes` | text | |
-| `skipped_at` | timestamp nullable | Exercice passé par l'athlète (`Skip exercise`) : il n'est plus à faire. Remis à `null` quand l'exercice est logué ou son log effacé |
 
 ### `set_log`
 

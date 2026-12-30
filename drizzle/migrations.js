@@ -11,7 +11,6 @@ import m0006 from './0006_catalog_cursor.sql';
 import m0007 from './0007_theme_palette.sql';
 import m0008 from './0008_theme_midnight.sql';
 import m0009 from './0009_theme_film.sql';
-import m0010 from './0010_exercise_skipped.sql';
 
   export default {
     journal,
@@ -25,8 +24,7 @@ m0005,
 m0006,
 m0007,
 m0008,
-m0009,
-m0010
+m0009
     }
   }
   

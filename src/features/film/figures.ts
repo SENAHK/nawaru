@@ -3,7 +3,6 @@
 
 import type { Category } from '@/db/enums';
 import type { SessionItem } from '@/db/queries/schedule';
-import { isLogged } from '@/features/schedule/schedule';
 import { setCount } from '@/features/timer/build-steps';
 import type { TimerDosage } from '@/features/timer/types';
 import { formatCountdown, formatDuration } from '@/lib/format';
@@ -112,7 +111,7 @@ export function groupByCategory<T extends { category: Category }>(items: T[]): I
   return [...groups.entries()].map(([category, own]) => ({ category, items: own }));
 }
 
-export type RingArc = { from: number; to: number; category: Category; done: boolean; skipped: boolean };
+export type RingArc = { from: number; to: number; category: Category; done: boolean };
 
 /** Degrees of an exercise without sets, as wide as a few sets. */
 const OPEN_ENDED_DEGREES = 34;
@@ -132,7 +131,7 @@ export function ringArcs(items: Pick<SessionItem, 'dosage' | 'category' | 'state
     const size = isOpenEnded(item) ? wide : step;
     const gap = Math.min(MAX_GAP, size * 0.35);
     for (let unit = 0; unit < units; unit++) {
-      arcs.push({ from: at + gap / 2, to: at + size - gap / 2, category: item.category, done: isLogged(item), skipped: item.state === 'skipped' });
+      arcs.push({ from: at + gap / 2, to: at + size - gap / 2, category: item.category, done: item.state !== 'todo' });
       at += size;
     }
   }

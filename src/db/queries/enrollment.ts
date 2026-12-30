@@ -10,7 +10,6 @@ import {
   sessionStatus,
   type WorkoutProgress,
   weeksPaused,
-  progressOfLogs,
 } from '@/features/schedule/schedule';
 import { programProgress, type ProgramProgress } from '@/features/today/summary';
 import { mondayOf, today } from '@/lib/dates';
@@ -146,7 +145,7 @@ export type ProgramProgressRow = ProgramProgress & {
 /** Exercises, and exercises logged, of each workout of an enrollment. */
 function workoutProgress(enrollmentId: string) {
   const logs = db
-    .select({ workoutId: exerciseLog.workoutId, endedAt: workout.endedAt, skippedAt: exerciseLog.skippedAt, sets: sql<number>`count(${setLog.id})` })
+    .select({ workoutId: exerciseLog.workoutId, endedAt: workout.endedAt, sets: sql<number>`count(${setLog.id})` })
     .from(exerciseLog)
     .innerJoin(workout, eq(workout.id, exerciseLog.workoutId))
     .innerJoin(scheduledSession, eq(scheduledSession.id, workout.scheduledSessionId))
@@ -156,17 +155,16 @@ function workoutProgress(enrollmentId: string) {
     )
     .groupBy(exerciseLog.id)
     .all();
-  const byWorkout = new Map<string, typeof logs>();
-  for (const log of logs) byWorkout.set(log.workoutId, [...(byWorkout.get(log.workoutId) ?? []), log]);
-  return new Map<string, WorkoutProgress>(
-    [...byWorkout].map(([workoutId, own]) => [
-      workoutId,
-      progressOfLogs(
-        own.map(({ sets, skippedAt }) => ({ sets, skipped: skippedAt != null })),
-        own[0].endedAt != null,
-      ),
-    ]),
-  );
+  const progress = new Map<string, WorkoutProgress>();
+  for (const log of logs) {
+    const { loggedExercises, exercises } = progress.get(log.workoutId) ?? { loggedExercises: 0, exercises: 0 };
+    progress.set(log.workoutId, {
+      loggedExercises: loggedExercises + (log.sets > 0 ? 1 : 0),
+      exercises: exercises + 1,
+      ended: log.endedAt != null,
+    });
+  }
+  return progress;
 }
 
 /** The programs being followed, week by week, oldest first (docs/screens.md S1). */

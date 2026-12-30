@@ -229,18 +229,18 @@ Enregistrer le dernier exercice d'une séance prévue termine la séance : cél�
 | Logguer ou lancer un exercice depuis sa carte | Possible dans n'importe quel ordre ; le workout est créé automatiquement et le bouton principal devient `Continue session` |
 | Séance passée (manquée) | Loguable normalement ; `performed_on` = aujourd'hui, modifiable ; la séance reste à sa date prévue dans le calendrier |
 | Séance future | Loguable aussi ; confirmation `Log this session early?` |
-| Passer un exercice (thème Film) | `Skip exercise` dans le menu `…` de l'en-tête, pour l'exercice en cours (`Up now` / `First up`) ; confirmation seulement si son timer serait perdu. L'exercice va dans la section `Skipped`, le suivant prend sa place ; un tap l'ouvre pour le loguer quand même. Il ne bloque plus la fin de la séance : passer le dernier exercice restant ouvre S3b. Non proposé si la séance n'aurait plus rien à faire ni rien de logué |
-| Exercice laissé de côté, sans le passer | La séance reste en cours (`Continue session`). Dans les décomptes hebdomadaires, elle compte comme faite une fois son jour passé |
+| Passer un exercice (thème Film) | `Skip exercise` dans le menu `…` de la carte de l'exercice en cours (caché pendant son timer). Le suivant prend sa place ; l'exercice passé reste non fait, dans la liste, et peut être ouvert. Aucun état en base : le skip vit en mémoire (`src/features/session/skips.ts`) et s'oublie si l'app redémarre. Quand il ne reste que des exercices passés, la séance se termine comme par `Finish session` (S3b). Non proposé pour le seul exercice restant d'une séance sans rien de logué |
+| Exercice laissé de côté | La séance reste en cours (`Continue session`). Dans les décomptes hebdomadaires, elle compte comme faite une fois son jour passé |
 | Séance terminée | Les exercices restent modifiables (réouvrir S5) |
 | Supprimer le workout | Icône corbeille de l'en-tête (`Delete log`, confirmée) : supprime workout, exercise_logs, set_logs et les références qu'ils ont créées ; la séance redevient `planned` ou `missed` et peut être loguée à nouveau. Un workout libre supprimé ferme l'écran |
-| Retirer un exercice ajouté (thème Film) | Corbeille de S5, sur tout exercice sans prescription, logué ou non : `Remove exercise` le retire de la séance avec ses sets et références ; s'il est logué, `Clear log only` n'efface que le log. La carte de l'exercice en cours (`Up now`) a aussi son propre menu `…`, en haut à droite, avec `Remove exercise` (caché pendant son timer) ; le menu `…` de l'en-tête ne garde que les actions sur la séance entière. Retirer le dernier exercice d'une séance libre supprime la séance et revient aux onglets. Un exercice du programme ne se retire pas, seul son log s'efface (`Clear log`) |
+| Retirer un exercice ajouté (thème Film) | Corbeille de S5, sur tout exercice sans prescription, logué ou non : `Remove exercise` le retire de la séance avec ses sets et références ; s'il est logué, `Clear log only` n'efface que le log. La carte de l'exercice en cours (`Up now`) a aussi son propre menu `…`, en haut à droite, avec `Skip exercise` et, s'il est ajouté, `Remove exercise` (caché pendant son timer) ; le menu `…` de l'en-tête ne garde que les actions sur la séance entière. Retirer le dernier exercice d'une séance libre supprime la séance et revient aux onglets. Un exercice du programme ne se retire pas, seul son log s'efface (`Clear log`) |
 
 ### S3b Session done (thème Film)
 
 Mise en page propre au thème Film (docs/design-system.md §2.0). S'ouvre après le dernier exercice logué, ou par `Finish session` dans le menu `…` de la séance (proposé dès un exercice logué, tant qu'il en reste ; un timer en cours demande confirmation).
 
 - Anneau de séance `7/9`, `Session done` ou `Session finished` (arrêtée avant la fin).
-- Chiffres : sets, minutes de grimpe ou exercices, effort (RPE). Puis `New best` (records battus, jamais une première fois), `Not done` (exercices restants ou passés, ouvre la séance) et l'avancement du programme avec la prochaine date.
+- Chiffres : sets, minutes de grimpe ou exercices, effort (RPE). Puis `New best` (records battus, jamais une première fois), `Not done` (exercices restants, ouvre la séance) et l'avancement du programme avec la prochaine date.
 - `Done` revient aux onglets ; `Review` ouvre la séance ; `Resume` rouvre une séance arrêtée (`ended_at` remis à `null`).
 
 Dans la séance Film, `Change date` n'existe pas. Dans l'exercice Film, les séries forment un tableau (reps ou temps, charge, coche) dont les `−` / `+` sont toujours visibles (un seul bloc discret par valeur, sans fond propre aux boutons) ; un tap sur la coche passe de à faire à faite, puis ratée, puis à faire. Le timer Film occupe le haut de l'écran (compte à rebours de 156 pt) et garde dessous les mêmes blocs prise, edge, charge et séries, modifiables en cours de route. Dès qu'une série est cochée, `Save exercise` n'enregistre que les séries cochées, sinon `Log all N sets` les enregistre toutes.
@@ -648,8 +648,8 @@ Le statut est interne (bouton, anneaux, totaux) ; l'écran montre seulement la p
 | Statut interne | Condition | Affichage |
 | --- | --- | --- |
 | `planned` | Date ≥ aujourd'hui, rien de logué | Aucun (ou `TODAY`) |
-| `in_progress` | Au moins un exercice logué, et il en reste à faire. À l'écran, un timer lancé suffit | Exercices logués sur le total : `2 / 3` (accent) |
-| `done` | Tous les exercices du workout sont logués ou passés (au moins un logué), ou séance terminée à la main (`workout.ended_at`) avec au moins un exercice logué | Coche `success` |
+| `in_progress` | Au moins un exercice logué, mais pas tous. À l'écran, un timer lancé suffit | Exercices logués sur le total : `2 / 3` (accent) |
+| `done` | Tous les exercices du workout sont logués, ou séance terminée à la main (`workout.ended_at`) avec au moins un exercice logué | Coche `success` |
 | `missed` | Date < aujourd'hui, rien de logué | `MISSED` (`missed`, gris) |
 
 Les séances masquées par une pause (S7) n'ont aucun statut tant que l'inscription est en pause.

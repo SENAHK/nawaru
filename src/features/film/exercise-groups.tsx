@@ -5,7 +5,6 @@ import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/app-text';
 import { PressableScale } from '@/components/pressable-scale';
 import type { SessionItem } from '@/db/queries/schedule';
-import { isLogged } from '@/features/schedule/schedule';
 import { categoryLabels } from '@/lib/labels';
 import { space, touch, useTheme } from '@/theme';
 
@@ -49,15 +48,14 @@ export function ExerciseGroups({ items, onPress, footer }: ExerciseGroupsProps) 
             <CategoryPhoto category={category} width={74} height={46} />
           </View>
           {own.map((item) => {
-            const skipped = item.state === 'skipped';
-            const detail = [skipped ? 'Skipped' : null, itemDetail(item)].filter(Boolean).join(', ');
+            const detail = itemDetail(item);
             const row = (
               <>
-                {isLogged(item) ? (
+                {item.state === 'todo' ? null : (
                   <View accessible accessibilityLabel="Done" style={[styles.check, { backgroundColor: film.prints[category] }]}>
                     <Check size={13} strokeWidth={3} color={printInk(category)} />
                   </View>
-                ) : null}
+                )}
                 <View style={styles.flex}>
                   <AppText numberOfLines={2} color={item.state === 'todo' ? 'textPrimary' : 'textSecondary'}>
                     {item.name}
@@ -78,7 +76,7 @@ export function ExerciseGroups({ items, onPress, footer }: ExerciseGroupsProps) 
               <PressableScale
                 key={item.key}
                 accessibilityRole="button"
-                accessibilityLabel={[item.name, skipped ? 'skipped' : null, item.summary, item.loadLabel].filter(Boolean).join(', ')}
+                accessibilityLabel={[item.name, item.summary, item.loadLabel].filter(Boolean).join(', ')}
                 onPress={() => onPress(item)}
                 style={[styles.row, styles.tall]}>
                 {row}

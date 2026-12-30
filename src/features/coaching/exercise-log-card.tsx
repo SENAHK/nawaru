@@ -69,7 +69,7 @@ export function ExerciseLogCard({ log }: { log: ClientLog }) {
         ) : null}
       </View>
       {!logged ? (
-        <AppText color="textSecondary">{log.skipped ? 'Skipped' : 'Not logged'}</AppText>
+        <AppText color="textSecondary">Not logged</AppText>
       ) : (
         <>
           {free && session.durationS != null ? <AppText>{formatDuration(session.durationS)} done</AppText> : null}

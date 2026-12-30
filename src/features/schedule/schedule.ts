@@ -29,27 +29,12 @@ export function currentProgramWeek(sessions: { date: string; week: number }[], t
   return sessions.filter((session) => mondayOf(session.date) <= today).at(-1)?.week ?? 1;
 }
 
-/** `partial`: logged, with failed sets. */
-export type ExerciseState = 'todo' | 'done' | 'partial' | 'skipped';
-
-export const isLogged = ({ state }: { state: ExerciseState }): boolean => state === 'done' || state === 'partial';
-
 export type WorkoutProgress = {
   loggedExercises: number;
-  /** Exercises to log: the skipped ones do not count. */
   exercises: number;
   /** Finished by hand before every exercise was logged. */
   ended?: boolean;
 };
-
-/** Progress from each exercise of a workout: its number of saved sets, and whether it was skipped. */
-export function progressOfLogs(logs: { sets: number; skipped: boolean }[], ended: boolean): WorkoutProgress {
-  return {
-    loggedExercises: logs.filter((log) => log.sets > 0).length,
-    exercises: logs.filter((log) => log.sets > 0 || !log.skipped).length,
-    ended,
-  };
-}
 
 /** Deduced from the exercises, unless the session was finished early by hand (docs/screens.md §3.2). */
 export function sessionStatus(date: string, today: string, workout: WorkoutProgress | null): SessionStatus {
