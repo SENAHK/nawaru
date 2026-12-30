@@ -131,7 +131,7 @@ export default function CoachProgramScreen() {
     try {
       const catalog = getCatalogExercises();
       const exercises = new Map<string, ExerciseInfo>(
-        [...catalog].map(([id, entry]) => [id, { loadOnBodyweight: entry.loadOnBodyweight }]),
+        [...catalog].map(([id, entry]) => [id, { loadOnBodyweight: entry.loadOnBodyweight, unilateral: entry.unilateral }]),
       );
       const rows = programRows(draft, {
         link: editing.link,

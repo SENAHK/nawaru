@@ -432,7 +432,7 @@ Champs affichés selon le schéma de l'exercice et ses mesures déclarées :
 | Charge | SegmentedControl `None` / `Absolute` / `Added` / `Assisted` / `% ref`, puis Stepper |
 | Prise | `GripPicker` |
 | Support | Bord (mm), libellé de support |
-| Côté | `Both` / `Left` / `Right` / `Alternate` (si `unilateral_allowed`) |
+| Côté | Pas de champ : déduit de l'exercice (`alternate` si `unilateral_allowed`, sinon `both`) |
 | Autres | Tempo, cotation cible, effort cible (si déclarés) |
 | Effort | Échelle (`RPE` / `RIR` / `Feel`) |
 | Test | Toggle `Test` (si `is_testable`) |
