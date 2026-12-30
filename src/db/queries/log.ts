@@ -367,7 +367,7 @@ export function saveLog(
   const now = Date.now();
   return db.transaction((tx) => {
     tx.update(exerciseLog)
-      .set({ ...details, notes: details.notes.trim() })
+      .set({ ...details, notes: details.notes.trim(), skippedAt: null })
       .where(eq(exerciseLog.id, exerciseLogId))
       .run();
     const previous = tx
@@ -425,8 +425,13 @@ export function hasLoggedSets(exerciseLogId: string): boolean {
 export function clearLog(exerciseLogId: string): void {
   db.transaction((tx) => {
     deleteSets(tx, exerciseLogId);
-    tx.update(exerciseLog).set({ effortValue: null, notes: '' }).where(eq(exerciseLog.id, exerciseLogId)).run();
+    tx.update(exerciseLog).set({ effortValue: null, notes: '', skippedAt: null }).where(eq(exerciseLog.id, exerciseLogId)).run();
   });
+}
+
+/** Skips an exercise not logged: it stays in the session, but is no longer to do. */
+export function skipExercise(exerciseLogId: string): void {
+  db.update(exerciseLog).set({ skippedAt: Date.now() }).where(eq(exerciseLog.id, exerciseLogId)).run();
 }
 
 /**

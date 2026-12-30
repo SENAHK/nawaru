@@ -27,6 +27,10 @@ describe('session on the calendar', () => {
     const looks = (status: 'in_progress' | 'done' | 'missed') => sessionPieces({ status, items }).map(({ look }) => look);
     assert.deepEqual(looks('in_progress'), ['done', 'todo']);
     assert.deepEqual(looks('done'), ['done', 'missed']);
+    assert.deepEqual(
+      sessionPieces({ status: 'in_progress', items: [...items, item('strength', 2, 'skipped')] }).map(({ look }) => look),
+      ['done', 'todo', 'missed'],
+    );
     assert.deepEqual(sessionPieces({ status: 'missed', items: [item('fingers', 2)] })[0].look, 'missed');
   });
 

@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/empty-state';
 import { Enter } from '@/components/enter';
 import { reopenWorkout } from '@/db/queries/schedule';
 import { useDbQuery } from '@/db/use-db-version';
+import { isLogged } from '@/features/schedule/schedule';
 import { formatDate } from '@/lib/format';
 import { useToday } from '@/lib/use-today';
 import { space, useTheme } from '@/theme';
@@ -38,8 +39,9 @@ export function SessionDone({ workoutId }: { workoutId: string }) {
   const { session, sets, climbingMinutes, rpe, records, program } = recap;
   const { items } = session;
   const left = items.filter((item) => item.state === 'todo');
-  const doneCount = items.length - left.length;
-  const full = left.length === 0;
+  const notDone = items.filter((item) => !isLogged(item));
+  const doneCount = items.length - notDone.length;
+  const full = notDone.length === 0;
   const figures: Figure[] = [
     { label: 'Sets', value: String(sets) },
     ...(climbingMinutes > 0 ? [{ label: 'Climbing', value: String(climbingMinutes), unit: 'min' }] : []),
@@ -73,7 +75,7 @@ export function SessionDone({ workoutId }: { workoutId: string }) {
         </Enter>
         <View style={styles.heading}>
           <AppText variant="title1" accessibilityRole="header">
-            {full ? 'Session done' : 'Session finished'}
+            {left.length === 0 ? 'Session done' : 'Session finished'}
           </AppText>
           <AppText variant="label" color="textSecondary">
             {session.title}, {formatDate(session.performedOn ?? session.scheduledDate)}
@@ -101,9 +103,9 @@ export function SessionDone({ workoutId }: { workoutId: string }) {
             </FilmCard>
           ) : null}
 
-          {left.length > 0 ? (
+          {notDone.length > 0 ? (
             <FilmCard
-              accessibilityLabel={`Not done: ${left.map((item) => item.name).join(', ')}. Opens the session`}
+              accessibilityLabel={`Not done: ${notDone.map((item) => item.name).join(', ')}. Opens the session`}
               onPress={toSession}
               style={styles.row}>
               <View style={styles.flex}>
@@ -111,7 +113,7 @@ export function SessionDone({ workoutId }: { workoutId: string }) {
                   Not done
                 </AppText>
                 <AppText variant="bodyStrong" numberOfLines={2}>
-                  {left.map((item) => item.name).join(', ')}
+                  {notDone.map((item) => item.name).join(', ')}
                 </AppText>
               </View>
               <Chevron />
@@ -133,7 +135,7 @@ export function SessionDone({ workoutId }: { workoutId: string }) {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + space[3] }]}>
-        {full ? (
+        {left.length === 0 ? (
           <FilmButton look="card" title="Review" onPress={toSession} style={styles.flex} />
         ) : (
           <FilmButton look="card" title="Resume" onPress={resume} style={styles.flex} />

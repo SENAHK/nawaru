@@ -20,6 +20,10 @@ describe('exercise just logged', () => {
     assert.equal(justLogged(session(['todo', 'todo']), session(['done', 'todo'], 'done')), null);
   });
 
+  it('is null for a skipped exercise', () => {
+    assert.equal(justLogged(session(['todo', 'todo']), session(['skipped', 'todo'])), null);
+  });
+
   it('is null for an edit or a cleared log', () => {
     assert.equal(justLogged(session(['done', 'todo']), session(['partial', 'todo'])), null);
     assert.equal(justLogged(session(['done', 'todo']), session(['todo', 'todo'])), null);

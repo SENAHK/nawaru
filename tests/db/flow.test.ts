@@ -9,7 +9,7 @@ import { before, describe, it } from 'node:test';
 import { eq, sql } from 'drizzle-orm';
 
 import { db, schema } from '../../src/db/client';
-import { addFreeExercise, clearLog, getAddExerciseDraft, hasLoggedSets, loadLogSession, removeExercise, saveLog } from '../../src/db/queries/log';
+import { addFreeExercise, clearLog, getAddExerciseDraft, hasLoggedSets, loadLogSession, removeExercise, saveLog, skipExercise } from '../../src/db/queries/log';
 import { completeOnboarding, getAthlete } from '../../src/db/queries/profile';
 import {
   deleteWorkout,
@@ -161,10 +161,24 @@ describe('database flow', () => {
     // The last exercise ends the session, with nothing to press.
     assert.equal(isSessionComplete(exerciseLogId), false);
     const warmUpId = findExerciseLog(workoutId, session.items[0].key)!;
+    // Skipping it ends the session too; clearing its log makes it to do again.
+    const state = () => getSessionOfWorkout(workoutId)!;
+    skipExercise(warmUpId);
+    assert.deepEqual([state().status, state().items[0].state], ['done', 'skipped']);
+    assert.equal(isSessionComplete(exerciseLogId), true);
+    clearLog(warmUpId);
+    assert.deepEqual([state().status, state().items[0].state], ['in_progress', 'todo']);
+    skipExercise(warmUpId);
+
     const warmUp = loadLogSession(warmUpId)!;
     saveLog(warmUpId, buildPlannedRows(warmUp.dosage, null).map((row) => ({ ...row, done: true })), warmUp.details, warmUp.gradeSystem);
     assert.equal(isSessionComplete(exerciseLogId), true);
     assert.equal(getScheduledSessions({ scheduledSessionId: session.scheduledSessionId! })[0].status, 'done');
+    // Logged after all: no longer skipped.
+    assert.equal(state().items[0].state, 'done');
+    clearLog(warmUpId);
+    assert.equal(state().items[0].state, 'todo');
+    saveLog(warmUpId, buildPlannedRows(warmUp.dosage, null).map((row) => ({ ...row, done: true })), warmUp.details, warmUp.gradeSystem);
     assert.equal(getTodayData(today()).lastReference?.valueKg, 24);
   });
 

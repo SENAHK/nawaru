@@ -9,6 +9,7 @@ import { CutBar } from '@/features/film/cut-bar';
 import { volumeLabel } from '@/features/film/figures';
 import { CARD_RADIUS, DoneTag } from '@/features/film/parts';
 import { openSession } from '@/features/session/session-action';
+import { isLogged } from '@/features/schedule/schedule';
 import { formatDate } from '@/lib/format';
 import { size, space, useTheme } from '@/theme';
 
@@ -38,7 +39,7 @@ function describe(session: SessionSummary): string {
 /** Where a session stands, when it is neither planned nor done. */
 function stateOf({ status, items }: SessionSummary): string | null {
   if (status === 'missed') return 'Missed';
-  if (status === 'in_progress') return `${items.filter((item) => item.state !== 'todo').length}/${items.length} done`;
+  if (status === 'in_progress') return `${items.filter(isLogged).length}/${items.length} done`;
   return null;
 }
 

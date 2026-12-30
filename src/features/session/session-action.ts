@@ -3,9 +3,9 @@ import { useEffect } from 'react';
 import { Alert } from 'react-native';
 
 import { showToast } from '@/components/toast';
-import { removeExercise } from '@/db/queries/log';
-import { deleteWorkout, ensureWorkout, findExerciseLog, finishWorkout, reopenWorkout, type SessionItem, type SessionSummary } from '@/db/queries/schedule';
-import type { SessionStatus } from '@/features/schedule/schedule';
+import { removeExercise, skipExercise } from '@/db/queries/log';
+import { deleteWorkout, ensureWorkout, findExerciseLog, finishWorkout, isSessionComplete, reopenWorkout, type SessionItem, type SessionSummary } from '@/db/queries/schedule';
+import { isLogged, type SessionStatus } from '@/features/schedule/schedule';
 import { closeSession, getSession, useSession } from '@/features/timer/store';
 import { today } from '@/lib/dates';
 
@@ -87,17 +87,22 @@ export function useQueuedExercise() {
   }, [navigation]);
 }
 
+/** The log of an exercise; the workout is created on first use, with one log per prescription. */
+function ensureLog(session: SessionSummary, item: SessionItem) {
+  const workoutId = session.scheduledSessionId ? ensureWorkout(session.scheduledSessionId) : session.workoutId;
+  if (!workoutId) return null;
+  // Before the workout exists, items are prescriptions: find the log just created for this one.
+  const exerciseLogId = item.exerciseLogId ?? findExerciseLog(workoutId, item.key);
+  return exerciseLogId ? { workoutId, exerciseLogId } : null;
+}
+
 /**
  * Opens an exercise of a session, with its timer started or not. From Home,
  * the session opens under it: closing the exercise leads there.
  */
 export function openExercise(session: SessionSummary, item: SessionItem, withTimer: boolean, fromHome = false) {
   const open = () => {
-    // The workout is created on first use, with one log per prescription.
-    const workoutId = session.scheduledSessionId ? ensureWorkout(session.scheduledSessionId) : session.workoutId;
-    if (!workoutId) return;
-    // Before the workout exists, items are prescriptions: find the log just created for this one.
-    const exerciseLogId = item.exerciseLogId ?? findExerciseLog(workoutId, item.key);
+    const exerciseLogId = ensureLog(session, item)?.exerciseLogId;
     if (!exerciseLogId) return;
     const target = { exerciseLogId, withTimer };
     if (!fromHome) return showExercise(target);
@@ -155,6 +160,31 @@ export function confirmRemove(item: SessionItem) {
       },
     ],
   );
+}
+
+/**
+ * Whether an exercise can be skipped: not the only one left of a session with
+ * nothing logged, which would leave nothing to do in it.
+ */
+export const canSkip = ({ items }: SessionSummary, item: SessionItem) =>
+  item.state === 'todo' && items.some((other) => other !== item && (other.state === 'todo' || isLogged(other)));
+
+/** Skips an exercise. `onComplete` runs when it was the last one to do. Asks first if its timer would be lost. */
+export function confirmSkip(session: SessionSummary, item: SessionItem, onComplete: (workoutId: string) => void) {
+  const skip = () => {
+    const log = ensureLog(session, item);
+    if (!log) return;
+    if (getSession()?.exerciseLogId === log.exerciseLogId) closeSession();
+    skipExercise(log.exerciseLogId);
+    if (isSessionComplete(log.exerciseLogId)) return onComplete(log.workoutId);
+    showToast(`${item.name} skipped`);
+  };
+  const running = getSession();
+  if (!running?.timer || running.exerciseLogId !== item.exerciseLogId) return confirmEarly(session, 'Skip', skip);
+  Alert.alert(`Skip ${item.name}?`, 'Its timer and sets will be lost.', [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Skip', style: 'destructive', onPress: skip },
+  ]);
 }
 
 /** Finishes a session with exercises left. An exercise still being timed would be lost: asks first. */

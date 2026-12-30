@@ -1,0 +1,1 @@
+ALTER TABLE `exercise_log` ADD `skipped_at` integer;

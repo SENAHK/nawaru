@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Check, Ellipsis, Play, Trash2, type LucideIcon } from 'lucide-react-native';
+import { Check, Ellipsis, Play, SkipForward, Trash2, type LucideIcon } from 'lucide-react-native';
 import { useRef, useState, type ComponentRef } from 'react';
 import { Animated, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -10,10 +10,13 @@ import { Screen, useManualHeaderPadding } from '@/components/screen';
 import { ScreenFooter, useFooterSpace } from '@/components/screen-footer';
 import { useHeaderInset } from '@/components/stack-header';
 import type { SessionItem, SessionSummary } from '@/db/queries/schedule';
+import { isLogged } from '@/features/schedule/schedule';
 import {
+  canSkip,
   confirmDelete,
   confirmEarly,
   confirmRemove,
+  confirmSkip,
   finishSession,
   openExercise,
   useSessionAction,
@@ -58,13 +61,15 @@ export function FilmSession({ session }: { session: SessionSummary }) {
 
   const { items } = shown;
   const left = items.filter((item) => item.state === 'todo');
-  const done = items.filter((item) => item.state !== 'todo');
+  const done = items.filter(isLogged);
   const timing = timed?.timer ? items.find((item) => item.exerciseLogId === timed.exerciseLogId) : undefined;
   const underWay = status === 'in_progress';
   // Once over, what was not done is only listed.
   const over = status === 'done';
   const current = over ? undefined : (logged ?? timing ?? left[0]);
   const others = left.filter((item) => item !== current);
+  const skipped = items.filter((item) => item.state === 'skipped' && item !== current);
+  const skippable = current && !logged && canSkip(session, current) ? current : undefined;
   // Under way, the card of the exercise carries the action.
   const footerAction = next && !underWay ? next : null;
   const footerSpace = useFooterSpace(footerAction ? 1 : 0, hasBar);
@@ -79,12 +84,14 @@ export function FilmSession({ session }: { session: SessionSummary }) {
       }),
     );
   const open = (item: SessionItem) => openExercise(session, item, false);
+  const showDone = (workoutId: string) =>
+    router.push({ pathname: '/session-done/[workoutId]', params: { workoutId } });
 
   return (
     <Screen
       title={session.title}
       headerRight={
-        session.workoutId ? (
+        session.workoutId || skippable ? (
           <IconButton icon={Ellipsis} label="Session options" variant="plain" onPress={() => setMenuOpen(true)} />
         ) : undefined
       }
@@ -143,6 +150,17 @@ export function FilmSession({ session }: { session: SessionSummary }) {
               </View>
             </View>
           ) : null}
+
+          {skipped.length > 0 ? (
+            <View style={styles.section}>
+              <SectionHead title="Skipped" note="Tap to log" />
+              <View style={styles.done}>
+                {skipped.map((item) => (
+                  <DoneRow key={item.key} item={item} onPress={() => open(item)} />
+                ))}
+              </View>
+            </View>
+          ) : null}
         </View>
       </ScrollView>
 
@@ -157,6 +175,16 @@ export function FilmSession({ session }: { session: SessionSummary }) {
         top={menuOpen ? menuTop : null}
         onClose={() => setMenuOpen(false)}
         items={[
+          ...(skippable
+            ? [
+                {
+                  icon: SkipForward,
+                  title: 'Skip exercise',
+                  detail: skippable.name,
+                  onPress: () => confirmSkip(session, skippable, showDone),
+                },
+              ]
+            : []),
           // Nothing to keep, or nothing left: no early finish.
           ...(done.length > 0 && left.length > 0 && !over
             ? [
@@ -164,14 +192,13 @@ export function FilmSession({ session }: { session: SessionSummary }) {
                   icon: Check,
                   title: 'Finish session',
                   detail: `Keep the ${done.length} ${done.length === 1 ? 'exercise' : 'exercises'} done`,
-                  onPress: () =>
-                    finishSession(session, (workoutId) =>
-                      router.push({ pathname: '/session-done/[workoutId]', params: { workoutId } }),
-                    ),
+                  onPress: () => finishSession(session, showDone),
                 },
               ]
             : []),
-          { icon: Trash2, title: 'Delete log', danger: true, onPress: () => confirmDelete(session) },
+          ...(session.workoutId
+            ? [{ icon: Trash2, title: 'Delete log', danger: true, onPress: () => confirmDelete(session) }]
+            : []),
         ]}
       />
     </Screen>
@@ -191,7 +218,9 @@ function Progress({ session, status, left, done }: ProgressProps) {
   const title = over
     ? left.length > 0
       ? 'Finished early'
-      : 'All done'
+      : done.length < items.length
+        ? 'Session done'
+        : 'All done'
     : status === 'in_progress'
       ? left.length <= 2
         ? 'Almost there'
@@ -294,17 +323,24 @@ function LoggedStrip({ category }: { category: SessionItem['category'] }) {
   );
 }
 
+/** An exercise no longer to do: logged, or skipped. */
 function DoneRow({ item, onPress }: { item: SessionItem; onPress: () => void }) {
   const film = useFilm();
+  const { colors } = useTheme();
+  const skipped = item.state === 'skipped';
   return (
     <PressableScale
       accessibilityRole="button"
-      accessibilityLabel={`${item.name}, ${item.state === 'partial' ? 'done with failed sets' : 'done'}`}
-      accessibilityHint="Edits the log"
+      accessibilityLabel={`${item.name}, ${skipped ? 'skipped' : item.state === 'partial' ? 'done with failed sets' : 'done'}`}
+      accessibilityHint={skipped ? 'Opens the log' : 'Edits the log'}
       onPress={onPress}
       style={styles.doneRow}>
-      <View style={[styles.check, { backgroundColor: film.prints[item.category] }]}>
-        <Check size={size.icon.sm} strokeWidth={3} color={printInk(item.category)} />
+      <View style={[styles.check, { backgroundColor: skipped ? film.off : film.prints[item.category] }]}>
+        {skipped ? (
+          <SkipForward size={size.icon.sm} strokeWidth={2.4} color={colors.textPrimary} />
+        ) : (
+          <Check size={size.icon.sm} strokeWidth={3} color={printInk(item.category)} />
+        )}
       </View>
       <View style={styles.flex}>
         <AppText variant="bodyStrong">{item.name}</AppText>

@@ -2,8 +2,10 @@ import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, sql } from 'd
 
 import {
   countsAsDone,
+  isLogged,
   resolveLoad,
   sessionStatus,
+  type ExerciseState,
   type SessionStatus,
 } from '@/features/schedule/schedule';
 import type { TimerDosage } from '@/features/timer/types';
@@ -32,7 +34,7 @@ export type SessionItem = {
   loadLabel: string;
   note: string;
   isTest: boolean;
-  state: 'todo' | 'done' | 'partial';
+  state: ExerciseState;
   dosage: TimerDosage;
   /** Load of the exercise in kg, null when there is none or it is unknown. */
   loadKg: number | null;
@@ -274,7 +276,7 @@ function workoutItems(workoutIds: string[]): Map<string, SessionItem[]> {
             : load.label,
       note: row.note ?? '',
       isTest: row.isTest ?? false,
-      state: row.sets === 0 ? 'todo' : row.fails > 0 ? 'partial' : 'done',
+      state: row.sets === 0 ? (log.skippedAt == null ? 'todo' : 'skipped') : row.fails > 0 ? 'partial' : 'done',
       dosage: dosageOf(row.exercise.dosageScheme, log),
       loadKg: log.targetLoadKg,
       loadOnBodyweight: row.exercise.loadOnBodyweight,
@@ -288,8 +290,8 @@ function workoutItems(workoutIds: string[]): Map<string, SessionItem[]> {
 
 const progressOf = (items: SessionItem[], ended: boolean) => ({
   ended,
-  loggedExercises: items.filter((item) => item.state !== 'todo').length,
-  exercises: items.length,
+  loggedExercises: items.filter(isLogged).length,
+  exercises: items.filter((item) => item.state !== 'skipped').length,
 });
 
 type Filter = { from: string; to: string } | { scheduledSessionId: string };
@@ -545,7 +547,7 @@ export function findExerciseLog(workoutId: string, prescriptionId: string): stri
   return row?.id ?? null;
 }
 
-/** Whether every exercise of the planned session of this log is logged; a free session has no end. */
+/** Whether every exercise of the planned session of this log is logged or skipped; a free session has no end. */
 export function isSessionComplete(exerciseLogId: string): boolean {
   const [log] = db
     .select({ workoutId: exerciseLog.workoutId })
@@ -555,7 +557,7 @@ export function isSessionComplete(exerciseLogId: string): boolean {
     .limit(1)
     .all();
   const items = log ? (workoutItems([log.workoutId]).get(log.workoutId) ?? []) : [];
-  return items.length > 0 && items.every((item) => item.state !== 'todo');
+  return items.some(isLogged) && items.every((item) => item.state !== 'todo');
 }
 
 /**

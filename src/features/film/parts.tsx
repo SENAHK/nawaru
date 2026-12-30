@@ -292,7 +292,7 @@ type SessionRingProps = {
   children?: ReactNode;
 };
 
-/** One arc per set, in the tint of its category once done. */
+/** One arc per set, in the tint of its category once done, without any once skipped. */
 export function SessionRing({ items, diameter, glow, accessibilityLabel, children }: SessionRingProps) {
   const film = useFilm();
   // On a grid of 284, as drawn in the mockup.
@@ -315,8 +315,8 @@ export function SessionRing({ items, diameter, glow, accessibilityLabel, childre
         {arcs.map(({ from, to, category, done }, index) => (
           <Path key={index} d={arc(from, to, 118)} stroke={done ? film.prints[category] : film.off} strokeWidth={22} fill="none" />
         ))}
-        {arcs.map(({ from, to, category, done }, index) =>
-          done ? null : <Path key={index} d={arc(from, to, 101)} stroke={film.prints[category]} strokeWidth={5} fill="none" />,
+        {arcs.map(({ from, to, category, done, skipped }, index) =>
+          done || skipped ? null : <Path key={index} d={arc(from, to, 101)} stroke={film.prints[category]} strokeWidth={5} fill="none" />,
         )}
       </Svg>
       <View style={styles.ringCentre}>{children}</View>

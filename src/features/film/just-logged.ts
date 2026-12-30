@@ -1,4 +1,5 @@
 import type { SessionItem, SessionSummary } from '@/db/queries/schedule';
+import { isLogged } from '@/features/schedule/schedule';
 
 type Logged = Pick<SessionSummary, 'status'> & { items: Pick<SessionItem, 'key' | 'state'>[] };
 
@@ -9,6 +10,6 @@ type Logged = Pick<SessionSummary, 'status'> & { items: Pick<SessionItem, 'key' 
  */
 export function justLogged<T extends Logged>(before: T, after: T): T['items'][number] | null {
   if (after.status === 'done' || after.items.every((item) => item.state !== 'todo')) return null;
-  const logged = new Set(after.items.filter((item) => item.state !== 'todo').map((item) => item.key));
+  const logged = new Set(after.items.filter(isLogged).map((item) => item.key));
   return before.items.find((item) => item.state === 'todo' && logged.has(item.key)) ?? null;
 }

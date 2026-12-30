@@ -460,6 +460,8 @@ export const exerciseLog = sqliteTable(
     effortScale: text('effort_scale', { enum: effortScales }),
     effortValue: real('effort_value'),
     notes: text('notes').notNull().default(''),
+    /** Skipped by the athlete: no longer to do. Logging or clearing it resets this. */
+    skippedAt: integer('skipped_at'),
   },
   (t) => [
     index('exercise_log_workout_idx').on(t.workoutId, t.sort),

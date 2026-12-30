@@ -15,6 +15,7 @@ import { useDbQuery } from '@/db/use-db-version';
 import { openDay } from '@/features/calendar/open-day';
 import { confirmEarly, openSession, useSessionAction } from '@/features/session/session-action';
 import { emptyDay, weekPages } from '@/features/today/summary';
+import { isLogged } from '@/features/schedule/schedule';
 import { addDays, mondayOf } from '@/lib/dates';
 import { formatDate, formatGrip } from '@/lib/format';
 import { size, space, touch, useTheme } from '@/theme';
@@ -130,7 +131,7 @@ function SessionOfDay({ session }: { session: SessionSummary }) {
   const { width } = useWindowDimensions();
   const { status, next } = useSessionAction(session, { fromHome: true });
   const { program, items } = session;
-  const logged = items.filter((item) => item.state !== 'todo').length;
+  const logged = items.filter(isLogged).length;
   const add = () =>
     confirmEarly(session, 'Log', () =>
       router.push({
