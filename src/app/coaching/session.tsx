@@ -28,6 +28,7 @@ import {
 import { dosageFields, LOAD_SCHEMES } from '@/features/library/dosage-fields';
 import { FilmLibraryPicker } from '@/features/film/library';
 import { LibraryList } from '@/features/library/library-list';
+import { effortStepper, snapEffort } from '@/lib/effort';
 import { formatDuration, loadStepper } from '@/lib/format';
 import { schemeLabels } from '@/lib/labels';
 import { space, useTheme } from '@/theme';
@@ -65,7 +66,15 @@ export default function CoachSessionScreen() {
       ...current,
       items: [
         ...current.items,
-        { id: uuidv7(), exerciseId, dosage: { ...defaultDosage[info.scheme] }, loadKg: null, notes: '' },
+        {
+          id: uuidv7(),
+          exerciseId,
+          dosage: { ...defaultDosage[info.scheme] },
+          loadKg: null,
+          effortScale: info.effortScale,
+          targetEffort: null,
+          notes: '',
+        },
       ],
     }));
   };
@@ -117,6 +126,7 @@ export default function CoachSessionScreen() {
         <SectionTitle>Exercises</SectionTitle>
         {session.items.map((item, index) => {
           const info = catalog.get(item.exerciseId);
+          const effort = effortStepper(item.effortScale);
           const showLoad = info != null && info.hasLoad && LOAD_SCHEMES.has(info.scheme);
           return (
             <Card key={item.id} style={styles.card}>
@@ -184,6 +194,27 @@ export default function CoachSessionScreen() {
               ) : null}
               {showLoad && item.loadKg != null ? (
                 <Button title="No target load" variant="ghost" onPress={() => changeItem(item.id, (current) => ({ ...current, loadKg: null }))} />
+              ) : null}
+              <View style={styles.line}>
+                <AppText color="textSecondary" style={styles.label}>
+                  {effort.label.charAt(0).toUpperCase() + effort.label.slice(1)}
+                </AppText>
+                <View style={styles.stepper}>
+                  <Stepper
+                    {...effort}
+                    value={item.targetEffort}
+                    onChange={(value) =>
+                      changeItem(item.id, (current) => ({ ...current, targetEffort: snapEffort(current.effortScale, value) }))
+                    }
+                  />
+                </View>
+              </View>
+              {item.targetEffort != null ? (
+                <Button
+                  title={`No ${effort.label}`}
+                  variant="ghost"
+                  onPress={() => changeItem(item.id, (current) => ({ ...current, targetEffort: null }))}
+                />
               ) : null}
               <TextField
                 value={item.notes}

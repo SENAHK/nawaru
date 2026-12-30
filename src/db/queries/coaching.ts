@@ -21,6 +21,8 @@ export type CatalogExercise = {
   name: string;
   scheme: (typeof exercise.$inferSelect)['dosageScheme'];
   loadOnBodyweight: boolean;
+  /** Scale of the target effort the editor offers. */
+  effortScale: (typeof exercise.$inferSelect)['defaultEffortScale'];
   /** Load is a measure of the exercise: the editor offers a target load. */
   hasLoad: boolean;
 };
@@ -42,6 +44,7 @@ export function getCatalogExercises(): Map<string, CatalogExercise> {
         name: exercise.name,
         scheme: exercise.dosageScheme,
         loadOnBodyweight: exercise.loadOnBodyweight,
+        effortScale: exercise.defaultEffortScale,
       })
       .from(exercise)
       .all()
