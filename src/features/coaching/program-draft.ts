@@ -1,7 +1,7 @@
 // A coach's program for a client, edited as a draft and written to the
 // client's account as sync rows (docs/sync.md §6, docs/screens.md S17). Pure.
 
-import type { DosageScheme } from '@/db/enums';
+import type { EffortScale } from '@/db/enums';
 import { addDays } from '@/lib/dates';
 
 import type { CoachRow } from './api';
@@ -25,6 +25,9 @@ export type PrescriptionDraft = {
   dosage: DosageValues;
   /** Target load in kg; negative = assisted, on bodyweight exercises. */
   loadKg: number | null;
+  effortScale: EffortScale;
+  /** Target effort on `effortScale`; null = no target. */
+  targetEffort: number | null;
   notes: string;
 };
 
@@ -54,7 +57,7 @@ export type ProgramDraft = {
 export type ClientLink = { coachProfileId: string; athleteProfileId: string };
 
 /** What the draft needs to know about an exercise of the catalog. */
-export type ExerciseInfo = { scheme: DosageScheme; loadOnBodyweight: boolean };
+export type ExerciseInfo = { loadOnBodyweight: boolean };
 
 export const MAX_WEEKS = 52;
 
@@ -174,6 +177,8 @@ export function draftFromRows(programId: string, rows: CoachRow[]): ProgramDraft
           exerciseId: String(item.exercise_id),
           dosage: Object.fromEntries(dosageKeys.map(([key, column]) => [key, (item[column] as number | null) ?? null])),
           loadKg: loadKgOf(item),
+          effortScale: item.effort_scale as EffortScale,
+          targetEffort: (item.target_effort as number | null) ?? null,
           notes: String(item.notes ?? ''),
         })),
     }));
@@ -317,7 +322,6 @@ export function programRows(draft: ProgramDraft, options: SaveOptions): CoachRow
       keptPrescriptions.add(item.id);
       const info = exercises.get(item.exerciseId);
       const old = oldPrescriptions.get(item.id);
-      const scheme = info?.scheme;
       emit(
         'prescription',
         {
@@ -329,7 +333,6 @@ export function programRows(draft: ProgramDraft, options: SaveOptions): CoachRow
           support_label: null,
           tempo: null,
           target_grade: null,
-          target_effort: null,
           is_test: false,
           progression_rule_id: null,
           ...(old ?? {}),
@@ -339,7 +342,8 @@ export function programRows(draft: ProgramDraft, options: SaveOptions): CoachRow
           exercise_id: item.exerciseId,
           ...Object.fromEntries(dosageKeys.map(([key, column]) => [column, item.dosage[key] ?? null])),
           ...loadColumns(item.loadKg, info),
-          effort_scale: (old?.effort_scale as string | undefined) ?? (scheme === 'circuit' || scheme === 'free_duration' ? 'feel' : 'rir'),
+          effort_scale: item.effortScale,
+          target_effort: item.targetEffort,
           notes: item.notes.trim(),
           sort: position,
         },

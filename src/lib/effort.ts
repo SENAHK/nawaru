@@ -14,6 +14,26 @@ export function effortValues(scale: EffortScale): number[] {
   }
 }
 
+const targetNames: Record<EffortScale, string> = { rpe: 'target RPE', rir: 'target RIR', feel: 'target feel' };
+
+/** Stepper props for a target effort, starting from a common training target. */
+export function effortStepper(scale: EffortScale) {
+  const values = effortValues(scale);
+  return {
+    label: targetNames[scale],
+    min: values[0],
+    max: values[values.length - 1],
+    step: values[1] - values[0],
+    initial: { rpe: 8, rir: 2, feel: 3 }[scale],
+    format: (value: number) => formatEffort(scale, value),
+  };
+}
+
+/** The closest value the scale offers: a typed "2.4" RIR is 2. */
+export function snapEffort(scale: EffortScale, value: number): number {
+  return effortValues(scale).reduce((best, option) => (Math.abs(option - value) < Math.abs(best - value) ? option : best));
+}
+
 /** "RPE 8.5", "2 RIR", "Hard". Feel is stored as 1 (Easy) to 5 (Max). */
 export function formatEffort(scale: EffortScale, value: number): string {
   switch (scale) {

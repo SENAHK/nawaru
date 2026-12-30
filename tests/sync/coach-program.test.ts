@@ -19,6 +19,7 @@ import {
   type ExerciseInfo,
   type ProgramDraft,
 } from '../../src/features/coaching/program-draft';
+import { snapEffort } from '../../src/lib/effort';
 import { asUser, createServer, rpc, userA, userB } from './pg';
 
 type Row = Record<string, unknown>;
@@ -56,8 +57,8 @@ async function call<T>(pg: PGlite, userId: string, name: string, args: Record<st
 }
 
 const exercises = new Map<string, ExerciseInfo>([
-  ['ex:max-hang', { scheme: 'isometric', loadOnBodyweight: true }],
-  ['ex:weighted-pull-ups', { scheme: 'reps', loadOnBodyweight: true }],
+  ['ex:max-hang', { loadOnBodyweight: true }],
+  ['ex:weighted-pull-ups', { loadOnBodyweight: true }],
 ]);
 
 let pg: PGlite;
@@ -108,8 +109,8 @@ describe('coach program editor', () => {
           name: 'Hangs',
           notes: '',
           items: [
-            { id: 'p1', exerciseId: 'ex:max-hang', dosage: { sets: 6, durationS: 10, restBetweenSetsS: 180 }, loadKg: 5, notes: '' },
-            { id: 'p2', exerciseId: 'ex:weighted-pull-ups', dosage: { sets: 3, reps: 5, restBetweenSetsS: 120 }, loadKg: -10, notes: 'Band' },
+            { id: 'p1', exerciseId: 'ex:max-hang', dosage: { sets: 6, durationS: 10, restBetweenSetsS: 180 }, loadKg: 5, effortScale: 'rpe', targetEffort: 8.5, notes: '' },
+            { id: 'p2', exerciseId: 'ex:weighted-pull-ups', dosage: { sets: 3, reps: 5, restBetweenSetsS: 120 }, loadKg: -10, effortScale: 'rir', targetEffort: null, notes: 'Band' },
           ],
         },
       ],
@@ -127,7 +128,10 @@ describe('coach program editor', () => {
     const [enrollment] = await athleteRows('enrollment');
     assert.deepEqual([enrollment.start_date, enrollment.athlete_id], ['2026-12-21', 'b-athlete']);
     const pullUp = (await athleteRows('prescription')).find((row) => row.id === 'p2');
-    assert.deepEqual([pullUp?.load_mode, pullUp?.load_value, pullUp?.effort_scale], ['assisted', 10, 'rir']);
+    assert.deepEqual([pullUp?.load_mode, pullUp?.load_value], ['assisted', 10]);
+    assert.deepEqual([pullUp?.effort_scale, pullUp?.target_effort], ['rir', null]);
+    const hangs = (await athleteRows('prescription')).find((row) => row.id === 'p1');
+    assert.deepEqual([hangs?.effort_scale, hangs?.target_effort], ['rpe', 8.5]);
   });
 
   it('reads back the same draft', async () => {
@@ -135,9 +139,9 @@ describe('coach program editor', () => {
     assert.equal(back.name, 'Fingers');
     assert.equal(back.weeks, 3);
     assert.equal(back.startDate, '2026-12-21');
-    assert.deepEqual(back.sessions[0].items.map((item) => [item.id, item.loadKg]), [
-      ['p1', 5],
-      ['p2', -10],
+    assert.deepEqual(back.sessions[0].items.map((item) => [item.id, item.loadKg, item.effortScale, item.targetEffort]), [
+      ['p1', 5, 'rpe', 8.5],
+      ['p2', -10, 'rir', null],
     ]);
   });
 
@@ -186,6 +190,23 @@ describe('coach program editor', () => {
     await save(back, '2026-12-27', 400);
     const [row] = (await pg.query<Row>(`select sets, edge_mm, grip_type from prescription where id = 'p-new'`)).rows;
     assert.deepEqual([row.sets, row.edge_mm, row.grip_type], [8, 20, 'half_crimp']);
+  });
+
+  it('changes and clears a target effort, 0 RIR included', async () => {
+    const targets: (number | null)[] = [0, null];
+    for (const [index, target] of targets.entries()) {
+      const back = draftFromRows('prog', await pull());
+      const item = back.sessions.flatMap((session) => session.items).find((entry) => entry.id === 'p-new')!;
+      item.targetEffort = target;
+      const pushed = await save(back, '2026-12-27', 410 + index);
+      assert.deepEqual(pushed.map((row) => [row.t, row.r.id]), [['prescription', 'p-new']]);
+      const [row] = (await pg.query<Row>(`select target_effort from prescription where id = 'p-new'`)).rows;
+      assert.equal(row.target_effort, target);
+    }
+  });
+
+  it('snaps a typed target to the scale', () => {
+    assert.deepEqual([snapEffort('rir', 2.4), snapEffort('rpe', 7.6), snapEffort('feel', 9)], [2, 7.5, 5]);
   });
 
   it('shortens the program and drops the sessions past the end', async () => {
