@@ -62,6 +62,7 @@ src/app/
     progress/exercises/index.tsx         # S12 Exercises
     progress/exercises/[exerciseId].tsx  # S12 Exercise history
   session/[scheduledSessionId].tsx   # S3 Session (planned)
+  day/[date].tsx                     # S2 Calendar, jour à plusieurs séances
   workout/[workoutId].tsx            # S3 Session (free workout)
   session-done/[workoutId].tsx       # S3b Session done (modal, thème Film)
   log/[exerciseLogId].tsx            # S4 Exercise (timer + log) et S5 Log (modal)
@@ -88,7 +89,7 @@ src/app/
 
 S6 est une route présentée en modal (feuille native iOS) : elle enchaîne deux étapes (recherche, puis dosage) et se remplace par S4 à la fin, ce qui est plus simple avec Expo Router qu'une feuille non routée.
 
-Bottom sheets (non routées, `Sheet` = feuille native `pageSheet`) : `GripSheet` et `GradeSheet` (S5 ; `GradeWall` en thème Film, un `Modal` transparent car glisser vers le bas y change la cotation), `PrescriptionSheet` (S10), `EnrollSheet`, `ShiftSheet`, `FilterSheet`, `DaySheet`.
+Bottom sheets (non routées, `Sheet` = feuille native `pageSheet`) : `GripSheet` et `GradeSheet` (S5 ; `GradeWall` en thème Film, un `Modal` transparent car glisser vers le bas y change la cotation), `PrescriptionSheet` (S10), `EnrollSheet`, `ShiftSheet`, `FilterSheet`.
 
 ### 1.3 Règles globales
 
@@ -150,7 +151,7 @@ Juste après S0, une seule fois (état en mémoire, `src/features/onboarding/coa
 
 **Contenu, de haut en bas :**
 
-0. **Barre des jours** (`WeekRings`) : un cercle par jour, la date dedans. Titre `This week` + `1 / 4 sessions`. Hiérarchie, du plus visible au moins visible : aujourd'hui (disque plein `textPrimary`, libellé `Today` ; vert `success` une fois tout fait), fait (anneau `success` épais sur `successSubtle`), en partie fait (arc `success`), prévu (anneau fin `textTertiary`), manqué (anneau fin en pointillés `missed`), repos (date seule). Ni points ni légende : le détail (séances, programmes) est dans le calendrier. Scroll horizontal par semaine (3 semaines passées, 1 à venir) avec pagination ; hors de la semaine courante, un bouton `Today` y ramène. Tap sur un jour : ouvre S2 en vue semaine sur ce jour, le jour tapé prend la mise en évidence (pastille et contour `accent`, à la place d'aujourd'hui) et la liste défile jusqu'à lui (paramètres `date` et `at`). Toucher `Today` la rend à aujourd'hui.
+0. **Barre des jours** (`WeekRings`) : un cercle par jour, la date dedans. Titre `This week` + `1 / 4 sessions`. Hiérarchie, du plus visible au moins visible : aujourd'hui (disque plein `textPrimary`, libellé `Today` ; vert `success` une fois tout fait), fait (anneau `success` épais sur `successSubtle`), en partie fait (arc `success`), prévu (anneau fin `textTertiary`), manqué (anneau fin en pointillés `missed`), repos (date seule). Ni points ni légende : le détail (séances, programmes) est dans le calendrier. Scroll horizontal par semaine (3 semaines passées, 1 à venir) avec pagination ; hors de la semaine courante, un bouton `Today` y ramène. Tap sur un jour : ouvre S2 en vue semaine sur ce jour, la date du jour tapé est cerclée et la liste défile jusqu'à lui (paramètres `date` et `at`).
 1. **Programs** (`ProgramsCard`, visible dès qu'un programme est actif ou en pause) : une ligne par programme, avec sa couleur, son nom et `58%` (part des séances faites sur tout le programme, arrondie en dessous). La barre a un segment par semaine, rempli selon la part de séances faites ; le reste de la semaine en cours est plus clair (`trackStrong`). Dessous, à gauche `Week 5 of 8 · Force` (la phase seulement si le programme en a) ; à droite ce qui vient : `Paused`, `Starts Mon 4 Jan`, la prochaine phase (`Deload in 2 wk`), sinon la fin (`Ends Sun` cette semaine, `Ends 14 Mar` plus loin, `Ended 10 Jan`). Tap sur une ligne : stats du programme ; `All` : onglet Programs.
 2. **Today's sessions** : une carte par `scheduled_session` du jour, triées par programme puis `sort`.
    - Ligne 1 : `ProgramDot`, nom du programme (ou `Free session`), progression (`2 / 3`, coche verte une fois tout logué) ou badge `Missed` (§3.2), puis `Badge` `Week 3`. Pas de badge `Today` (le titre de section le dit) ni de numéro de jour.
@@ -170,20 +171,25 @@ Juste après S0, une seule fois (état en mémoire, `src/features/onboarding/coa
 
 ### S2 Calendar
 
-**En-tête** : titre de la période (`12–18 Jan` ou `January 2026`) ; pas de flèches, on change de période en glissant. En dessous, SegmentedControl `Week` / `Month` et bouton `Today`.
+Sert surtout à voir les séances de la semaine et du mois, et à les ouvrir. Pas de statistiques ici (S12).
 
-**Filtre** : rangée de `Chip` (un par programme actif, avec sa couleur) + `Free sessions` (pastille neutre). Tous actifs par défaut.
+**En-tête** : pas d'en-tête natif. Titre de la période en lettres découpées (`12–18 Jan`, `January`, avec l'année si ce n'est pas l'année en cours) ; pas de flèches, on change de période en glissant. À droite, le bouton rond du filtre et, hors de la période courante, `Today`. En dessous, SegmentedControl `Week` / `Month`.
 
-**Vue semaine** (défaut) : 7 lignes, lundi en premier.
-- Chaque ligne : jour (`Mon 12`), puis une ligne par séance (pastille du programme, nom, progression), et les workouts libres (`Free session`, pastille neutre, pour que tous les noms soient alignés).
-- Le jour courant est mis en évidence (fond `accentSubtle`).
+**Filtre** : sheet `Show`, une case par programme actif + `Free sessions`. Tout est coché par défaut ; le bouton passe en citron dès qu'une source est masquée.
+
+**Bande de séance** (`CutBar`, `sessionPieces`) : un morceau par catégorie, long comme son nombre de sets, découpé à la main comme les titres. Plein = fait, contour = à faire, pointillés gris = manqué (ou laissé dans une séance terminée). Une catégorie en partie faite donne deux morceaux. La découpe dépend de l'id de la séance : elle ne change pas d'un affichage à l'autre.
+
+**Vue semaine** (défaut) : 7 lignes, lundi en premier, les dates dans la marge.
+- Une carte par séance : titre, tag `Done` (le même que sur Home), volume, bande, noms des catégories. Séance manquée : carte sans fond, contour en pointillés, `Missed`. Séance en cours : `3/6 done`.
+- Aujourd'hui : date sur citron, et grande carte avec le titre découpé et les sets par catégorie. Jour de repos : ligne basse, `Mon, rest`.
+- Jour ouvert depuis Home : sa date est cerclée.
 - Tap sur une séance : S3. Tap sur un jour vide : rien.
-- Glisser horizontalement (semaine et mois) : la page suit le doigt et la période voisine apparaît à côté (`SwipePager`, geste interactif `usePanGesture`). Au relâchement, au-delà de la moitié de l'écran ou avec un geste rapide, la page tourne avec une vibration légère ; sinon elle revient en place (geste annulé). Les périodes voisines sont déjà montées. Avec un lecteur d'écran, le bouton `Today` propose les actions `Previous week` / `Next week`.
+- Glisser horizontalement (semaine et mois) : la page suit le doigt et la période voisine apparaît à côté (`SwipePager`, geste interactif `usePanGesture`). Au relâchement, au-delà de la moitié de l'écran ou avec un geste rapide, la page tourne avec une vibration légère ; sinon elle revient en place (geste annulé). Les périodes voisines sont déjà montées. Avec un lecteur d'écran, le titre propose les actions `Previous week` / `Next week`.
 - Une séance loguée reste à sa date prévue ; un workout libre apparaît à sa date de réalisation.
 
 **Vue mois** : grille de 7 colonnes (L à D).
-- Chaque case : numéro du jour, et jusqu'à 3 pastilles (couleur du programme ; pastille pleine = faite, contour = prévue, gris = manquée) ; `+2` au-delà.
-- Tap sur un jour : `DaySheet` qui liste les séances et workouts du jour, chacun ouvrant S3.
+- Chaque case : numéro du jour, et une bande par séance (3 au plus). Aujourd'hui sur citron, bandes à l'encre.
+- Tap sur un jour : ouvre directement S3. S'il a plusieurs séances, un écran intermédiaire (`day/[date]`) les liste en grandes cartes. Tap sur un jour de repos : rien.
 
 ### S3 Session
 

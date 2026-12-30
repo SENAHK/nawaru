@@ -116,3 +116,17 @@ const shortDateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month
 export function formatShortDate(date: string): string {
   return shortDateFormat.format(new Date(`${date}T00:00:00`));
 }
+
+const weekdayFormat = new Intl.DateTimeFormat('en-GB', { weekday: 'short' });
+
+/** "Mon". */
+export function formatWeekday(date: string): string {
+  return weekdayFormat.format(new Date(`${date}T00:00:00`));
+}
+
+const monthNameFormat = new Intl.DateTimeFormat('en-GB', { month: 'long' });
+
+/** "December", with its year when it is not the one of `now`. */
+export function formatMonthTitle(date: string, now: string): string {
+  return date.slice(0, 4) === now.slice(0, 4) ? monthNameFormat.format(new Date(`${date}T00:00:00`)) : formatMonth(date);
+}

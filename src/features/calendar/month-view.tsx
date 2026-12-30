@@ -1,13 +1,22 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
+import { PressableScale } from '@/components/pressable-scale';
 import type { SessionSummary } from '@/db/queries/schedule';
+import { CutBar } from '@/features/film/cut-bar';
+import { CutText } from '@/features/film/cut-text';
 import { addDays, diffDays } from '@/lib/dates';
+import { formatDate } from '@/lib/format';
 import { useToday } from '@/lib/use-today';
-import { border, linearGradient, opacity, radius, size, space, touch, useTheme } from '@/theme';
+import { space, useTheme } from '@/theme';
 
-const MAX_DOTS = 3;
+import { sessionKey, usePrint } from './session-cards';
+import { sessionPieces } from './strips';
+import { useTodayTile } from './today-tile';
+
 const weekdays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const MAX_BARS = 3;
+const BAR_WIDTH = 42;
 
 type MonthViewProps = {
   /** Monday of the first row and Sunday of the last. */
@@ -15,107 +24,107 @@ type MonthViewProps = {
   to: string;
   month: string;
   sessions: SessionSummary[];
-  onPressDay: (date: string) => void;
+  onPressDay: (date: string, sessions: SessionSummary[]) => void;
 };
 
-/**
- * Seven-column grid. Dots: filled = done or in progress, outline = planned,
- * grey = missed; "+2" beyond three (docs/screens.md S2).
- */
+/** Seven-column grid: under each date, one bar per session (docs/screens.md S2). */
 export function MonthView({ from, to, month, sessions, onPressDay }: MonthViewProps) {
-  const { colors, gradients, programTone } = useTheme();
   const now = useToday();
   const weeks = Math.round((diffDays(from, to) + 1) / 7);
-
   return (
-    <View style={[styles.root, { backgroundColor: colors.card, borderColor: colors.border }]}>
-      <View style={styles.row}>
+    <View>
+      <View style={styles.row} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {weekdays.map((day, index) => (
           <AppText key={index} variant="label" color="textSecondary" style={styles.weekday}>
             {day}
           </AppText>
         ))}
       </View>
-      {Array.from({ length: weeks }, (_, week) => (
-        <View key={week} style={styles.row}>
-          {Array.from({ length: 7 }, (_, index) => {
-            const date = addDays(from, week * 7 + index);
-            const day = sessions.filter((session) => session.scheduledDate === date);
-            const inMonth = date.slice(0, 7) === month.slice(0, 7);
-            const isToday = date === now;
-            return (
-              <Pressable
-                key={date}
-                accessibilityRole="button"
-                accessibilityLabel={`${date}, ${day.length} sessions`}
-                disabled={day.length === 0}
-                onPress={() => onPressDay(date)}
-                style={({ pressed }) => [styles.cell, pressed && styles.pressed]}>
-                {/* Today: the number sits in a violet disc. */}
-                <View style={[styles.number, isToday && { backgroundImage: linearGradient(gradients.accentFill) }]}>
-                  <AppText
-                    variant="bodyStrong"
-                    color={isToday ? 'onAccent' : inMonth ? 'textPrimary' : 'textTertiary'}>
-                    {Number(date.slice(8))}
-                  </AppText>
-                </View>
-                <View style={styles.dots}>
-                  {day.slice(0, MAX_DOTS).map((session) => {
-                    const color = session.program ? programTone(session.program.color).main : colors.textSecondary;
-                    const filled = session.status === 'done' || session.status === 'in_progress';
-                    const missed = session.status === 'missed';
-                    return (
-                      <View
-                        key={session.scheduledSessionId ?? session.workoutId}
-                        style={[
-                          styles.dot,
-                          missed
-                            ? { backgroundColor: colors.missed, borderColor: colors.missed }
-                            : { borderColor: color, backgroundColor: filled ? color : colors.card },
-                        ]}
-                      />
-                    );
-                  })}
-                </View>
-                {day.length > MAX_DOTS ? (
-                  <AppText variant="caption" color="textSecondary">
-                    +{day.length - MAX_DOTS}
-                  </AppText>
-                ) : null}
-              </Pressable>
-            );
-          })}
-        </View>
-      ))}
+      <View style={styles.weeks}>
+        {Array.from({ length: weeks }, (_, week) => (
+          <View key={week} style={styles.row}>
+            {Array.from({ length: 7 }, (_, index) => {
+              const date = addDays(from, week * 7 + index);
+              const day = sessions.filter((session) => session.scheduledDate === date);
+              return (
+                <Day
+                  key={date}
+                  date={date}
+                  sessions={day}
+                  isToday={date === now}
+                  inMonth={date.slice(0, 7) === month.slice(0, 7)}
+                  // Six weeks have to fit too.
+                  height={weeks > 5 ? 80 : 90}
+                  onPress={() => onPressDay(date, day)}
+                />
+              );
+            })}
+          </View>
+        ))}
+      </View>
     </View>
   );
 }
 
+type DayProps = {
+  date: string;
+  sessions: SessionSummary[];
+  isToday: boolean;
+  inMonth: boolean;
+  height: number;
+  onPress: () => void;
+};
+
+function Day({ date, sessions, isToday, inMonth, height, onPress }: DayProps) {
+  const { colors } = useTheme();
+  const { width } = useWindowDimensions();
+  const print = usePrint();
+  const tile = useTodayTile();
+  const cell = (width - 2 * space[4]) / 7;
+  const rest = sessions.length === 0;
+  const label = [
+    formatDate(date),
+    isToday ? 'today' : null,
+    ...(rest ? ['rest'] : sessions.map(({ title, status }) => `${title} ${status.replace('_', ' ')}`)),
+  ];
+  return (
+    <PressableScale
+      accessibilityRole={rest ? undefined : 'button'}
+      accessibilityLabel={label.filter(Boolean).join(', ')}
+      disabled={rest}
+      onPress={onPress}
+      style={[styles.cell, { height }, isToday && { backgroundColor: tile.background }, !inMonth && styles.outside]}>
+      <CutText
+        height={32}
+        maxWidth={cell - space[1]}
+        color={isToday ? tile.ink : rest ? colors.textTertiary : colors.textPrimary}
+        label="">
+        {String(Number(date.slice(8)))}
+      </CutText>
+      <View style={styles.bars}>
+        {sessions.slice(0, MAX_BARS).map((session) => (
+          <CutBar
+            key={sessionKey(session)}
+            pieces={sessionPieces(session).map(({ category, ...piece }) => ({
+              ...piece,
+              // The tints are lost on lemon.
+              color: isToday ? tile.ink : piece.look === 'missed' ? colors.missed : print(category),
+            }))}
+            width={Math.min(BAR_WIDTH, cell - space[2])}
+            height={sessions.length >= MAX_BARS ? 9 : 13}
+            seed={sessionKey(session)}
+          />
+        ))}
+      </View>
+    </PressableScale>
+  );
+}
+
 const styles = StyleSheet.create({
-  root: {
-    gap: space[1],
-    padding: space[2],
-    borderRadius: radius.lg,
-    borderCurve: 'continuous',
-    borderWidth: border.hairline,
-  },
+  weeks: { gap: space[2], marginTop: space[2] },
   row: { flexDirection: 'row' },
-  weekday: { flex: 1, textAlign: 'center', paddingVertical: space[1] },
-  cell: {
-    flex: 1,
-    minHeight: space[16],
-    alignItems: 'center',
-    paddingTop: space[1],
-    gap: space[1],
-  },
-  number: {
-    width: touch.min - space[3],
-    height: touch.min - space[3],
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.full,
-  },
-  dots: { flexDirection: 'row', gap: space[1] / 2 },
-  dot: { width: size.dot - 1, height: size.dot - 1, borderRadius: radius.full, borderWidth: border.hairline },
-  pressed: { opacity: opacity.pressed },
+  weekday: { flex: 1, textAlign: 'center' },
+  cell: { flex: 1, alignItems: 'center', paddingTop: 10, gap: 6, borderRadius: 18, borderCurve: 'continuous' },
+  outside: { opacity: 0.38 },
+  bars: { gap: 3 },
 });

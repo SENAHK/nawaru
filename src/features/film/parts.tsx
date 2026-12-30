@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import type { LucideIcon } from 'lucide-react-native';
-import { ChevronRight, Play, Plus } from 'lucide-react-native';
+import { Check, ChevronRight, Play, Plus } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type TextProps, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -13,6 +13,7 @@ import { filmDarkCategories, filmMono, size, space, touch, useTheme, type FilmTo
 
 import { CutText } from './cut-text';
 import { ringArcs, type Figure } from './figures';
+import { canCut } from './glyphs';
 
 /** Tokens of the Film theme. Only its own screens call this. */
 export function useFilm(): FilmTokens {
@@ -248,6 +249,37 @@ export function WeekBar({ weeks }: { weeks: { done: number; isCurrent: boolean }
   );
 }
 
+/** Title of a session: cut out when it is short, plain text otherwise. */
+export function SessionTitle({ title, height = 64, maxWidth }: { title: string; height?: number; maxWidth: number }) {
+  if (title.length <= 8 && canCut(title)) {
+    return (
+      <CutText height={height} maxWidth={maxWidth} label={title}>
+        {title}
+      </CutText>
+    );
+  }
+  return (
+    <AppText variant="title1" style={styles.sessionTitle}>
+      {title}
+    </AppText>
+  );
+}
+
+/** Marks a session done, on its card. */
+export function DoneTag() {
+  // Also shown by the calendar, which the deprecated themes share.
+  const { film, colors } = useTheme();
+  const ink = film?.ink ?? colors.textPrimary;
+  return (
+    <View style={[styles.done, { backgroundColor: film?.lemon ?? colors.accentSubtle }]}>
+      <Check size={size.icon.sm} strokeWidth={3} color={ink} />
+      <AppText variant="caption" style={{ color: ink }}>
+        Done
+      </AppText>
+    </View>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Session ring
 
@@ -325,6 +357,8 @@ const styles = StyleSheet.create({
   quiet: { minHeight: touch.min, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2] },
   disabled: { opacity: 0.4 },
   round: { width: touch.min, height: touch.min, borderRadius: touch.min / 2, alignItems: 'center', justifyContent: 'center' },
+  sessionTitle: { flex: 1 },
+  done: { flexDirection: 'row', alignItems: 'center', gap: space[1], paddingHorizontal: space[2], height: 26, borderRadius: 8 },
   weeks: { flexDirection: 'row', gap: space[1] },
   week: { flex: 1, height: 14, borderRadius: 5, overflow: 'hidden' },
   weekFill: { height: '100%' },

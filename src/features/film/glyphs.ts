@@ -67,7 +67,7 @@ const normal = (text: string) =>
 export const canCut = (text: string) => [...normal(text)].every((char) => char === ' ' || char in glyphs);
 
 /** Seeded by the text, so a word keeps its cut from one render to the next. */
-function randomSource(text: string) {
+export function randomSource(text: string) {
   let state = 7;
   for (const char of text) state = (state * 31 + char.charCodeAt(0)) >>> 0;
   return (reach: number) => {

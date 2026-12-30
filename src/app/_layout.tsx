@@ -197,6 +197,7 @@ function RootNavigator() {
           {/* The sheet draws its own header, as add-exercise does. */}
           <Stack.Screen name="profile" options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="session/[scheduledSessionId]" options={{ title: 'Session' }} />
+          <Stack.Screen name="day/[date]" options={{ title: '' }} />
           <Stack.Screen name="workout/[workoutId]" options={{ title: 'Free session' }} />
           <Stack.Screen
             name="log/[exerciseLogId]"
