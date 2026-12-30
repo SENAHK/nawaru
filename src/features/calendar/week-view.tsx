@@ -9,7 +9,7 @@ import { formatDate, formatWeekday } from '@/lib/format';
 import { useToday } from '@/lib/use-today';
 import { space, useTheme } from '@/theme';
 
-import { LargeSessionCard, SessionCard, sessionKey } from './session-cards';
+import { SessionCard, sessionKey } from './session-cards';
 import { useTodayTile } from './today-tile';
 
 const DATE_WIDTH = 56;
@@ -58,7 +58,6 @@ function Day({ date, sessions, isToday, ringed }: DayProps) {
   const rest = sessions.length === 0;
   const quiet = rest && !isToday;
   const cardWidth = width - 2 * space[4] - DATE_WIDTH - space[2];
-  const Card = isToday ? LargeSessionCard : SessionCard;
   return (
     <>
       <View
@@ -97,7 +96,7 @@ function Day({ date, sessions, isToday, ringed }: DayProps) {
       ) : (
         <View style={styles.sessions}>
           {sessions.map((session) => (
-            <Card key={sessionKey(session)} session={session} width={cardWidth} />
+            <SessionCard key={sessionKey(session)} session={session} width={cardWidth} />
           ))}
         </View>
       )}

@@ -7,7 +7,7 @@ import { Screen } from '@/components/screen';
 import { getCalendarSessions } from '@/db/queries/schedule';
 import { useDbQuery } from '@/db/use-db-version';
 import { hiddenFromParam, isShown } from '@/features/calendar/filter';
-import { LargeSessionCard, sessionKey } from '@/features/calendar/session-cards';
+import { SessionCard, sessionKey } from '@/features/calendar/session-cards';
 import { CutText } from '@/features/film/cut-text';
 import { formatDate } from '@/lib/format';
 import { space } from '@/theme';
@@ -35,7 +35,7 @@ export default function CalendarDayScreen() {
         </AppText>
       </View>
       {sessions.map((session) => (
-        <LargeSessionCard key={sessionKey(session)} session={session} width={inner} />
+        <SessionCard key={sessionKey(session)} session={session} width={inner} />
       ))}
       {sessions.length === 0 ? <EmptyState title="Rest day" /> : null}
     </Screen>

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { FREE, hiddenFromParam, hiddenToParam, isShown } from '@/features/calendar/filter';
-import { categoryNames, categoryVolumes, sessionPieces } from '@/features/calendar/strips';
+import { categoryNames, sessionPieces } from '@/features/calendar/strips';
 
 type Item = Parameters<typeof sessionPieces>[0]['items'][number];
 const item = (category: Item['category'], sets: number, state: Item['state'] = 'todo'): Item => ({
@@ -35,13 +35,9 @@ describe('session on the calendar', () => {
     assert.deepEqual(sessionPieces({ status: 'done', items: [] }), []);
   });
 
-  it('names the categories and their volume', () => {
+  it('names the categories', () => {
     const items = [item('warmup', 3), item('climbing', 4), hour];
     assert.equal(categoryNames(items), 'Warm-up, climbing');
-    assert.deepEqual(categoryVolumes(items), [
-      { category: 'warmup', volume: '3' },
-      { category: 'climbing', volume: '4 + 60 min' },
-    ]);
   });
 
   it('carries the filter to the screen of a day', () => {

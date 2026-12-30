@@ -34,11 +34,3 @@ export function categoryNames(items: Item[]): string {
   const names = [...new Set(groupByCategory(items).map(({ category }) => categoryLabels[category]))];
   return names.map((name, index) => (index === 0 ? name : name.toLowerCase())).join(', ');
 }
-
-/** The volume of each category: "17", "60 min", "4 + 60 min". */
-export function categoryVolumes(items: Item[]): { category: Category; volume: string }[] {
-  return groupByCategory(items).map(({ category, items: own }) => {
-    const { sets, minutes } = volumeOf(own);
-    return { category, volume: [sets > 0 ? String(sets) : null, minutes > 0 ? `${minutes} min` : null].filter(Boolean).join(' + ') };
-  });
-}
