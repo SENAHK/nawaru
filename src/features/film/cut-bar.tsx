@@ -1,4 +1,4 @@
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { cutStrips } from './strips';
@@ -45,12 +45,3 @@ export function CutBar({ pieces, width, height, seed, style }: CutBarProps) {
     </View>
   );
 }
-
-/** The key of a colour: a scrap of the same paper. */
-export function CutChip({ color, seed }: { color: string; seed: string }) {
-  return <CutBar pieces={[{ amount: 1, color, look: 'done' }]} width={11} height={11} seed={seed} style={styles.chip} />;
-}
-
-const styles = StyleSheet.create({
-  chip: { flexShrink: 0 },
-});

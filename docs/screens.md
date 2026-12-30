@@ -180,8 +180,8 @@ Sert surtout à voir les séances de la semaine et du mois, et à les ouvrir. Pa
 **Bande de séance** (`CutBar`, `sessionPieces`) : un morceau par catégorie, long comme son nombre de sets, découpé à la main comme les titres. Plein = fait, contour = à faire, pointillés gris = manqué (ou laissé dans une séance terminée). Une catégorie en partie faite donne deux morceaux. La découpe dépend de l'id de la séance : elle ne change pas d'un affichage à l'autre.
 
 **Vue semaine** (défaut) : 7 lignes, lundi en premier, les dates dans la marge.
-- Une carte par séance : titre, tag `Done` (le même que sur Home), volume, bande, noms des catégories. Séance manquée : carte sans fond, contour en pointillés, `Missed`. Séance en cours : `3/6 done`.
-- Aujourd'hui : date sur citron, et grande carte avec le titre découpé et les sets par catégorie. Jour de repos : ligne basse, `Mon, rest`.
+- Une carte par séance (`SessionCard`), la même tous les jours et sur l'écran `day/[date]`. En haut, le titre en texte normal et l'état : tag `Done` (le même que sur Home), `Missed` (carte sans fond, contour en pointillés) ou `3/6 done`. Puis la bande. En bas, les catégories à gauche et le volume à droite, toujours.
+- Aujourd'hui : seule la date change, sur citron. Jour de repos : ligne basse, `Mon, rest`.
 - Jour ouvert depuis l'ancien Home (thèmes dépréciés) : sa date est cerclée.
 - Tap sur une séance : S3. Tap sur un jour vide : rien.
 - Glisser horizontalement (semaine et mois) : la page suit le doigt et la période voisine apparaît à côté (`SwipePager`, geste interactif `usePanGesture`). Au relâchement, au-delà de la moitié de l'écran ou avec un geste rapide, la page tourne avec une vibration légère ; sinon elle revient en place (geste annulé). Les périodes voisines sont déjà montées. Avec un lecteur d'écran, le titre propose les actions `Previous week` / `Next week`.
@@ -189,7 +189,7 @@ Sert surtout à voir les séances de la semaine et du mois, et à les ouvrir. Pa
 
 **Vue mois** : grille de 7 colonnes (L à D).
 - Chaque case : numéro du jour, et une bande par séance (3 au plus). Aujourd'hui sur citron, bandes à l'encre.
-- Tap sur un jour : ouvre directement S3. S'il a plusieurs séances, un écran intermédiaire (`day/[date]`) les liste en grandes cartes. Tap sur un jour de repos : rien.
+- Tap sur un jour : ouvre directement S3. S'il a plusieurs séances, un écran intermédiaire (`day/[date]`) les liste avec les mêmes cartes. Tap sur un jour de repos : rien.
 
 ### S3 Session
 
