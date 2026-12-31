@@ -6,7 +6,7 @@ Comment dessiner des blocs dans le style de `assets/images/film/climbing.webp`. 
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r scripts/boulders/requirements.txt
-.venv/bin/python scripts/boulders/make.py              # les 20, une à deux minutes
+.venv/bin/python scripts/boulders/make.py              # tous, une à deux minutes
 .venv/bin/python scripts/boulders/make.py rhino hampi  # seulement ceux-là
 ```
 
@@ -20,6 +20,10 @@ Les images (`<nom>-bw.webp` et `<nom>-ochre.webp`, 880 px environ) et la planche
 - Liseré blanc **découpé aux ciseaux**, en petits segments droits, et ombre douce très légère. C'est la différence avec les prises, dont le liseré est régulier.
 - Noir et blanc, et ocre (la couleur de la catégorie Climbing).
 
+## La sélection
+
+L'utilisateur a retenu six blocs (`columbia`, `mandala`, `dreamtime`, `lappnor`, `livinlarge`, `cacodemon`) et demandé une surface plus lisse, type granit : ce sont les `<nom>-granite`, faits avec `polish=0.8`. Partir de ce rendu pour les prochains blocs. Éviter une fissure horizontale seule sur une face claire : elle dessine une bouche.
+
 ## Dessiner un bloc
 
 Une fonction par bloc dans `shapes.py`, ajoutée à `BOULDERS`. La graine fixe la texture : la garder pour retoucher un bloc.
@@ -32,6 +36,7 @@ Une fonction par bloc dans `shapes.py`, ajoutée à `BOULDERS`. La graine fixe l
 | Une roche cassée | `chisel(taille, pente)` |
 | Des strates, un gneiss rubané | `beds(z, épaisseur, relief, angle)` |
 | Une fissure, une marche, un trou | `crack`, `step`, `hole` |
+| Un granit lisse, à cristaux fins | `Boulder(..., polish=0.8)` |
 | Des taches, des coulures | `stain`, `streaks` |
 | Le grain de la roche | `shade(..., grit=)` : 0,5 calcaire, 0,6 grès, 1,3 granite |
 

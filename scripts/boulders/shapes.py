@@ -1,12 +1,14 @@
 """One function per boulder, after a real one. Each returns (boulder, print)."""
+from functools import partial
+
 import numpy as np
 
 from rock import Boulder, shade, smooth_min, smoothstep
 
 
-def columbia():
+def columbia(polish=0.0):
     """Columbia Boulder, Camp 4, Yosemite (Midnight Lightning). Granite: tall block, overhanging face under a big lip."""
-    s = Boulder(420, 400, 101).outline([(40, 150), (70, 70), (150, 28), (262, 18), (352, 50), (398, 120), (396, 190), (366, 262), (342, 330), (300, 380), (170, 382), (92, 372), (70, 300), (48, 226)])
+    s = Boulder(420, 400, 101, polish).outline([(40, 150), (70, 70), (150, 28), (262, 18), (352, 50), (398, 120), (396, 190), (366, 262), (342, 330), (300, 380), (170, 382), (92, 372), (70, 300), (48, 226)])
     z = s.relief([[(46, 160, 40), (120, 150, 104), (232, 164, 122), (330, 158, 96), (394, 150, 26)],
                   [(232, 164, 122), (222, 250, 88), (208, 378, 30)], [(150, 32, 14), (170, 90, 78)]])
     z = z + s.chisel(60, 0.16) + s.chisel(24, 0.08)
@@ -27,20 +29,20 @@ def grandpa():
     return s, shade(s, z)
 
 
-def mandala():
+def mandala(polish=0.0):
     """The Mandala, Buttermilks, Bishop. A leaning prow, its edge catching the light."""
-    s = Boulder(420, 380, 103).outline([(24, 214), (60, 120), (130, 48), (214, 20), (300, 34), (372, 82), (400, 134), (352, 206), (306, 282), (264, 356), (150, 362), (66, 350), (30, 290)])
+    s = Boulder(420, 380, 103, polish).outline([(24, 214), (60, 120), (130, 48), (214, 20), (300, 34), (372, 82), (400, 134), (352, 206), (306, 282), (264, 356), (150, 362), (66, 350), (30, 290)])
     z = s.relief([[(214, 28, 24), (252, 100, 104), (238, 190, 132), (204, 280, 104), (180, 356, 30)], [(396, 134, 14), (322, 146, 74), (252, 100, 104)]])
     z = z + s.chisel(50, 0.15) + s.chisel(20, 0.08)
     z = s.step(z, [(248, 190), (290, 204), (338, 196)], 9)
-    z = s.crack(z, [(56, 210), (110, 196), (160, 214), (214, 200)], 1.8)
+    z = s.crack(z, [(84, 268), (112, 226), (150, 204), (176, 156)], 1.8)
     s.stain(0.4); s.streaks(0.3, 30, 140)
     return s, shade(s, z)
 
 
-def dreamtime():
+def dreamtime(polish=0.0):
     """Dreamtime, Cresciano. Banded gneiss: a sharp block thrown forward over a 45 degree wall."""
-    s = Boulder(420, 330, 104).outline([(18, 120), (90, 50), (208, 16), (330, 34), (402, 88), (380, 150), (318, 214), (262, 286), (228, 312), (120, 312), (52, 296), (34, 210)])
+    s = Boulder(420, 330, 104, polish).outline([(18, 120), (90, 50), (208, 16), (330, 34), (402, 88), (380, 150), (318, 214), (262, 286), (228, 312), (120, 312), (52, 296), (34, 210)])
     z = s.relief([[(24, 128, 30), (120, 128, 92), (246, 116, 128), (398, 92, 20)], [(246, 116, 128), (212, 214, 84), (178, 308, 26)]], soft=1.1)
     z = s.beds(z, 17, 4.5, -14, 6, 0.35) + s.chisel(40, 0.12)
     z = s.crack(z, [(110, 140), (128, 200), (112, 262)], 2.2)
@@ -48,9 +50,9 @@ def dreamtime():
     return s, shade(s, z)
 
 
-def lappnor():
+def lappnor(polish=0.0):
     """Burden of Dreams, Lappnor. Red granite: a low wedge, one clean 45 degree board."""
-    s = Boulder(420, 270, 105).outline([(20, 176), (58, 96), (150, 40), (268, 18), (370, 34), (402, 74), (370, 138), (322, 206), (290, 248), (120, 250), (40, 236)])
+    s = Boulder(420, 270, 105, polish).outline([(20, 176), (58, 96), (150, 40), (268, 18), (370, 34), (402, 74), (370, 138), (322, 206), (290, 248), (120, 250), (40, 236)])
     z = s.relief([[(24, 180, 20), (110, 122, 74), (230, 92, 108), (340, 82, 86), (400, 76, 16)], [(110, 122, 74), (106, 246, 24)]], warp=3, soft=1.2)
     z = z + s.chisel(80, 0.07) + s.chisel(26, 0.05)
     z = s.crack(z, [(176, 160), (226, 150), (282, 158)], 2.0, 7)
@@ -148,13 +150,13 @@ def rhino():
     return s, shade(s, z, grit=0.7)
 
 
-def livin_large():
+def livin_large(polish=0.0):
     """Livin' Large, Rocklands. Sandstone: a tower, one soaring arete between light and shade."""
-    s = Boulder(280, 440, 114).outline([(34, 400), (28, 300), (40, 190), (56, 90), (98, 34), (168, 18), (226, 48), (250, 130), (246, 240), (232, 330), (222, 414), (120, 422)])
+    s = Boulder(280, 440, 114, polish).outline([(34, 400), (28, 300), (40, 190), (56, 90), (98, 34), (168, 18), (226, 48), (250, 130), (246, 240), (232, 330), (222, 414), (120, 422)])
     z = s.relief([[(150, 24, 24), (142, 100, 98), (150, 210, 122), (132, 320, 112), (128, 418, 34)]], soft=1.6)
     z = s.beds(z, 36, 5, 5, 6, 0.15) + s.chisel(54, 0.10)
     z = s.step(z, [(152, 184), (196, 176), (244, 190)], 9)
-    z = s.crack(z, [(44, 262), (88, 250), (134, 262)], 2.0)
+    z = s.crack(z, [(58, 330), (78, 276), (104, 246), (120, 196)], 2.0)
     s.stain(0.35); s.streaks(0.6, 20, 260)
     return s, shade(s, z, grit=0.7)
 
@@ -198,9 +200,9 @@ def hampi():
     return s, shade(s, z, grit=1.3)
 
 
-def cacodemon():
+def cacodemon(polish=0.0):
     """Cacodemon Boulder, Squamish (Dreamcatcher). Granite: a slab, then a leaning wall split by a rising rail."""
-    s = Boulder(420, 360, 118).outline([(20, 300), (34, 196), (80, 104), (156, 42), (256, 18), (346, 34), (400, 92), (398, 176), (372, 260), (352, 336), (190, 344), (50, 342)])
+    s = Boulder(420, 360, 118, polish).outline([(20, 300), (34, 196), (80, 104), (156, 42), (256, 18), (346, 34), (400, 92), (398, 176), (372, 260), (352, 336), (190, 344), (50, 342)])
     z = s.relief([[(156, 46, 20), (168, 120, 96), (152, 220, 112), (150, 342, 32)], [(168, 120, 96), (270, 92, 112), (396, 100, 26)]], soft=1.4)
     z = z + s.chisel(70, 0.10) + s.chisel(24, 0.05)
     z = s.crack(z, [(164, 296), (214, 246), (270, 208), (330, 148), (388, 122)], 4.0, 14)
@@ -239,4 +241,10 @@ BOULDERS = {
     'bowderstone': bowderstone, 'bilboquet': bilboquet, 'culdechien': cul_de_chien, 'elephant': elephant, 'marierose': marie_rose,
     'karma': karma, 'mushroom': mushroom, 'rhino': rhino, 'livinlarge': livin_large, 'techos': techos,
     'castlehill': castle_hill, 'hampi': hampi, 'cacodemon': cacodemon, 'pebble': pebble, 'horsepens': horse_pens,
+}
+
+# The selection, in smooth granite.
+BOULDERS |= {
+    f'{name}-granite': partial(BOULDERS[name], polish=0.8)
+    for name in ['columbia', 'mandala', 'dreamtime', 'lappnor', 'livinlarge', 'cacodemon']
 }

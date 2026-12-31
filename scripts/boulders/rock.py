@@ -49,9 +49,13 @@ def curve(points, step=5, smooth=True):
 
 
 class Boulder:
-    """A canvas of w x h units. Same seed, same image."""
+    """A canvas of w x h units. Same seed, same image.
 
-    def __init__(self, w, h, seed):
+    `polish`, 0 to 1, turns broken rock into smooth granite: same silhouette and faces, calmer skin.
+    """
+
+    def __init__(self, w, h, seed, polish=0.0):
+        self.polish = polish
         self.shape = (int((h + 2 * MARGIN) * U), int((w + 2 * MARGIN) * U))
         self.y, self.x = np.mgrid[0:self.shape[0], 0:self.shape[1]] / U - MARGIN
         self.random = np.random.default_rng(seed)
@@ -95,8 +99,9 @@ class Boulder:
         points += [curve(line, smooth=False) if len(line) > 1 else np.array(line, float) for line in ridges]
         p = np.vstack(points)
         step = 4
-        gx = self.x + warp * self.fractal(60, 2.4)  # broken, not ruled, ridges
-        gy = self.y + warp * self.fractal(60, 2.4)
+        warp, fine = warp * (1 - 0.3 * self.polish), 2.4 + 0.9 * self.polish
+        gx = self.x + warp * self.fractal(60, fine)  # broken, not ruled, ridges
+        gy = self.y + warp * self.fractal(60, fine)
         z = LinearNDInterpolator(p[:, :2], p[:, 2], fill_value=rim)(gx[::step, ::step], gy[::step, ::step])
         z = blur(self.enlarge(z), soft * U)
         return smooth_min(z, self.dome(height, shoulder), 8)
@@ -114,12 +119,13 @@ class Boulder:
         corners = self.random.uniform(-200, (w + 200, h + 200), (n, 2))
         gx, gy = self.x + size * 0.12 * self.fractal(size, 2.4), self.y + size * 0.12 * self.fractal(size, 2.4)
         z = LinearNDInterpolator(corners, self.random.normal(0, tilt * size * 0.75, n), fill_value=0)(gx[::4, ::4], gy[::4, ::4])
-        return blur(self.enlarge(z), soft * U)
+        return blur(self.enlarge(z), soft * U * (1 + 2 * self.polish)) * (1 - self.polish)
 
     def away(self, line, smooth=True, wander=1.5):
         """Distance to a line, and place along it from 0 to 1."""
         p = curve(np.array(line, float), 2, smooth)
-        gx, gy = self.x + wander * self.fractal(18, 1.8), self.y + wander * self.fractal(18, 1.8)
+        fine = 1.8 + self.polish  # a clean fissure in smooth rock
+        gx, gy = self.x + wander * self.fractal(18, fine), self.y + wander * self.fractal(18, fine)
         d, i = cKDTree(p).query(np.c_[gx[::2, ::2].ravel(), gy[::2, ::2].ravel()])
         shape = gx[::2, ::2].shape
         return self.enlarge(d.reshape(shape)), self.enlarge((i / (len(p) - 1)).reshape(shape))
@@ -169,6 +175,7 @@ class Boulder:
         year = np.floor(v).astype(int)
         f = v - year
         weight = self.random.uniform(0.15, 1, year.max() - year.min() + 1)[year - year.min()]
+        tone, amount = tone * (1 - 0.6 * self.polish), amount * (1 - self.polish)
         self.tone *= 1 - tone * weight * smoothstep(0.35, 0.9, f)
         return z + amount * weight * smoothstep(0, 0.35, f) * (1 - smoothstep(0.72, 1, f))
 
@@ -181,6 +188,7 @@ class Boulder:
 def shade(s, z, grit=1.0, bumps=1.0, contrast=3.9, exposure=-0.05):
     """Relief to a black and white print, 0 to 1. `grit`: crystals; `bumps`: weathering."""
     z = np.where(s.mask, z, 0)
+    bumps, grit = bumps * (1 - s.polish), grit * (1 - 0.45 * s.polish)
     skin = bumps * (1.5 * s.fractal(30, 2.6) + 0.34 * s.fractal(6, 2.3)) + grit * 0.20 * s.fractal(1.6, 2.6)
     lit = z + skin
     gy, gx = np.gradient(blur(lit, 0.45 * U), 1 / U)
@@ -201,6 +209,9 @@ def shade(s, z, grit=1.0, bumps=1.0, contrast=3.9, exposure=-0.05):
     v = (direct * (1 - 0.82 * shadow) + 0.50 * bounce) * (1 - 0.45 * hollow)
     clouds = 1 - 0.34 * smoothstep(-0.6, 1.7, s.fractal(38, 1.55))  # weathered film-like patches on the calm faces
     v = v * (0.30 + 0.70 * s.tone) * clouds + exposure
+    if s.polish:  # crystals: black mica and pale feldspar
+        crystals = s.fractal(1.5, 2.6)
+        v = v - s.polish * 0.20 * smoothstep(1.0, 2.0, crystals) + s.polish * 0.10 * smoothstep(1.1, 2.1, -crystals)
     v = np.where(v > 0.80, 0.80 + (v - 0.80) * 0.6, v)
     v = 1 / (1 + np.exp(-(v - 0.60) * contrast))
     v = np.clip((v - 0.085) / 0.80, 0, 1)
