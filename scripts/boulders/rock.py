@@ -52,10 +52,11 @@ class Boulder:
     """A canvas of w x h units. Same seed, same image.
 
     `polish`, 0 to 1, turns broken rock into smooth granite: same silhouette and faces, calmer skin.
+    `cracks=False` leaves out fissures, ledges and bedding lines, and changes nothing else.
     """
 
-    def __init__(self, w, h, seed, polish=0.0):
-        self.polish = polish
+    def __init__(self, w, h, seed, polish=0.0, cracks=True):
+        self.polish, self.cracks = polish, cracks
         self.shape = (int((h + 2 * MARGIN) * U), int((w + 2 * MARGIN) * U))
         self.y, self.x = np.mgrid[0:self.shape[0], 0:self.shape[1]] / U - MARGIN
         self.random = np.random.default_rng(seed)
@@ -132,7 +133,9 @@ class Boulder:
 
     def crack(self, z, line, width=2.2, deep=9, smooth=True, black=0.95):
         """A fissure, thinner at both ends."""
-        d, t = self.away(line, smooth)
+        d, t = self.away(line, smooth)  # drawn even without cracks: the next noises stay the same
+        if not self.cracks:
+            return z
         w = width * (0.35 + 0.65 * np.sqrt(np.clip(4 * t * (1 - t), 0, 1)))
         self.dark = np.maximum(self.dark, black * smoothstep(w, w * 0.35, d))
         return z - deep * np.exp(-((d / (w * 1.7)) ** 2))
@@ -141,6 +144,8 @@ class Boulder:
         """A ledge: the rock below (or right of) the line sits `drop` lower, fading at a distance."""
         p = curve(np.array(line, float), 2, smooth)
         gx, gy = self.x + 2 * self.fractal(25, 1.9), self.y + 2 * self.fractal(25, 1.9)
+        if not self.cracks:
+            return z
         d, i = cKDTree(p).query(np.c_[gx[::3, ::3].ravel(), gy[::3, ::3].ravel()])
         i = np.clip(i, 1, len(p) - 2)
         way = p[i + 1] - p[i - 1]
@@ -175,7 +180,7 @@ class Boulder:
         year = np.floor(v).astype(int)
         f = v - year
         weight = self.random.uniform(0.15, 1, year.max() - year.min() + 1)[year - year.min()]
-        tone, amount = tone * (1 - 0.6 * self.polish), amount * (1 - self.polish)
+        tone, amount = tone * (1 - 0.6 * self.polish), amount * (1 - self.polish) * self.cracks
         self.tone *= 1 - tone * weight * smoothstep(0.35, 0.9, f)
         return z + amount * weight * smoothstep(0, 0.35, f) * (1 - smoothstep(0.72, 1, f))
 

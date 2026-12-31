@@ -22,7 +22,7 @@ Les images (`<nom>-bw.webp` et `<nom>-ochre.webp`, 880 px environ) et la planche
 
 ## La sélection
 
-L'utilisateur a retenu six blocs (`columbia`, `mandala`, `dreamtime`, `lappnor`, `livinlarge`, `cacodemon`) et demandé une surface plus lisse, type granit : ce sont les `<nom>-granite`, faits avec `polish=0.8`. Partir de ce rendu pour les prochains blocs. Éviter une fissure horizontale seule sur une face claire : elle dessine une bouche.
+L'utilisateur a retenu six blocs (`columbia`, `mandala`, `dreamtime`, `lappnor`, `livinlarge`, `cacodemon`) et demandé une surface plus lisse, type granit : ce sont les `<nom>-granite`, faits avec `polish=0.8`. Partir de ce rendu pour les prochains blocs. Pas de fissures (`cracks=False`), sauf la rampe de `cacodemon` : l'utilisateur les a fait retirer.
 
 ## Dessiner un bloc
 
@@ -37,6 +37,7 @@ Une fonction par bloc dans `shapes.py`, ajoutée à `BOULDERS`. La graine fixe l
 | Des strates, un gneiss rubané | `beds(z, épaisseur, relief, angle)` |
 | Une fissure, une marche, un trou | `crack`, `step`, `hole` |
 | Un granit lisse, à cristaux fins | `Boulder(..., polish=0.8)` |
+| Le même bloc sans fissures ni strates | `Boulder(..., cracks=False)` |
 | Des taches, des coulures | `stain`, `streaks` |
 | Le grain de la roche | `shade(..., grit=)` : 0,5 calcaire, 0,6 grès, 1,3 granite |
 
