@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '@/components/app-text';
 import { linearGradient, space, useTheme } from '@/theme';
 
+import { climbingBoulder } from './boulders';
 import { CutText } from './cut-text';
 import { HoldPile, type Hold } from './holds';
 import { FilmButton, Mono, useFilm } from './parts';
@@ -215,7 +216,7 @@ const WEEK = [
     name: 'Climbing',
     exercises: ['Boulder volume', '4x4, 4 rounds'],
     height: 114,
-    image: { color: require('@/assets/images/film/climbing.webp'), bw: require('@/assets/images/film/climbing-bw.webp'), width: 86, ratio: 440 / 359, rotation: 8, dx: 12 },
+    image: { ...climbingBoulder, width: 104, ratio: 408 / 440, rotation: 4, dx: 8 },
   },
   {
     day: 'Thu',
