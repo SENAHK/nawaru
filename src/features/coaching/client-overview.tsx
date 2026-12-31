@@ -168,7 +168,7 @@ function Programs({ client }: { client: ClientDetail }) {
       )}
       <Button
         title="New program"
-        onPress={() => router.push({ pathname: '/coaching/program', params: { athleteId } })}
+        onPress={() => router.push({ pathname: '/coaching/draft', params: { athleteId } })}
       />
     </StatSection>
   );

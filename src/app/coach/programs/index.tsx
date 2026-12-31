@@ -10,7 +10,11 @@ import { ListItem } from '@/components/list-item';
 import { Screen } from '@/components/screen';
 import { SectionTitle } from '@/components/section-title';
 import { listCoachClients, pullClient } from '@/features/coaching/api';
+import { plural } from '@/features/coaching/client-parts';
+import { draftBox, useDraftEdits } from '@/features/coaching/drafts';
 import { useRemote } from '@/features/coaching/use-remote';
+import { toCalendarDate } from '@/lib/dates';
+import { formatShortDate } from '@/lib/format';
 import { space, useTheme } from '@/theme';
 
 type ClientPrograms = {
@@ -37,14 +41,58 @@ async function loadPrograms(): Promise<ClientPrograms[]> {
   );
 }
 
-// C2 Programs of the coach space (docs/screens.md): programs written for
-// clients, grouped by client. Online only.
+/** Programs not sent yet; without a client, or for one of them. */
+function Drafts({ clients }: { clients: ClientPrograms[] | null }) {
+  const { colors } = useTheme();
+  // The editor saves its last change as it closes, maybe after this list loaded.
+  const edits = useDraftEdits();
+  const drafts = useRemote(draftBox.list, { key: String(edits) });
+  const clientName = (athleteId: string | null) =>
+    clients?.find((client) => client.athleteId === athleteId)?.name ?? (athleteId && !clients ? 'Client' : 'No client yet');
+
+  return (
+    <View style={styles.section}>
+      <SectionTitle>Drafts</SectionTitle>
+      {drafts.error ? (
+        <Card style={styles.card}>
+          <AppText color="danger">{drafts.error}</AppText>
+          <Button title="Try again" variant="secondary" onPress={drafts.reload} />
+        </Card>
+      ) : !drafts.data ? (
+        <ActivityIndicator color={colors.accent} />
+      ) : drafts.data.length === 0 ? (
+        <AppText color="textSecondary">
+          Work on several ideas at once. Clients see a program only once you send it.
+        </AppText>
+      ) : (
+        drafts.data.map(({ id, content, athlete_account_id: athleteId, updated_at: updatedAt }) => (
+          <ListItem
+            key={id}
+            title={content.name.trim() || 'Untitled draft'}
+            subtitle={[
+              clientName(athleteId),
+              plural(content.weeks, 'week'),
+              plural(content.sessions.length, 'session'),
+            ].join(' · ')}
+            meta={formatShortDate(toCalendarDate(new Date(updatedAt)))}
+            onPress={() => router.push({ pathname: '/coaching/draft', params: { draftId: id } })}
+          />
+        ))
+      )}
+      <Button title="New draft" variant="secondary" onPress={() => router.push('/coaching/draft')} />
+    </View>
+  );
+}
+
+// C2 Programs of the coach space (docs/screens.md): the coach's drafts, then
+// the programs sent to clients, grouped by client. Online only.
 export default function CoachProgramsScreen() {
   const { colors } = useTheme();
   const remote = useRemote(loadPrograms);
 
   return (
     <Screen scroll title="Programs" headerLeft={<ProfileButton />} style={styles.content}>
+      <Drafts clients={remote.data} />
       {remote.loading && !remote.data ? (
         <ActivityIndicator color={colors.accent} />
       ) : remote.error ? (
@@ -56,7 +104,7 @@ export default function CoachProgramsScreen() {
         <EmptyState
           illustration="chalk"
           title="No clients yet"
-          text="Invite a client from the Clients tab, then write their programs here."
+          text="Invite a client from the Clients tab, then send them a program from here."
         />
       ) : (
         remote.data.map((client) => (
@@ -66,7 +114,7 @@ export default function CoachProgramsScreen() {
               <ListItem
                 key={program.id}
                 title={program.name}
-                subtitle={`${program.weeks} week${program.weeks === 1 ? '' : 's'}`}
+                subtitle={plural(program.weeks, 'week')}
                 onPress={() =>
                   router.push({
                     pathname: '/coaching/program',
@@ -79,7 +127,7 @@ export default function CoachProgramsScreen() {
               title={`New program for ${client.name}`}
               variant="secondary"
               onPress={() =>
-                router.push({ pathname: '/coaching/program', params: { athleteId: client.athleteId } })
+                router.push({ pathname: '/coaching/draft', params: { athleteId: client.athleteId } })
               }
             />
           </View>

@@ -1,5 +1,7 @@
 import { and, asc, eq, isNull } from 'drizzle-orm';
 
+import type { ExerciseInfo } from '@/features/coaching/program-draft';
+
 import { db, schema } from '../client';
 
 const { coachAthlete, exercise, exerciseMeasure, userProfile } = schema;
@@ -52,5 +54,12 @@ export function getCatalogExercises(): Map<string, CatalogExercise> {
       .from(exercise)
       .all()
       .map(({ id, ...rest }) => [id, { ...rest, hasLoad: withLoad.has(id) }]),
+  );
+}
+
+/** What writing a program needs to know about each exercise. */
+export function getExerciseInfo(): Map<string, ExerciseInfo> {
+  return new Map(
+    [...getCatalogExercises()].map(([id, { loadOnBodyweight, unilateral }]) => [id, { loadOnBodyweight, unilateral }]),
   );
 }

@@ -5,22 +5,39 @@ import { useSyncExternalStore } from 'react';
 import type { CoachRow } from './api';
 import type { ClientLink, ProgramDraft } from './program-draft';
 
-export type Editing = {
+/** A program already sent to a client. */
+export type ProgramEditing = {
+  kind: 'program';
   athleteId: string;
   link: ClientLink;
   /** coach_pull rows when editing started: what saving compares against. */
   existing: CoachRow[];
-  isNew: boolean;
-  /** New program, or one the client has not logged yet. */
+  /** The client has not logged it yet. */
   canMoveStart: boolean;
   draft: ProgramDraft;
 };
+
+/** A program not sent yet, with or without a client in mind. */
+export type DraftEditing = {
+  kind: 'draft';
+  athleteId: string | null;
+  draft: ProgramDraft;
+};
+
+export type Editing = ProgramEditing | DraftEditing;
 
 let current: Editing | null = null;
 const listeners = new Set<() => void>();
 
 function emit() {
   for (const listener of listeners) listener();
+}
+
+export function subscribeEditing(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 export function startEditing(editing: Editing) {
@@ -34,6 +51,13 @@ export function updateDraft(change: (draft: ProgramDraft) => ProgramDraft) {
   emit();
 }
 
+/** The client a draft is for; a program already sent keeps its own. */
+export function setDraftClient(athleteId: string | null) {
+  if (current?.kind !== 'draft') return;
+  current = { ...current, athleteId };
+  emit();
+}
+
 export function stopEditing() {
   current = null;
   emit();
@@ -44,11 +68,5 @@ export function getEditing(): Editing | null {
 }
 
 export function useEditing(): Editing | null {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    () => current,
-  );
+  return useSyncExternalStore(subscribeEditing, getEditing, getEditing);
 }

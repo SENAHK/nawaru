@@ -82,6 +82,21 @@ export function newProgramDraft(ids: { id: string; enrollmentId: string }, start
   return { ...ids, name: '', description: '', weeks: 4, startDate, color, sessions: [] };
 }
 
+/** An independent copy, with new ids: another version, or the same for another client. */
+export function duplicateDraft(draft: ProgramDraft, newId: () => string): ProgramDraft {
+  return {
+    ...draft,
+    id: newId(),
+    enrollmentId: newId(),
+    name: draft.name.trim() ? `${draft.name.trim()} (copy)` : '',
+    sessions: draft.sessions.map((session) => ({
+      ...session,
+      id: newId(),
+      items: session.items.map((item) => ({ ...item, id: newId(), dosage: { ...item.dosage } })),
+    })),
+  };
+}
+
 /** Sessions of a week, in day then list order. */
 export function sessionsOfWeek(draft: ProgramDraft, week: number): SessionDraft[] {
   return draft.sessions.filter((session) => session.week === week).sort((a, b) => a.day - b.day);
@@ -192,6 +207,12 @@ export function draftFromRows(programId: string, rows: CoachRow[]): ProgramDraft
     color: String(enrollment.color ?? ''),
     sessions,
   };
+}
+
+/** The first colour the client's programs do not use yet. */
+export function freeColor(rows: CoachRow[], colors: readonly string[]): string {
+  const used = new Set(rowsOf(rows, 'enrollment').map((row) => row.color));
+  return colors.find((color) => !used.has(color)) ?? colors[0];
 }
 
 /** Whether the start of a saved program can still move: followed, and nothing logged yet. */
