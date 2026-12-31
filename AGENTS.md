@@ -36,7 +36,7 @@ Film is the only theme of the app. Sage, Lavender and Midnight are deprecated an
 
 The holds of the Film theme (`assets/images/film/holds/`) are drawn by code, in `scripts/holds/`. To make, change or add one, read `docs/holds.md` first: it holds the visual rules and the steps. Never use an image generator or another style.
 
-Boulders in the style of `climbing.webp` work the same way: `scripts/boulders/`, `docs/boulders.md`.
+The boulders of the Film theme (`assets/images/film/boulders/`) work the same way: `scripts/boulders/`, `docs/boulders.md`.
 
 ## Git
 

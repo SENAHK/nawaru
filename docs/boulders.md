@@ -1,16 +1,19 @@
 # Blocs du thème Film
 
-Comment dessiner des blocs dans le style de `assets/images/film/climbing.webp`. Comme les prises (`docs/holds.md`), ce sont des reliefs calculés en Python, éclairés puis tirés avec un grain argentique. Code : `scripts/boulders/`.
+Comment dessiner des blocs dans le style de `scripts/boulders/reference/climbing.webp`. Comme les prises (`docs/holds.md`), ce sont des reliefs calculés en Python, éclairés puis tirés avec un grain argentique. Code : `scripts/boulders/`.
 
-**Aucun de ces blocs n'est encore dans l'app** : ce sont des propositions, montrées dans les maquettes (page 21). L'image de référence, `climbing.webp`, vient d'avant ce générateur : son code n'a pas été conservé, ne pas l'écraser.
+Six blocs sont dans l'app, dans `assets/images/film/boulders/` et `src/features/film/boulders.ts`. Celui de la catégorie Climbing est `climbingBoulder` : **`mandala`** (le n° 3 des maquettes, page 21). Pour en changer, modifier cette seule constante, puis revoir la largeur et le ratio de la semaine d'exemple (`WEEK`, `intro.tsx`). Les cinq autres sont prêts mais pas encore affichés.
+
+L'image de référence, `climbing.webp`, est l'ancien bloc de l'app. Elle vient d'avant ce générateur : son code n'a pas été conservé, ne pas l'écraser.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r scripts/boulders/requirements.txt
 .venv/bin/python scripts/boulders/make.py              # tous, une à deux minutes
 .venv/bin/python scripts/boulders/make.py rhino hampi  # seulement ceux-là
+.venv/bin/python scripts/boulders/make.py mandala-granite --install  # le copie aussi dans l'app
 ```
 
-Les images (`<nom>-bw.webp` et `<nom>-ochre.webp`, 880 px environ) et la planche de contrôle `sheet.png`, qui commence par le bloc de l'app, sont dans `scripts/boulders/out/` (ignoré par git).
+Les images (`<nom>-bw.webp` et `<nom>-ochre.webp`, 880 px environ) et la planche de contrôle `sheet.png`, qui commence par le bloc de référence, sont dans `scripts/boulders/out/` (ignoré par git).
 
 ## Identité visuelle
 
@@ -43,4 +46,4 @@ Une fonction par bloc dans `shapes.py`, ajoutée à `BOULDERS`. La graine fixe l
 
 Un dévers est une face dont la hauteur diminue vers le bas : elle passe seule dans l'ombre.
 
-Montrer les propositions à l'utilisateur et attendre son choix avant d'en ajouter à l'app.
+Montrer les propositions à l'utilisateur et attendre son choix avant d'en ajouter à l'app. Ensuite : `--install`, puis une ligne dans `boulders.ts`.

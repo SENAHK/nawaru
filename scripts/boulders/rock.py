@@ -1,4 +1,4 @@
-"""Climbing boulders as height fields, printed like assets/images/film/climbing.webp.
+"""Climbing boulders as height fields, printed like reference/climbing.webp.
 
 A shape builds a relief on a `Boulder` from its outline and its ridge lines; `shade`
 lights it, `render` prints it with film grain and a white scissor-cut edge.

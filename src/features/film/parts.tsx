@@ -11,6 +11,7 @@ import { PressableScale } from '@/components/pressable-scale';
 import type { Category } from '@/db/enums';
 import { filmDarkCategories, filmMono, size, space, touch, useTheme, type FilmTokens } from '@/theme';
 
+import { climbingBoulder } from './boulders';
 import { CutText } from './cut-text';
 import { ringArcs, type Figure } from './figures';
 import { canCut } from './glyphs';
@@ -34,7 +35,7 @@ const photos: Record<Category, number> = {
   // Retired category, drawn as the one that took its name.
   conditioning: require('@/assets/images/film/conditioning.webp'),
   fingers: require('@/assets/images/film/fingers.webp'),
-  climbing: require('@/assets/images/film/climbing.webp'),
+  climbing: climbingBoulder.color,
   mobility: require('@/assets/images/film/mobility.webp'),
   warmup: require('@/assets/images/film/warmup.webp'),
 };
