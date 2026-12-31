@@ -48,5 +48,6 @@ nawaru-backup-*.json
 
 # Hold generator (scripts/holds)
 /scripts/holds/out/
+/scripts/boulders/out/
 __pycache__/
 .venv/
