@@ -32,6 +32,10 @@ Film is the only theme of the app. Sage, Lavender and Midnight are deprecated an
 - Until the old themes are removed, their code only has to compile and pass the tests: if a shared type requires a new token, give them the simplest valid value.
 - Do not remove the old themes as a side effect of another task: the removal is its own task (profiles store the theme in `user_profile.palette`).
 
+## Climbing hold images
+
+The holds of the Film theme (`assets/images/film/holds/`) are drawn by code, in `scripts/holds/`. To make, change or add one, read `docs/holds.md` first: it holds the visual rules and the steps. Never use an image generator or another style.
+
 ## Git
 
 The default branch is `master`; there is no `main`. Use `master` as the base of branches, diffs and pull requests (`origin/master`).

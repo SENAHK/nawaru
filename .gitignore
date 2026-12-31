@@ -45,3 +45,8 @@ example
 
 # Backups hold personal data
 nawaru-backup-*.json
+
+# Hold generator (scripts/holds)
+/scripts/holds/out/
+__pycache__/
+.venv/
