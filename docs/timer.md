@@ -237,6 +237,7 @@ Exemple : arrêt d'un Repeaters pendant la rep 3 du set 4 → sets 1 à 3 avec `
 | `Skip` | Toujours |
 | `Set done` / `Round done` (coche) | Étapes manuelles, à la place de `Pause` ; `Skip` reste disponible et compte le set comme non fait |
 | `+30s` | Phase `rest` |
+| `Stop and save` | En pause, au-dessus des commandes ; sur une étape manuelle, sous la liste des sets |
 
 - Fermer S4 sans arrêter laisse le timer tourner : la barre persistante affiche la phase et le décompte.
 
