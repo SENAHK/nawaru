@@ -180,7 +180,8 @@ function Programs({ client }: { client: ClientDetail }) {
         visible={adding}
         onClose={() => setAdding(false)}
         athleteId={athleteId}
-        clientName={client.name}
+        title={`New draft for ${client.name}`}
+        editor={(draftId) => ({ pathname: '/coaching/draft', params: draftId ? { draftId } : { athleteId } })}
         programs={programs}
         drafts={[]}
       />

@@ -76,7 +76,11 @@ export function CompareView({ draft }: { draft: ProgramDraft }) {
       <EmptyState
         illustration="chalk"
         title="Nothing to compare with yet"
-        text={`The programs ${source.clientName} follows, and your other drafts for them, show up here.`}
+        text={
+          source.clientName == null
+            ? 'The programs you follow, and your other drafts, show up here.'
+            : `The programs ${source.clientName} follows, and your other drafts for them, show up here.`
+        }
       />
     );
   }
@@ -512,7 +516,7 @@ type ReferenceSheetProps = {
   onClose: () => void;
   references: Reference[];
   comparison: Comparison;
-  clientName: string;
+  clientName: string | null;
 };
 
 function ReferenceSheet({ visible, onClose, references, comparison, clientName }: ReferenceSheetProps) {
@@ -545,7 +549,7 @@ function ReferenceSheet({ visible, onClose, references, comparison, clientName }
       {reference.phase === 'draft' ? null : (
         <View style={styles.section}>
           <AppText variant="title3" accessibilityRole="header">
-            Count what {clientName}
+            Count what {clientName ?? 'you'}
           </AppText>
           {bases.length > 1 ? (
             <SegmentedControl

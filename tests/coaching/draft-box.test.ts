@@ -10,10 +10,11 @@ const draft = (id: string, name = id) => ({ ...newProgramDraft({ id, enrollmentI
 
 function setup() {
   const server = new Map<string, DraftRecord>();
-  const world = { online: true, owner: 'mike' as string | null, stored: null as string | null, time: 100, onWrite: () => {} };
+  const world = { online: true, owner: 'mike' as string | null, stored: null as string | null, seen: null as string | null, time: 100, onWrite: () => {} };
   const open = () =>
     createDraftBox({
       storage: { get: () => world.stored, set: (value) => (world.stored = value) },
+      cache: { get: () => world.seen, set: (value) => (world.seen = value) },
       transport: {
         async list() {
           if (!world.online) throw new Error('offline');
@@ -100,6 +101,28 @@ describe('draft box', () => {
     assert.equal(server.has('b'), false);
     world.owner = 'mike';
     assert.equal((await box.list()).length, 1);
+  });
+});
+
+describe('draft box without network', () => {
+  it('lists the drafts last seen, with what changed since', async () => {
+    const { world, open } = setup();
+    const box = open();
+    box.save(draft('a'), null);
+    box.save(draft('b'), null);
+    await box.list();
+    box.save(draft('a', 'A, sent after the list'), null);
+    await box.flush();
+
+    world.online = false;
+    const restarted = open();
+    restarted.remove(draft('b'), null);
+    assert.deepEqual((await restarted.list()).map(({ content }) => content.name), ['A, sent after the list']);
+    world.owner = 'someone else';
+    await assert.rejects(restarted.list(), /offline/);
+    world.owner = 'mike';
+    restarted.forget();
+    await assert.rejects(restarted.list(), /offline/);
   });
 });
 

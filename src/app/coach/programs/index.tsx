@@ -14,7 +14,7 @@ import { listCoachClients, pullClient } from '@/features/coaching/api';
 import { sentPrograms, type SentProgram } from '@/features/coaching/compare';
 import { ProgramRow, Rows } from '@/features/coaching/compare-parts';
 import type { DraftRecord } from '@/features/coaching/draft-box';
-import { draftBox, useDraftEdits } from '@/features/coaching/drafts';
+import { draftBox, isOwnDraft, useDraftEdits } from '@/features/coaching/drafts';
 import { NewDraftSheet, programFacts } from '@/features/coaching/new-draft-sheet';
 import { ProgramTimeline } from '@/features/coaching/program-timeline';
 import { useRemote } from '@/features/coaching/use-remote';
@@ -96,7 +96,8 @@ function ClientSection({ client, drafts }: { client: ClientPrograms; drafts: Dra
         visible={adding}
         onClose={() => setAdding(false)}
         athleteId={athleteId}
-        clientName={name}
+        title={`New draft for ${name}`}
+        editor={(draftId) => ({ pathname: '/coaching/draft', params: draftId ? { draftId } : { athleteId } })}
         programs={programs}
         drafts={drafts}
       />
@@ -113,7 +114,8 @@ export default function CoachProgramsScreen() {
   const edits = useDraftEdits();
   const stored = useRemote(draftBox.list, { key: String(edits) });
   const clients = remote.data;
-  const drafts = stored.data ?? [];
+  // The coach's own training is written in the athlete space.
+  const drafts = (stored.data ?? []).filter((record) => !isOwnDraft(record));
   // Until the clients are known, and for a client no longer coached, drafts show on their own.
   const loose = drafts.filter((record) => !clients?.some(({ athleteId }) => athleteId === record.athlete_account_id));
   const waiting = (remote.loading && !clients) || (stored.loading && !stored.data);

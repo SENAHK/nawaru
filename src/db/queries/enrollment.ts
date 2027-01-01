@@ -29,6 +29,8 @@ export type EnrollmentRow = {
   programId: string;
   name: string;
   author: string;
+  /** Written by the athlete, who can change it. */
+  own: boolean;
   color: string | null;
   status: EnrollmentStatus;
   pausedAt: string | null;
@@ -45,6 +47,8 @@ export type ProgramRow = {
   name: string;
   author: string;
   totalWeeks: number;
+  /** Followed once: the editor needs the dates of an enrollment. */
+  editable: boolean;
 };
 
 export type ProgramsOverview = {
@@ -103,6 +107,7 @@ export function getProgramsOverview(): ProgramsOverview {
       programId: row.enrollment.programId,
       name: row.name,
       author: row.ownerId === athlete.id ? 'you' : row.author,
+      own: row.ownerId === athlete.id,
       color: row.enrollment.color,
       status: row.enrollment.status,
       pausedAt: row.enrollment.pausedAt,
@@ -116,13 +121,15 @@ export function getProgramsOverview(): ProgramsOverview {
   const active = rows.filter((row) => row.status === 'active' || row.status === 'paused');
   const busy = new Set(active.map((row) => row.programId));
   // One archived line per program, the latest, unless it is followed again.
+  // The athlete's own programs are listed in `mine` instead.
   const archived: EnrollmentRow[] = [];
   for (const row of rows) {
-    if (row.status === 'active' || row.status === 'paused' || busy.has(row.programId)) continue;
+    if (row.status === 'active' || row.status === 'paused' || busy.has(row.programId) || row.own) continue;
     if (archived.some((other) => other.programId === row.programId)) continue;
     archived.push(row);
   }
 
+  const followed = new Set(rows.map((row) => row.programId));
   const mine = db
     .select({ id: program.id, name: program.name, durationDays: program.durationDays })
     .from(program)
@@ -130,7 +137,7 @@ export function getProgramsOverview(): ProgramsOverview {
     .orderBy(asc(program.name))
     .all()
     .filter((row) => !busy.has(row.id))
-    .map((row) => ({ programId: row.id, name: row.name, author: 'you', totalWeeks: weeksOf(row.durationDays) }));
+    .map((row) => ({ programId: row.id, name: row.name, author: 'you', totalWeeks: weeksOf(row.durationDays), editable: followed.has(row.id) }));
 
   return { active, mine, archived };
 }

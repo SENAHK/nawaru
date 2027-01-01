@@ -13,7 +13,7 @@ import { uuidv7 } from '@/db/ids';
 import { getCatalogExercises } from '@/db/queries/coaching';
 import { defaultDosage } from '@/db/queries/log';
 import { useComparison } from '@/features/coaching/comparison';
-import { updateDraft, useEditing } from '@/features/coaching/draft-store';
+import { isOwnEditing, updateDraft, useEditing } from '@/features/coaching/draft-store';
 import { EditorScreen } from '@/features/coaching/editor-screen';
 import { ItemCard, LiveChange } from '@/features/coaching/item-card';
 import {
@@ -29,7 +29,7 @@ import { FilmLibraryPicker } from '@/features/film/library';
 import { LibraryList } from '@/features/library/library-list';
 import { space, useTheme } from '@/theme';
 
-// S17b Session of a client's program (docs/screens.md): day, name, exercises.
+// S17b Session of a client's program, or of the athlete's own (docs/screens.md): day, name, exercises.
 export default function CoachSessionScreen() {
   const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
   const editing = useEditing();
@@ -121,7 +121,7 @@ export default function CoachSessionScreen() {
         <TextField
           value={session.notes}
           onChangeText={(notes) => change((current) => ({ ...current, notes }))}
-          placeholder="Notes for the client (optional)"
+          placeholder={isOwnEditing(editing) ? 'Notes (optional)' : 'Notes for the client (optional)'}
           multiline
         />
       </Sheet>
