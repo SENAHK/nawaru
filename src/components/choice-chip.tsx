@@ -11,11 +11,13 @@ type ChoiceChipProps = {
   onPress: () => void;
   /** Program colour, shown as a dot before the label (calendar filter). */
   dotColor?: string | null;
+  /** On a card, where the card colour would not show. */
+  onCard?: boolean;
 };
 
 /** Selectable pill used by filters and pickers (grip, grade, effort). */
-export function ChoiceChip({ label, selected, onPress, dotColor }: ChoiceChipProps) {
-  const { colors } = useTheme();
+export function ChoiceChip({ label, selected, onPress, dotColor, onCard }: ChoiceChipProps) {
+  const { colors, film } = useTheme();
   return (
     <PressableScale
       accessibilityRole="radio"
@@ -24,7 +26,7 @@ export function ChoiceChip({ label, selected, onPress, dotColor }: ChoiceChipPro
         haptic.selection();
         onPress();
       }}
-      style={[styles.root, { backgroundColor: selected ? colors.textPrimary : colors.card }]}>
+      style={[styles.root, { backgroundColor: selected ? colors.textPrimary : onCard ? (film?.step ?? colors.track) : colors.card }]}>
       {dotColor ? (
         <View
           style={[styles.dot, { backgroundColor: dotColor, borderColor: selected ? colors.textInverse : dotColor }]}

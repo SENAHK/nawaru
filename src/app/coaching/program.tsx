@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
@@ -10,6 +10,7 @@ import { uuidv7 } from '@/db/ids';
 import { getExerciseInfo } from '@/db/queries/coaching';
 import { listCoachClients, pullClient, pushToClient } from '@/features/coaching/api';
 import { startEditing, stopEditing, useEditing } from '@/features/coaching/draft-store';
+import { EditorScreen } from '@/features/coaching/editor-screen';
 import { canMoveStartDate, draftFromRows, draftProblems, programRows } from '@/features/coaching/program-draft';
 import { ProgramForm } from '@/features/coaching/program-form';
 import { enrollMondays } from '@/features/schedule/schedule';
@@ -24,7 +25,7 @@ async function load(athleteId: string, programId: string) {
   const link = { coachProfileId: client.coach_profile_id, athleteProfileId: client.athlete_profile_id };
   const draft = draftFromRows(programId, rows);
   const canMoveStart = canMoveStartDate(draft, rows, logged);
-  startEditing({ kind: 'program', athleteId, link, existing: rows, canMoveStart, draft });
+  startEditing({ kind: 'program', athleteId, clientName: client.athlete_name ?? 'Client', link, existing: rows, canMoveStart, draft });
 }
 
 // S17 Program editor (docs/screens.md): a program already sent to a client.
@@ -88,31 +89,33 @@ export default function CoachProgramScreen() {
   };
 
   return (
-    <Screen scroll title="Edit program" style={styles.content}>
+    <EditorScreen
+      title="Edit program"
+      footer={
+        <>
+          {problems.length > 0 ? (
+            <AppText variant="bodySm" color="textSecondary">
+              {problems[0]}
+            </AppText>
+          ) : null}
+          <Button
+            title={saving ? 'Saving…' : 'Save changes'}
+            size="lg"
+            disabled={saving || problems.length > 0}
+            onPress={save}
+          />
+        </>
+      }>
       <ProgramForm
         draft={draft}
+        clientName={editing.clientName}
         starts={canMoveStart ? starts : null}
         startNote="You can change the start until your client logs a session. Every session moves with it."
       />
-
-      <View style={styles.section}>
-        {problems.map((problem) => (
-          <AppText key={problem} variant="bodySm" color="textSecondary">
-            {problem}
-          </AppText>
-        ))}
-        <Button
-          title={saving ? 'Saving…' : 'Save changes'}
-          size="lg"
-          disabled={saving || problems.length > 0}
-          onPress={save}
-        />
-      </View>
-    </Screen>
+    </EditorScreen>
   );
 }
 
 const styles = StyleSheet.create({
   content: { gap: space[6], paddingTop: space[2] },
-  section: { gap: space[2] },
 });

@@ -8,14 +8,18 @@ import { Button } from '@/components/button';
 import { ChoiceChip } from '@/components/choice-chip';
 import { IconButton } from '@/components/icon-button';
 import { Screen } from '@/components/screen';
-import { SectionTitle } from '@/components/section-title';
+import { SegmentedControl } from '@/components/segmented-control';
 import { showToast } from '@/components/toast';
 import { uuidv7 } from '@/db/ids';
 import { getExerciseInfo } from '@/db/queries/coaching';
 import { listCoachClients, pullClient, pushToClient, type CoachClient } from '@/features/coaching/api';
+import { Impact } from '@/features/coaching/compare-parts';
+import { CompareView } from '@/features/coaching/compare-view';
+import { startComparison, stopComparison, useComparison } from '@/features/coaching/comparison';
 import type { DraftStatus } from '@/features/coaching/draft-box';
 import { getEditing, setDraftClient, startEditing, stopEditing, useEditing } from '@/features/coaching/draft-store';
 import { draftBox, startAutosave, useDraftStatus } from '@/features/coaching/drafts';
+import { EditorScreen } from '@/features/coaching/editor-screen';
 import { draftProblems, duplicateDraft, freeColor, newProgramDraft, programRows } from '@/features/coaching/program-draft';
 import { ProgramForm } from '@/features/coaching/program-form';
 import { enrollMondays } from '@/features/schedule/schedule';
@@ -55,7 +59,9 @@ export default function CoachDraftScreen() {
   const [clients, setClients] = useState<CoachClient[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const [side, setSide] = useState<'plan' | 'compare'>('plan');
   const [{ mondays }] = useState(() => enrollMondays(today()));
+  const { comparison } = useComparison();
 
   useEffect(() => {
     let closed = false;
@@ -76,6 +82,16 @@ export default function CoachDraftScreen() {
       stopEditing();
     };
   }, [draftId, openedFor]);
+
+  // The client can change while the draft is open.
+  const comparedId = editing?.kind === 'draft' ? editing.athleteId : null;
+  const editedId = editing?.draft.id;
+  const comparedName = clients.find((entry) => entry.athlete_account_id === comparedId)?.athlete_name ?? 'Client';
+  useEffect(() => {
+    if (!comparedId || !editedId) return;
+    void startComparison(comparedId, comparedName, editedId);
+    return stopComparison;
+  }, [comparedId, comparedName, editedId]);
 
   if (error) {
     return (
@@ -153,54 +169,73 @@ export default function CoachDraftScreen() {
     }
   };
 
+  const empty = draft.sessions.every((session) => session.items.length === 0);
+  const clientName = client?.athlete_name ?? 'client';
+  // First on the screen when it needs attention, last otherwise.
+  const saved = (
+    <AppText variant="bodySm" color="textSecondary">
+      {statusTexts[status]}
+    </AppText>
+  );
+  const sendLabel = sending ? 'Sending…' : client ? `Send to ${clientName}` : 'Send to client';
+
   return (
-    <Screen
-      scroll
-      title="Draft"
+    <EditorScreen
+      title={draft.name.trim() || 'Draft'}
       headerRight={
         sending ? undefined : <IconButton icon={Ellipsis} label="Draft options" variant="plain" onPress={options} />
       }
-      style={styles.content}>
-      <AppText variant="bodySm" color="textSecondary">
-        {statusTexts[status]}
-      </AppText>
-
-      <ProgramForm key={draft.id} draft={draft} starts={mondays} />
-
-      <View style={styles.section}>
-        <SectionTitle>Client</SectionTitle>
-        <View style={styles.chips}>
-          <ChoiceChip label="No client yet" selected={!client} onPress={() => setDraftClient(null)} />
-          {clients.map((entry) => (
-            <ChoiceChip
-              key={entry.link_id}
-              label={entry.athlete_name ?? 'Client'}
-              selected={entry === client}
-              onPress={() => setDraftClient(entry.athlete_account_id)}
-            />
-          ))}
-        </View>
-      </View>
-
-      <View style={styles.section}>
-        {problems.map((problem) => (
-          <AppText key={problem} variant="bodySm" color="textSecondary">
-            {problem}
-          </AppText>
-        ))}
-        <Button
-          title={sending ? 'Sending…' : client ? `Send to ${client.athlete_name ?? 'client'}` : 'Send to client'}
-          size="lg"
-          disabled={sending || problems.length > 0}
-          onPress={send}
-        />
-      </View>
-    </Screen>
+      footer={
+        side === 'plan' ? (
+          <>
+            {comparison && !empty ? <Impact comparison={comparison} onPress={() => setSide('compare')} /> : null}
+            {problems.length > 0 ? (
+              <AppText variant="bodySm" color="textSecondary">
+                {problems[0]}
+              </AppText>
+            ) : null}
+            <Button title={sendLabel} size="lg" disabled={sending || problems.length > 0} onPress={send} />
+          </>
+        ) : undefined
+      }>
+      <SegmentedControl
+        options={[
+          { value: 'plan', label: 'Plan' },
+          { value: 'compare', label: 'Compare' },
+        ]}
+        value={side}
+        onChange={setSide}
+      />
+      {side === 'compare' ? (
+        <CompareView draft={draft} />
+      ) : (
+        <>
+          {status === 'local' ? saved : null}
+          <ProgramForm key={draft.id} draft={draft} clientName={client ? clientName : null} starts={mondays}>
+            <View style={styles.gap}>
+              <AppText variant="bodyStrong">Client</AppText>
+              <View style={styles.chips}>
+                <ChoiceChip label="No client yet" selected={!client} onPress={() => setDraftClient(null)} />
+                {clients.map((entry) => (
+                  <ChoiceChip
+                    key={entry.link_id}
+                    label={entry.athlete_name ?? 'Client'}
+                    selected={entry === client}
+                    onPress={() => setDraftClient(entry.athlete_account_id)}
+                  />
+                ))}
+              </View>
+            </View>
+          </ProgramForm>
+          {status === 'local' ? null : saved}
+        </>
+      )}
+    </EditorScreen>
   );
 }
 
 const styles = StyleSheet.create({
   content: { gap: space[6], paddingTop: space[2] },
-  section: { gap: space[2] },
+  gap: { gap: space[2] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
 });

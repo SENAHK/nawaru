@@ -8,6 +8,8 @@ export type CutPiece = {
   color: string;
   /** Filled once done, an outline before, dashes when missed. */
   look: 'done' | 'todo' | 'missed';
+  /** Outline of a filled piece, when its colour is too light to stand out. */
+  edge?: string;
 };
 
 type CutBarProps = {
@@ -30,13 +32,13 @@ export function CutBar({ pieces, width, height, seed, style }: CutBarProps) {
       importantForAccessibility="no-hide-descendants"
       style={[{ width, height }, style]}>
       <Svg width={width} height={height}>
-        {pieces.map(({ color, look }, index) => (
+        {pieces.map(({ color, look, edge }, index) => (
           <Path
             key={index}
             d={paths[index]}
             fill={look === 'done' ? color : 'none'}
-            stroke={color}
-            strokeWidth={look === 'done' ? 1 : small ? 1.4 : 2}
+            stroke={(look === 'done' && edge) || color}
+            strokeWidth={look === 'done' ? (edge ? 1.3 : 1) : small ? 1.4 : 2}
             strokeLinejoin="round"
             strokeDasharray={look === 'missed' ? (small ? [2, 2.5] : [4, 4]) : undefined}
           />

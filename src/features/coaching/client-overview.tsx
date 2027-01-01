@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { EmptyState } from '@/components/empty-state';
-import { ListItem } from '@/components/list-item';
 import { WeekRings } from '@/components/week-rings';
+import { FilmCard } from '@/features/film/parts';
 import { formatNumber, formatPercent } from '@/features/stats/format';
 import { LoadRatioCard, StatSection, StatTile, TileGrid } from '@/features/stats/stat-blocks';
 import { weekPages } from '@/features/today/summary';
@@ -14,8 +15,11 @@ import { useToday } from '@/lib/use-today';
 import { space } from '@/theme';
 
 import type { ClientDetail } from './client-data';
-import { DoneSessionRow, openLog, plural } from './client-parts';
+import { DoneSessionRow, openLog } from './client-parts';
+import { sentPrograms } from './compare';
+import { ProgramRow, Rows } from './compare-parts';
 import { assumedSessions, clientWeek, doneSessions, happened, programResults, ratioOn, type ClientHistory } from './history';
+import { NewDraftSheet, programFacts } from './new-draft-sheet';
 
 const PAST_WEEKS = 4;
 const AHEAD_WEEKS = 2;
@@ -144,31 +148,41 @@ function Training({
 }
 
 function Programs({ client }: { client: ClientDetail }) {
+  const [adding, setAdding] = useState(false);
   const athleteId = client.link.athlete_account_id;
-  const programs = client.rows
-    .filter((row) => row.t === 'program' && row.r.deleted_at == null)
-    .map((row) => ({
-      id: String(row.r.id),
-      name: String(row.r.name),
-      weeks: Math.ceil(Number(row.r.duration_days) / 7),
-    }));
+  const programs = sentPrograms(client.rows, useToday());
   return (
     <StatSection title="Programs">
       {programs.length > 0 ? (
-        programs.map((program) => (
-          <ListItem
-            key={program.id}
-            title={program.name}
-            subtitle={plural(program.weeks, 'week')}
-            onPress={() => router.push({ pathname: '/coaching/program', params: { athleteId, programId: program.id } })}
-          />
-        ))
+        <FilmCard style={styles.programs}>
+          <Rows>
+            {programs.map(({ id, name, phase, content }) => (
+              <ProgramRow
+                key={id}
+                name={name}
+                phase={phase}
+                info={programFacts(content)}
+                onPress={() => router.push({ pathname: '/coaching/program', params: { athleteId, programId: id } })}
+              />
+            ))}
+          </Rows>
+        </FilmCard>
       ) : (
         <EmptyState illustration="chalk" title="No programs yet" text="Programs you write for this client show up here." />
       )}
       <Button
-        title="New program"
-        onPress={() => router.push({ pathname: '/coaching/draft', params: { athleteId } })}
+        title="New draft"
+        onPress={() =>
+          programs.length > 0 ? setAdding(true) : router.push({ pathname: '/coaching/draft', params: { athleteId } })
+        }
+      />
+      <NewDraftSheet
+        visible={adding}
+        onClose={() => setAdding(false)}
+        athleteId={athleteId}
+        clientName={client.name}
+        programs={programs}
+        drafts={[]}
       />
     </StatSection>
   );
@@ -176,5 +190,6 @@ function Programs({ client }: { client: ClientDetail }) {
 
 const styles = StyleSheet.create({
   root: { gap: space[4] },
+  programs: { paddingVertical: space[1] },
   centered: { textAlign: 'center' },
 });

@@ -1,7 +1,7 @@
 // A coach's program for a client, edited as a draft and written to the
 // client's account as sync rows (docs/sync.md §6, docs/screens.md S17). Pure.
 
-import type { EffortScale } from '@/db/enums';
+import type { EffortScale, GripType } from '@/db/enums';
 import { addDays } from '@/lib/dates';
 
 import type { CoachRow } from './api';
@@ -19,6 +19,9 @@ export type DosageValues = {
   totalDurationS?: number | null;
 };
 
+const keptColumns = ['finger_count', 'edge_mm', 'support_label', 'tempo', 'target_grade'] as const;
+type KeptColumns = Partial<Record<(typeof keptColumns)[number], unknown>>;
+
 export type PrescriptionDraft = {
   id: string;
   exerciseId: string;
@@ -28,6 +31,10 @@ export type PrescriptionDraft = {
   effortScale: EffortScale;
   /** Target effort on `effortScale`; null = no target. */
   targetEffort: number | null;
+  /** Grip of a finger exercise. Absent from drafts saved before it could be set. */
+  gripType?: GripType | null;
+  /** Columns the editor does not show, carried along when a sent program is copied. */
+  kept?: KeptColumns;
   notes: string;
 };
 
@@ -95,6 +102,11 @@ export function duplicateDraft(draft: ProgramDraft, newId: () => string): Progra
       items: session.items.map((item) => ({ ...item, id: newId(), dosage: { ...item.dosage } })),
     })),
   };
+}
+
+/** A new draft from a program already written: its sessions under new ids, from another date. */
+export function copyProgram(program: ProgramDraft, startDate: string, newId: () => string): ProgramDraft {
+  return { ...duplicateDraft(program, newId), startDate };
 }
 
 /** Sessions of a week, in day then list order. */
@@ -194,6 +206,8 @@ export function draftFromRows(programId: string, rows: CoachRow[]): ProgramDraft
           loadKg: loadKgOf(item),
           effortScale: item.effort_scale as EffortScale,
           targetEffort: (item.target_effort as number | null) ?? null,
+          gripType: (item.grip_type as GripType | null) ?? null,
+          kept: Object.fromEntries(keptColumns.flatMap((column) => (item[column] == null ? [] : [[column, item[column]]]))),
           notes: String(item.notes ?? ''),
         })),
     }));
@@ -346,8 +360,7 @@ export function programRows(draft: ProgramDraft, options: SaveOptions): CoachRow
       emit(
         'prescription',
         {
-          // Fields the simple editor does not show (grip, edge, tempo...) are kept.
-          grip_type: null,
+          // Fields the simple editor does not show (edge, tempo...) are kept.
           finger_count: null,
           edge_mm: null,
           support_label: null,
@@ -355,7 +368,9 @@ export function programRows(draft: ProgramDraft, options: SaveOptions): CoachRow
           target_grade: null,
           is_test: false,
           progression_rule_id: null,
+          ...item.kept,
           ...(old ?? {}),
+          grip_type: item.gripType === undefined ? (old?.grip_type ?? null) : item.gripType,
           id: item.id,
           deleted_at: null,
           planned_session_id: session.id,

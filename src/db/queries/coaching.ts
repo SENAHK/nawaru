@@ -1,8 +1,10 @@
 import { and, asc, eq, isNull } from 'drizzle-orm';
 
 import type { ExerciseInfo } from '@/features/coaching/program-draft';
+import type { StatMuscle } from '@/features/stats/metrics';
 
 import { db, schema } from '../client';
+import { musclesByExercise } from './stats';
 
 const { coachAthlete, exercise, exerciseMeasure, userProfile } = schema;
 
@@ -21,6 +23,7 @@ export function getMyCoaches(): MyCoach[] {
 
 export type CatalogExercise = {
   name: string;
+  category: (typeof exercise.$inferSelect)['category'];
   scheme: (typeof exercise.$inferSelect)['dosageScheme'];
   loadOnBodyweight: boolean;
   /** Done one side after the other. */
@@ -29,23 +32,28 @@ export type CatalogExercise = {
   effortScale: (typeof exercise.$inferSelect)['defaultEffortScale'];
   /** Load is a measure of the exercise: the editor offers a target load. */
   hasLoad: boolean;
+  /** Same for the grip. */
+  hasGrip: boolean;
+  muscles: StatMuscle[];
 };
 
 /** Every exercise of the catalog, by id: names and dosage schemes for the program editor. */
 export function getCatalogExercises(): Map<string, CatalogExercise> {
-  const withLoad = new Set(
+  const measured = new Set(
     db
-      .select({ id: exerciseMeasure.exerciseId })
+      .select({ id: exerciseMeasure.exerciseId, measure: exerciseMeasure.measure })
       .from(exerciseMeasure)
-      .where(and(eq(exerciseMeasure.measure, 'load'), isNull(exerciseMeasure.deletedAt)))
+      .where(isNull(exerciseMeasure.deletedAt))
       .all()
-      .map((row) => row.id),
+      .map(({ id, measure }) => `${id} ${measure}`),
   );
+  const muscles = musclesByExercise();
   return new Map(
     db
       .select({
         id: exercise.id,
         name: exercise.name,
+        category: exercise.category,
         scheme: exercise.dosageScheme,
         loadOnBodyweight: exercise.loadOnBodyweight,
         unilateral: exercise.unilateralAllowed,
@@ -53,7 +61,15 @@ export function getCatalogExercises(): Map<string, CatalogExercise> {
       })
       .from(exercise)
       .all()
-      .map(({ id, ...rest }) => [id, { ...rest, hasLoad: withLoad.has(id) }]),
+      .map(({ id, ...rest }) => [
+        id,
+        {
+          ...rest,
+          hasLoad: measured.has(`${id} load`),
+          hasGrip: measured.has(`${id} grip`),
+          muscles: muscles.get(id) ?? [],
+        },
+      ]),
   );
 }
 

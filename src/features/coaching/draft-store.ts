@@ -9,6 +9,7 @@ import type { ClientLink, ProgramDraft } from './program-draft';
 export type ProgramEditing = {
   kind: 'program';
   athleteId: string;
+  clientName: string;
   link: ClientLink;
   /** coach_pull rows when editing started: what saving compares against. */
   existing: CoachRow[];

@@ -1,4 +1,6 @@
 import { router } from 'expo-router';
+import { Plus } from 'lucide-react-native';
+import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
@@ -6,22 +8,22 @@ import { ProfileButton } from '@/components/avatar';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { EmptyState } from '@/components/empty-state';
-import { ListItem } from '@/components/list-item';
+import { IconButton } from '@/components/icon-button';
 import { Screen } from '@/components/screen';
-import { SectionTitle } from '@/components/section-title';
 import { listCoachClients, pullClient } from '@/features/coaching/api';
-import { plural } from '@/features/coaching/client-parts';
+import { sentPrograms, type SentProgram } from '@/features/coaching/compare';
+import { ProgramRow, Rows } from '@/features/coaching/compare-parts';
+import type { DraftRecord } from '@/features/coaching/draft-box';
 import { draftBox, useDraftEdits } from '@/features/coaching/drafts';
+import { NewDraftSheet, programFacts } from '@/features/coaching/new-draft-sheet';
+import { ProgramTimeline } from '@/features/coaching/program-timeline';
 import { useRemote } from '@/features/coaching/use-remote';
-import { toCalendarDate } from '@/lib/dates';
+import { FilmButton, FilmCard, SectionHead } from '@/features/film/parts';
+import { today } from '@/lib/dates';
 import { formatShortDate } from '@/lib/format';
 import { space, useTheme } from '@/theme';
 
-type ClientPrograms = {
-  athleteId: string;
-  name: string;
-  programs: { id: string; name: string; weeks: number }[];
-};
+type ClientPrograms = { athleteId: string; name: string; programs: SentProgram[] };
 
 /** Every active client with the programs this coach wrote for them. */
 async function loadPrograms(): Promise<ClientPrograms[]> {
@@ -29,116 +31,137 @@ async function loadPrograms(): Promise<ClientPrograms[]> {
   return Promise.all(
     clients.map(async (client) => {
       const { rows } = await pullClient(client.athlete_account_id);
-      const programs = rows
-        .filter((row) => row.t === 'program' && row.r.deleted_at == null)
-        .map((row) => ({
-          id: String(row.r.id),
-          name: String(row.r.name),
-          weeks: Math.ceil(Number(row.r.duration_days) / 7),
-        }));
-      return { athleteId: client.athlete_account_id, name: client.athlete_name ?? 'Client', programs };
+      return {
+        athleteId: client.athlete_account_id,
+        name: client.athlete_name ?? 'Client',
+        programs: sentPrograms(rows, today()),
+      };
     }),
   );
 }
 
-/** Programs not sent yet; without a client, or for one of them. */
-function Drafts({ clients }: { clients: ClientPrograms[] | null }) {
-  const { colors } = useTheme();
-  // The editor saves its last change as it closes, maybe after this list loaded.
-  const edits = useDraftEdits();
-  const drafts = useRemote(draftBox.list, { key: String(edits) });
-  const clientName = (athleteId: string | null) =>
-    clients?.find((client) => client.athleteId === athleteId)?.name ?? (athleteId && !clients ? 'Client' : 'No client yet');
+const openDraft = (draftId: string) => router.push({ pathname: '/coaching/draft', params: { draftId } });
 
+const draftRow = ({ id, content }: DraftRecord) => (
+  <ProgramRow
+    key={id}
+    name={content.name.trim() || 'Untitled draft'}
+    phase="draft"
+    info={content.sessions.length > 0 ? programFacts(content) : 'No session yet'}
+    onPress={() => openDraft(id)}
+  />
+);
+
+/** "until 10 Jan", "from 11 Jan", "19 Oct to 29 Nov". */
+function period({ phase, start, end }: SentProgram): string {
+  if (phase === 'now') return `until ${formatShortDate(end)}`;
+  if (phase === 'next') return `from ${formatShortDate(start)}`;
+  return `${formatShortDate(start)} to ${formatShortDate(end)}`;
+}
+
+function ClientSection({ client, drafts }: { client: ClientPrograms; drafts: DraftRecord[] }) {
+  const [adding, setAdding] = useState(false);
+  const { athleteId, name, programs } = client;
+  const now = programs.find(({ phase }) => phase === 'now');
+  const count = programs.length + drafts.length;
   return (
-    <View style={styles.section}>
-      <SectionTitle>Drafts</SectionTitle>
-      {drafts.error ? (
-        <Card style={styles.card}>
-          <AppText color="danger">{drafts.error}</AppText>
-          <Button title="Try again" variant="secondary" onPress={drafts.reload} />
-        </Card>
-      ) : !drafts.data ? (
-        <ActivityIndicator color={colors.accent} />
-      ) : drafts.data.length === 0 ? (
-        <AppText color="textSecondary">
-          Work on several ideas at once. Clients see a program only once you send it.
-        </AppText>
-      ) : (
-        drafts.data.map(({ id, content, athlete_account_id: athleteId, updated_at: updatedAt }) => (
-          <ListItem
-            key={id}
-            title={content.name.trim() || 'Untitled draft'}
-            subtitle={[
-              clientName(athleteId),
-              plural(content.weeks, 'week'),
-              plural(content.sessions.length, 'session'),
-            ].join(' · ')}
-            meta={formatShortDate(toCalendarDate(new Date(updatedAt)))}
-            onPress={() => router.push({ pathname: '/coaching/draft', params: { draftId: id } })}
-          />
-        ))
-      )}
-      <Button title="New draft" variant="secondary" onPress={() => router.push('/coaching/draft')} />
+    <View>
+      <SectionHead title={name} note={now ? `Week ${now.week} of ${now.weeks}` : undefined} />
+      {count > 0 ? (
+        <FilmCard style={styles.programs}>
+          <ProgramTimeline programs={programs} drafts={drafts.map(({ content }) => content)} />
+          <Rows>
+            {[
+              ...drafts.map(draftRow),
+              ...programs.map((program) => (
+                <ProgramRow
+                  key={program.id}
+                  name={program.name}
+                  phase={program.phase}
+                  info={`${programFacts(program.content)}, ${period(program)}`}
+                  onPress={() => router.push({ pathname: '/coaching/program', params: { athleteId, programId: program.id } })}
+                />
+              )),
+            ]}
+          </Rows>
+        </FilmCard>
+      ) : null}
+      <FilmButton
+        look="quiet"
+        icon={Plus}
+        title={`New draft for ${name}`}
+        onPress={() => (count > 0 ? setAdding(true) : router.push({ pathname: '/coaching/draft', params: { athleteId } }))}
+      />
+      <NewDraftSheet
+        visible={adding}
+        onClose={() => setAdding(false)}
+        athleteId={athleteId}
+        clientName={name}
+        programs={programs}
+        drafts={drafts}
+      />
     </View>
   );
 }
 
-// C2 Programs of the coach space (docs/screens.md): the coach's drafts, then
-// the programs sent to clients, grouped by client. Online only.
+// C2 Programs of the coach space (docs/screens.md): one section per client
+// with their drafts and programs, then the drafts without a client. Online only.
 export default function CoachProgramsScreen() {
   const { colors } = useTheme();
   const remote = useRemote(loadPrograms);
+  // The editor saves its last change as it closes, maybe after this list loaded.
+  const edits = useDraftEdits();
+  const stored = useRemote(draftBox.list, { key: String(edits) });
+  const clients = remote.data;
+  const drafts = stored.data ?? [];
+  // Until the clients are known, and for a client no longer coached, drafts show on their own.
+  const loose = drafts.filter((record) => !clients?.some(({ athleteId }) => athleteId === record.athlete_account_id));
+  const waiting = (remote.loading && !clients) || (stored.loading && !stored.data);
 
   return (
-    <Screen scroll title="Programs" headerLeft={<ProfileButton />} style={styles.content}>
-      <Drafts clients={remote.data} />
-      {remote.loading && !remote.data ? (
-        <ActivityIndicator color={colors.accent} />
-      ) : remote.error ? (
-        <Card style={styles.card}>
-          <AppText color="danger">{remote.error}</AppText>
-          <Button title="Try again" variant="secondary" onPress={remote.reload} />
-        </Card>
-      ) : !remote.data || remote.data.length === 0 ? (
+    <Screen
+      scroll
+      title="Programs"
+      headerLeft={<ProfileButton />}
+      headerRight={<IconButton icon={Plus} label="New draft without a client" variant="plain" onPress={() => router.push('/coaching/draft')} />}
+      style={styles.content}>
+      {[remote, stored].map(({ error, reload }, index) =>
+        error ? (
+          <Card key={index} style={styles.card}>
+            <AppText color="danger">{error}</AppText>
+            <Button title="Try again" variant="secondary" onPress={reload} />
+          </Card>
+        ) : null,
+      )}
+      {clients?.map((client) => (
+        <ClientSection
+          key={client.athleteId}
+          client={client}
+          drafts={drafts.filter((record) => record.athlete_account_id === client.athleteId)}
+        />
+      ))}
+      {waiting ? <ActivityIndicator color={colors.accent} /> : null}
+      {loose.length > 0 && !(remote.loading && !clients) ? (
+        <View>
+          <SectionHead title="Ideas" note="No client yet" />
+          <FilmCard style={styles.programs}>
+            <Rows>{loose.map(draftRow)}</Rows>
+          </FilmCard>
+        </View>
+      ) : null}
+      {clients?.length === 0 ? (
         <EmptyState
           illustration="chalk"
           title="No clients yet"
-          text="Invite a client from the Clients tab, then send them a program from here."
+          text="Invite a client from the Clients tab, then send them a program from here. Until then, keep your ideas as drafts."
         />
-      ) : (
-        remote.data.map((client) => (
-          <View key={client.athleteId} style={styles.section}>
-            <SectionTitle>{client.name}</SectionTitle>
-            {client.programs.map((program) => (
-              <ListItem
-                key={program.id}
-                title={program.name}
-                subtitle={plural(program.weeks, 'week')}
-                onPress={() =>
-                  router.push({
-                    pathname: '/coaching/program',
-                    params: { athleteId: client.athleteId, programId: program.id },
-                  })
-                }
-              />
-            ))}
-            <Button
-              title={`New program for ${client.name}`}
-              variant="secondary"
-              onPress={() =>
-                router.push({ pathname: '/coaching/draft', params: { athleteId: client.athleteId } })
-              }
-            />
-          </View>
-        ))
-      )}
+      ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { gap: space[6], paddingTop: space[2] },
-  section: { gap: space[2] },
+  content: { gap: space[5], paddingTop: space[2] },
   card: { gap: space[4] },
+  programs: { paddingVertical: space[1] },
 });
