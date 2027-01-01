@@ -46,7 +46,7 @@ src/app/
   sign-in.tsx                    # S0a Sign in
   onboarding.tsx                 # S0
   onboarding-coach.tsx           # S0b Coach code
-  profile.tsx                    # S13a Profile (modal)
+  profile.tsx                    # S13a Profile (sheet)
   (tabs)/
     _layout.tsx                  # TabBar (athlete space)
     index.tsx                    # S1 Home
@@ -560,12 +560,14 @@ Chaque réglage est enregistré dès qu'il change, dans `user_profile`. Interrup
 
 ### S13a Profile
 
-Modal ouvert par l'avatar (`src/app/profile.tsx`), en-tête maison comme S6 (`Done`).
+Feuille ouverte par l'avatar (`src/app/profile.tsx`), à la hauteur de son contenu (`formSheet`, `fitToContents`) : l'écran d'où l'on vient reste visible derrière.
 
-- **Identité** : avatar, nom, `Athlete` ou `Athlete and coach`.
-- **Space** (si `coachEnabled`) : `Athlete` (`My training`) et `Coach` (`My clients and their programs`), coche sur l'espace courant ; un tap ferme le profil et change d'espace.
-- **Coaching** (masqué sans backend) : `My coach` (noms des coachs, ou `Join a coach with their code`) ouvre S14 ; `Coach athletes` (seulement sans `coachEnabled`) ouvre l'espace Coach.
-- **Account** : `Settings` ouvre S13.
+- **Identité** : avatar, nom, croix.
+- **Espaces** (si `coachEnabled`, `src/features/profile/space-cards.tsx`) : deux cartes côte à côte. Là où l'on est : dessin en couleur sur jaune, contour et coche ; l'autre en gris. Un tap ferme la feuille et change d'espace.
+  - `Athlete` : la semaine en papier découpé, une colonne par jour (hauteur = séries, couleur = catégorie principale ; fait en couleur, à faire en pointillés, sinon un trait). Dessous, `Max strength today`, `2 sessions today` ou `Rest day`.
+  - `Coach` : un anneau par client avec son initiale, rempli selon ses séances faites cette semaine (trois au plus, puis `+2`). Dessous, `Training 3 clients` ou `No clients yet`. La dernière réponse du serveur reste sur le téléphone pour le hors ligne ; `My clients` tant qu'il n'y en a jamais eu.
+- **Sans espace Coach** : une carte `Coach athletes` ouvre l'espace Coach (masquée sans backend).
+- `My coach` (noms des coachs, ou `Join with a code` ; masqué sans backend) ouvre S14, `Settings` ouvre S13.
 
 ### S14 My coach
 
