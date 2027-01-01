@@ -65,7 +65,10 @@ export function WeeklyChart({ weeks, metrics, phases, calendar, selected: reques
     metric === 'effort' ? 10 : metric === 'fails' ? Math.max(0.2, ...weeks.map((week) => week.failRate ?? 0)) : Math.max(1, ...weeks.map((week) => valueOf(week, metric) ?? 0));
   const scale = (HEIGHT - HEADROOM) / top;
   const active = weeks[selected];
-  const title = calendar ? `Week of ${formatShortDate(active.key)}` : `Week ${selected + 1}`;
+  const isDeload = (index: number) =>
+    phases?.some((phase) => phase.isDeload && phase.startWeek <= index + 1 && index + 1 <= phase.endWeek) ?? false;
+  const weekName = (index: number) => `Week ${index + 1}${isDeload(index) ? ', deload' : ''}`;
+  const title = calendar ? `Week of ${formatShortDate(active.key)}` : weekName(selected);
   const columnWidth = width > 0 ? (width - gap * (weeks.length - 1)) / weeks.length : 0;
   const presentGroups = volumeGroups.filter((group) => weeks.some((week) => groupValue(week.sets, group) > 0));
 
@@ -101,7 +104,7 @@ export function WeeklyChart({ weeks, metrics, phases, calendar, selected: reques
             <Pressable
               key={week.key}
               accessibilityRole="button"
-              accessibilityLabel={`${calendar ? `Week of ${formatShortDate(week.key)}` : `Week ${index + 1}`}: ${describe(week, metric)}`}
+              accessibilityLabel={`${calendar ? `Week of ${formatShortDate(week.key)}` : weekName(index)}: ${describe(week, metric)}`}
               accessibilityState={{ selected: isSelected }}
               onPress={() => onSelect(index)}
               style={styles.column}>

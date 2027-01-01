@@ -13,7 +13,8 @@
 //   2 × 12 after each wrist curl, wrist pronation 2 × 12 after each wrist extension
 //   Day 1 and Day 3: no max hangs on slopers (removed from 2026-12-08)
 //   Week 6 is a deload (set on 2027-01-01, competition on 2027-01-09): see
-//   `deloadSessions`. Weeks 1 to 5 are the same.
+//   `deloadSessions`. Flagged on the server by a `program_phase` (is_deload).
+//   Weeks 1 to 5 are the same.
 //   No load anywhere: the loads of the first block were the athlete's own, not
 //   the coach's. Without one, the app proposes the athlete's last load.
 

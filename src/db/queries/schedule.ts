@@ -14,7 +14,7 @@ import { db, schema } from '../client';
 import type { Category, EffortScale, FingerCount, GripType, Side } from '../enums';
 import { requireAthlete } from './profile';
 
-const { enrollment, exercise, exerciseLog, plannedSession, prescription, program } = schema;
+const { enrollment, exercise, exerciseLog, plannedSession, prescription, program, programPhase } = schema;
 const { reference, scheduledSession, setLog, userProfile, workout } = schema;
 
 type Reader = Pick<typeof db, 'select'>;
@@ -51,7 +51,7 @@ export type SessionSummary = {
   status: SessionStatus;
   /** Finished by hand (`workout.ended_at`), maybe with exercises left. */
   ended: boolean;
-  program: { id: string; name: string; color: string | null; author: string; week: number; day: number } | null;
+  program: { id: string; name: string; color: string | null; author: string; week: number; day: number; deload: boolean } | null;
   items: SessionItem[];
 };
 
@@ -292,6 +292,18 @@ const progressOf = (items: SessionItem[], ended: boolean) => ({
   exercises: items.length,
 });
 
+/** Tells whether a week of a program is flagged as a deload. */
+function deloadWeeks(programIds: string[]): (programId: string, week: number) => boolean {
+  if (programIds.length === 0) return () => false;
+  const phases = db
+    .select()
+    .from(programPhase)
+    .where(and(inArray(programPhase.programId, programIds), eq(programPhase.isDeload, true), isNull(programPhase.deletedAt)))
+    .all();
+  return (programId, week) =>
+    phases.some((phase) => phase.programId === programId && phase.startWeek <= week && week <= phase.endWeek);
+}
+
 type Filter = { from: string; to: string } | { scheduledSessionId: string };
 
 /** Scheduled sessions of the athlete's enrollments, with their status and exercises. */
@@ -336,6 +348,7 @@ export function getScheduledSessions(filter: Filter): SessionSummary[] {
     rows.filter((row) => !row.workout).map((row) => row.planned.id),
   );
   const logged = workoutItems(rows.flatMap((row) => (row.workout ? [row.workout.id] : [])));
+  const isDeload = deloadWeeks([...new Set(rows.map((row) => row.program.id))]);
 
   return rows.map((row) => {
     const items = row.workout
@@ -362,6 +375,7 @@ export function getScheduledSessions(filter: Filter): SessionSummary[] {
         // The planned week, which stays right after a shift (dates no longer tell it).
         week: row.planned.weekIndex,
         day: row.planned.dayOfWeek,
+        deload: isDeload(row.program.id, row.planned.weekIndex),
       },
       items,
     };

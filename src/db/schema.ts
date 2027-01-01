@@ -287,6 +287,8 @@ export const programPhase = sqliteTable(
     startWeek: integer('start_week').notNull(),
     endWeek: integer('end_week').notNull(),
     isTest: bool('is_test').notNull().default(false),
+    /** Nullable: an app older than this column pushes phases without it. */
+    isDeload: bool('is_deload').default(false),
     sort: integer('sort').notNull().default(0),
   },
   (t) => [

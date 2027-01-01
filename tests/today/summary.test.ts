@@ -72,8 +72,8 @@ describe('programProgress', () => {
   );
   const base = { today: '2026-12-21', startDate: '2026-12-07', paused: false, totalWeeks: 4, sessions, phases: [] };
   const phases = [
-    { name: 'Force', startWeek: 1, endWeek: 3, isTest: false },
-    { name: 'Deload', startWeek: 4, endWeek: 4, isTest: false },
+    { name: 'Force', startWeek: 1, endWeek: 3, isTest: false, isDeload: false },
+    { name: 'Deload', startWeek: 4, endWeek: 4, isTest: false, isDeload: true },
   ];
 
   it('fills a segment per week and starts the week on Monday', () => {
@@ -91,6 +91,11 @@ describe('programProgress', () => {
     );
     const shifted = sessions.map((item) => (item.week === 4 ? { ...item, date: addDays(item.date, 7) } : item));
     assert.equal(programProgress({ ...base, phases, sessions: shifted }).upcoming, 'Deload in 2 wk');
+  });
+
+  it('names the deload over the longer phase it sits in', () => {
+    const inside = [{ ...phases[0], endWeek: 4 }, { ...phases[1], startWeek: 3, endWeek: 3 }];
+    assert.equal(programProgress({ ...base, phases: inside }).position, 'Week 3 of 4 · Deload');
   });
 
   it('says when it starts, ends or is paused', () => {

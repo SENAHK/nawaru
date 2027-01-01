@@ -61,6 +61,8 @@ export type ProgramDraft = {
   /** Monday the client starts on; fixed once they logged a session. */
   startDate: string;
   color: string;
+  /** Weeks flagged as a deload. Only a flag: the sessions stay as written. */
+  deloadWeeks?: number[];
   sessions: SessionDraft[];
 };
 
@@ -121,7 +123,31 @@ export function sessionsOfWeek(draft: ProgramDraft, week: number): SessionDraft[
 /** Changes the length; sessions past the new end are dropped. */
 export function setWeeks(draft: ProgramDraft, weeks: number): ProgramDraft {
   const clamped = Math.max(1, Math.min(MAX_WEEKS, Math.round(weeks)));
-  return { ...draft, weeks: clamped, sessions: draft.sessions.filter((session) => session.week <= clamped) };
+  return {
+    ...draft,
+    weeks: clamped,
+    ...(draft.deloadWeeks ? { deloadWeeks: draft.deloadWeeks.filter((week) => week <= clamped) } : {}),
+    sessions: draft.sessions.filter((session) => session.week <= clamped),
+  };
+}
+
+export const isDeloadWeek = (draft: ProgramDraft, week: number) => draft.deloadWeeks?.includes(week) ?? false;
+
+/** Flags a week as a deload, or not. */
+export function setDeloadWeek(draft: ProgramDraft, week: number, deload: boolean): ProgramDraft {
+  const others = (draft.deloadWeeks ?? []).filter((value) => value !== week);
+  return { ...draft, deloadWeeks: deload ? [...others, week].sort((a, b) => a - b) : others };
+}
+
+/** Consecutive weeks grouped: 3, 4, 8 gives 3 to 4, then 8. */
+function weekRuns(weeks: number[]): { start: number; end: number }[] {
+  const runs: { start: number; end: number }[] = [];
+  for (const week of [...new Set(weeks)].sort((a, b) => a - b)) {
+    const last = runs.at(-1);
+    if (last && week === last.end + 1) last.end = week;
+    else runs.push({ start: week, end: week });
+  }
+  return runs;
 }
 
 /** Replaces every later week with a copy of `week` (new ids). */
@@ -184,6 +210,10 @@ function loadKgOf(row: Row): number | null {
 
 const alive = (row: Row) => row.deleted_at == null;
 const rowsOf = (rows: CoachRow[], table: string) => rows.filter((row) => row.t === table).map((row) => row.r);
+const deloadPhases = (rows: CoachRow[], programId: string) =>
+  rowsOf(rows, 'program_phase')
+    .filter((row) => row.program_id === programId && alive(row) && row.is_deload === true)
+    .sort((a, b) => Number(a.start_week) - Number(b.start_week));
 
 /** The draft of a saved program, from coach_pull rows. */
 export function draftFromRows(programId: string, rows: CoachRow[]): ProgramDraft {
@@ -218,14 +248,20 @@ export function draftFromRows(programId: string, rows: CoachRow[]): ProgramDraft
           notes: String(item.notes ?? ''),
         })),
     }));
+  const weeks = Math.max(1, Math.ceil(Number(program.duration_days) / 7));
+  const phases = deloadPhases(rows, programId);
+  const deloadWeeks = Array.from({ length: weeks }, (_, index) => index + 1).filter((week) =>
+    phases.some((row) => Number(row.start_week) <= week && week <= Number(row.end_week)),
+  );
   return {
     id: programId,
     enrollmentId: String(enrollment.id),
     name: String(program.name),
     description: String(program.description ?? ''),
-    weeks: Math.max(1, Math.ceil(Number(program.duration_days) / 7)),
+    weeks,
     startDate: String(enrollment.start_date),
     color: String(enrollment.color ?? ''),
+    ...(deloadWeeks.length > 0 ? { deloadWeeks } : {}),
     sessions,
   };
 }
@@ -325,6 +361,30 @@ export function programRows(draft: ProgramDraft, options: SaveOptions): CoachRow
     },
     oldPrograms.get(draft.id),
   );
+
+  // Other phases, written by a script, are left alone.
+  const oldPhases = deloadPhases(existing, draft.id);
+  const runs = weekRuns(draft.deloadWeeks ?? []);
+  runs.forEach(({ start, end }, position) => {
+    const before = oldPhases.at(position);
+    emit(
+      'program_phase',
+      {
+        name: 'Deload',
+        is_test: false,
+        sort: 0,
+        ...(before ?? {}),
+        id: before?.id ?? newId(),
+        deleted_at: null,
+        program_id: draft.id,
+        start_week: start,
+        end_week: end,
+        is_deload: true,
+      },
+      before,
+    );
+  });
+  for (const extra of oldPhases.slice(runs.length)) remove('program_phase', extra);
 
   if (oldEnrollment) {
     if (startMoved) emit('enrollment', { ...oldEnrollment, start_date: draft.startDate }, oldEnrollment);

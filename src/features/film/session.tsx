@@ -31,6 +31,7 @@ import {
   AddExerciseButton,
   CategoryPhoto,
   CONTROL_RADIUS,
+  DeloadTag,
   Figures,
   FilmButton,
   FilmCard,
@@ -95,6 +96,14 @@ export function FilmSession({ session }: { session: SessionSummary }) {
         contentContainerStyle={{ paddingTop: headerPadding, paddingBottom: footerSpace + space[4] }}>
         <View style={styles.content}>
           <Progress session={shown} status={status} left={left} done={done} />
+          {session.program?.deload && !over ? (
+            <FilmCard style={styles.deload}>
+              <DeloadTag />
+              <AppText variant="bodySm" style={styles.flex}>
+                This week is lighter on purpose, so you recover. Stick to the plan.
+              </AppText>
+            </FilmCard>
+          ) : null}
 
           {/* No `Enter` here: these blocks appear while the exercise covers the screen, where iOS
               leaves a Reanimated view at the top, over the ring. */}
@@ -383,6 +392,7 @@ const styles = StyleSheet.create({
   section: { marginTop: space[2] },
   progress: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingHorizontal: space[1] },
   progressText: { flex: 1, gap: 2 },
+  deload: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[3] },
   upNow: { gap: space[2], paddingVertical: space[5] },
   cardHeader: { minHeight: size.icon.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   // The icon ends at the edge of the content; its touch area reaches over the padding.

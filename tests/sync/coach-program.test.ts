@@ -14,6 +14,7 @@ import {
   draftProblems,
   newProgramDraft,
   programRows,
+  setDeloadWeek,
   setWeeks,
   type ClientLink,
   type ExerciseInfo,
@@ -149,6 +150,23 @@ describe('coach program editor', () => {
   it('writes nothing when nothing changed', async () => {
     const back = draftFromRows('prog', await pull());
     assert.deepEqual(await save(back, '2026-12-20', 200), []);
+  });
+
+  it('flags deload weeks, and touches nothing else', async () => {
+    const phases = async () => (await athleteRows('program_phase')).map((row) => [row.name, row.start_week, row.end_week, row.is_deload]);
+    const flag = async (weeks: [number, boolean][], now: number) => {
+      const back = weeks.reduce((draft, [week, on]) => setDeloadWeek(draft, week, on), draftFromRows('prog', await pull()));
+      return (await save(back, '2026-12-20', now)).map((row) => row.t);
+    };
+    assert.deepEqual(await flag([[3, true], [2, true]], 210), ['program_phase']);
+    assert.deepEqual(await phases(), [['Deload', 2, 3, true]]);
+    assert.deepEqual(draftFromRows('prog', await pull()).deloadWeeks, [2, 3]);
+    assert.deepEqual(await flag([], 211), []);
+    assert.deepEqual(setWeeks(draftFromRows('prog', await pull()), 2).deloadWeeks, [2]);
+    await flag([[1, true], [2, false]], 212);
+    assert.deepEqual((await phases()).sort(), [['Deload', 1, 1, true], ['Deload', 3, 3, true]]);
+    await flag([[1, false], [3, false]], 213);
+    assert.deepEqual(await phases(), []);
   });
 
   it('edits in place: moved, removed and new sessions, upcoming dates only', async () => {

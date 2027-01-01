@@ -1,0 +1,1 @@
+ALTER TABLE `program_phase` ADD `is_deload` integer DEFAULT false;
