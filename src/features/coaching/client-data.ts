@@ -65,6 +65,19 @@ export async function loadClients(since: string): Promise<ClientSummary[]> {
   return loaded;
 }
 
+/** What a client follows and did, to compare a draft with. Their logs can be missing: `error` says why. */
+export async function loadTraining(
+  athleteId: string,
+): Promise<{ rows: CoachRow[]; history: ClientHistory | null; error: string | null }> {
+  const since = addDays(today(), -YEAR_DAYS);
+  const logs = pullClientLogs(athleteId, since).then(
+    (payload) => ({ history: buildHistory(payload, since, today()), error: null }),
+    (failure: unknown) => ({ history: null, error: failure instanceof Error ? failure.message : String(failure) }),
+  );
+  const [{ rows }, read] = await Promise.all([pullClient(athleteId), logs]);
+  return { rows, ...read };
+}
+
 /** One client over the last 12 months, with the programs this coach wrote for them. */
 export async function loadClient(athleteId: string): Promise<ClientDetail> {
   const link = (await listCoachClients()).find(

@@ -53,7 +53,7 @@ const {
 } = schema;
 
 /** Muscles worked by each exercise of the library. */
-function musclesByExercise(): Map<string, StatMuscle[]> {
+export function musclesByExercise(): Map<string, StatMuscle[]> {
   const rows = db
     .select({
       exerciseId: exerciseMuscle.exerciseId,

@@ -85,6 +85,7 @@ src/app/
   coaching/log.tsx                   # S19 Session log (coach)
   coaching/program.tsx               # S17 Program editor (coach)
   coaching/session.tsx               # S17b Session (coach)
+  coaching/draft.tsx                 # S17c Program draft (coach)
 ```
 
 S6 est une route présentée en modal (feuille native iOS) : elle enchaîne deux étapes (recherche, puis dosage) et se remplace par S4 à la fin, ce qui est plus simple avec Expo Router qu'une feuille non routée.
@@ -593,7 +594,11 @@ Accueil de l'espace Coach (`src/app/coach/activity/index.tsx`, `src/features/coa
 
 ### C2 Programs
 
-Espace Coach (`src/app/coach/programs/index.tsx`), en ligne uniquement : une section par client actif (`coach_clients` puis `coach_pull` pour chacun), ses programmes (nom, nombre de semaines, tap = S17) et `New program for Léa` (S17). Vide : `No clients yet`.
+Espace Coach (`src/app/coach/programs/index.tsx`), en ligne uniquement :
+
+- **Une section par client actif** (`coach_clients` puis `coach_pull` pour chacun), avec `Week 5 of 6` du programme en cours. Une carte : la frise des derniers programmes (terminés, fait et à venir, puis le brouillon), les brouillons pour ce client (le dernier modifié en premier, tap = S17c), puis les programmes envoyés (tap = S17), étiquetés `Draft`, `Now`, `Next`, `Paused` ou `Ended`, avec `4 weeks, 3 sessions a week`.
+- `New draft for Léa` : feuille **New draft** (`new-draft-sheet.tsx`), copie d'un programme ou d'un brouillon du client, ou `Start empty`. La copie garde tout (prises et champs non affichés compris) et commence le lundi qui suit la fin du dernier programme, si ce lundi est proposé. Sans rien à copier, ouvre directement un brouillon vide.
+- **Ideas** : les brouillons sans client. `+` en haut en crée un. Vide : `No clients yet`.
 
 ### C3 Library
 
@@ -603,7 +608,7 @@ Espace Coach (`src/app/coach/library/index.tsx`) : les mêmes écrans que S11 et
 
 Côté coach (`src/app/coaching/client/[athleteId].tsx`), en ligne uniquement (`coach_pull` et 12 mois de `coach_logs`). Trois sections :
 
-- **Overview** : anneaux de la semaine (comme S1), ratio de charge et `See week by week` (S18), dernière séance avec la note du client, `Planned vs done` pour chaque programme du coach en cours (séances, volume, charges cibles, comme S8b), puis `Programs` (tap = S17, `New program`).
+- **Overview** : anneaux de la semaine (comme S1), ratio de charge et `See week by week` (S18), dernière séance avec la note du client, `Planned vs done` pour chaque programme du coach en cours (séances, volume, charges cibles, comme S8b), puis `Programs` (mêmes lignes que C2 ; tap = S17, `New draft` = feuille de C2).
 - **Sessions** : semaine par semaine, la plus récente d'abord, avec séances faites sur prévues et charge. Faites : RPE, charge, `3 / 5 exercises` s'il en reste, icône si le client a laissé une note, tap = S19. `Planned` et `Missed` en gris. `Show earlier weeks` en ajoute quatre.
 - **Progress** : max hangs par combinaison de prise (même graphique que S12), pyramide des blocs réussis sur 12 mois, exercices avec leur tendance.
 
@@ -619,12 +624,32 @@ Menu `…` : `Stop coaching` (confirmation : les programmes restent chez le clie
 
 ### S17 Program editor (coach, version simple)
 
-Côté coach (`src/app/coaching/program.tsx` et `session.tsx`), en ligne uniquement. Version réduite de S9 : pas de phases, de progression automatique, de vue grille ni de glisser-déposer. Le brouillon (`src/features/coaching/program-draft.ts`) vit en mémoire tant que l'écran est ouvert ; quitter sans enregistrer l'abandonne.
+Côté coach (`src/app/coaching/program.tsx` et `session.tsx`), en ligne uniquement. Version réduite de S9 : pas de phases, de progression automatique, de vue grille ni de glisser-déposer. S17 modifie un programme **déjà envoyé** : les changements vivent en mémoire tant que l'écran est ouvert, quitter sans enregistrer les abandonne. Un programme pas encore envoyé est un brouillon (S17c). Les deux partagent le formulaire (`src/features/coaching/program-form.tsx`) et S17b.
 
-- **Program** : nom (obligatoire), description, `Weeks` (Stepper 1 à 52 ; réduire supprime les séances des semaines retirées après confirmation), `Starts on` (lundis proposés comme dans l'EnrollSheet, défaut : lundi qui vient) pour un nouveau programme, et ensuite tant que le client n'a logué aucune séance de ce programme (inscription active). La date déjà enregistrée reste proposée même si elle est passée. Dès la première séance commencée ou loguée, la date est fixe (`Started on 21 Dec`).
-- **Sessions** : onglets `Week 1`... ; 7 jours, chacun avec ses séances (nom ou `Session`, nombre d'exercices) et `+` pour en ajouter une. `Copy week 2 to the next weeks` remplace les semaines suivantes par une copie (confirmation).
-- **Séance** (S17b) : nom facultatif, jour (`Mon` à `Sun`), notes pour le client ; exercices dans l'ordre, chacun avec les champs de dosage de son schéma (mêmes Steppers que S6, valeurs par défaut de §3.3), charge cible si l'exercice mesure la charge (`No target load` pour l'enlever ; négative = assistance sur un exercice au poids du corps), effort cible facultatif sur l'échelle de l'exercice (`Target RIR`, `Target RPE` ou `Target feel` ; vide par défaut, `No target RIR` pour l'enlever), notes, monter / descendre / retirer. `Add exercise` ouvre la bibliothèque en feuille. `Delete session`.
-- **Enregistrer** : `Send to client` (nouveau) ou `Save changes`, désactivé tant qu'il manque un nom, une séance, ou un exercice dans une séance (messages au-dessus du bouton). Envoie par `coach_push` seulement les lignes nouvelles ou changées : programme, séances, prescriptions, inscription (à la création, couleur libre parmi celles du coach chez ce client) et séances planifiées. En modification, l'inscription n'est pas touchée (le client a pu décaler ou mettre en pause), sauf nouvelle date de début : toutes les séances, passées comprises, reprennent alors leur jour prévu à partir de cette date, ce qui annule un décalage fait par le client. Sinon, une séance déplacée décale ses dates à venir du même nombre de jours, une séance retirée garde ses dates passées, une séance ajoutée n'est planifiée que si sa date n'est pas passée. Les champs que la version simple n'affiche pas (prise, réglette, tempo...) sont conservés. Toast `Program sent` / `Program saved`.
+- **Program** : une carte `Léa, 4 weeks from 11 Jan` ; `Edit` ouvre les réglages en feuille : nom (obligatoire), description, `Length` (Stepper 1 à 52 ; réduire supprime les séances des semaines retirées après confirmation), `Starts on` (lundis proposés comme dans l'EnrollSheet, défaut : lundi qui vient) pour un nouveau programme, et ensuite tant que le client n'a logué aucune séance de ce programme (inscription active). La date déjà enregistrée reste proposée même si elle est passée. Dès la première séance commencée ou loguée, la date est fixe (`Started on 21 Dec`).
+- **Semaines** : une case par semaine avec son nombre de séries, en barre et en chiffre. Dessous, les séances de la semaine choisie : jour, nom ou `Session`, une bande en papier découpé par exercice (couleur de la famille, largeur = séries), `3 exercises · 14 sets`. `Add a session` prend le premier jour libre. `Copy to next weeks` remplace les semaines suivantes par une copie (confirmation).
+- **Séance** (S17b) : nom facultatif, jour (`Mon` à `Sun`) et notes pour le client, en feuille ; exercices dans l'ordre, une ligne chacun (`5 × 10s · RPE 9 · Half crimp`), un seul ouvert à la fois avec les champs de dosage de son schéma (mêmes Steppers que S6, valeurs par défaut de §3.3), charge cible si l'exercice mesure la charge (`No target load` pour l'enlever ; négative = assistance sur un exercice au poids du corps), effort cible facultatif sur l'échelle de l'exercice (`Target RIR`, `Target RPE` ou `Target feel` ; vide par défaut, `No target RIR` pour l'enlever), **prise** si l'exercice la mesure (six prises dessinées ; un second tap l'enlève), notes, monter / descendre / retirer. Dans un brouillon comparable, le bas de l'écran montre ce que l'exercice ouvert change sur une semaine moyenne : sa prise et ses muscles principaux. `Add an exercise` ouvre la bibliothèque en feuille. `Delete session`.
+- **Enregistrer** : `Save changes` (S17) ou `Send to Léa` (S17c), désactivé tant qu'il manque un nom, une séance, ou un exercice dans une séance (messages au-dessus du bouton). Envoie par `coach_push` seulement les lignes nouvelles ou changées : programme, séances, prescriptions, inscription (à la création, couleur libre parmi celles du coach chez ce client) et séances planifiées. En modification, l'inscription n'est pas touchée (le client a pu décaler ou mettre en pause), sauf nouvelle date de début : toutes les séances, passées comprises, reprennent alors leur jour prévu à partir de cette date, ce qui annule un décalage fait par le client. Sinon, une séance déplacée décale ses dates à venir du même nombre de jours, une séance retirée garde ses dates passées, une séance ajoutée n'est planifiée que si sa date n'est pas passée. Les champs que la version simple n'affiche pas (réglette, nombre de doigts, tempo...) sont conservés. Toast `Program sent` / `Program saved`.
+
+### S17c Program draft (coach)
+
+`src/app/coaching/draft.tsx`. Tout nouveau programme commence en brouillon ; le coach peut en garder autant qu'il veut, le client n'en voit rien avant l'envoi.
+
+- **Enregistrement automatique** à chaque changement (un brouillon ouvert et laissé vide n'est pas créé). Une ligne dit où il en est, en bas, ou en haut sans réseau : `Saved as you go…`, `Saving…`, ou `Saved on this phone only…` sans réseau (`sync.md` §6).
+- Même formulaire que S17, plus **Client** : `No client yet` ou un des clients actifs, modifiable jusqu'à l'envoi.
+- Une date de début passée depuis la dernière modification est remplacée par le lundi proposé par défaut.
+- `Send to Léa` : mêmes conditions que S17, plus un client choisi. Le programme part chez le client et le brouillon disparaît.
+- **Plan / Compare** en haut. Sous Plan, `Each week, next to Strength block` résume l'écart (séries, minutes de doigts, effort) ; tap = Compare.
+- Menu `…` : `Duplicate` (copie indépendante `Fingers block (copy)`, ouverte aussitôt : une variante, ou le même programme pour un autre client) et `Delete draft` (confirmation).
+
+**Compare** (`compare-view.tsx`, calculs dans `compare.ts`) met le brouillon à côté d'un programme du client :
+
+- **Référence** : par défaut le programme en cours, sinon le plus récent. `Compare with` propose tous les programmes envoyés par ce coach, les autres programmes du client s'il a logué dedans (le plan d'un autre coach reste privé : seulement ce qui a été fait), et les autres brouillons pour ce client.
+- **Ce qui est compté** : `Did` (les séances loguées, défaut) ou `Had planned`. Une séance manquée fait baisser la moyenne ; une semaine pas encore finie ne compte pas ; les séances libres non plus. Sans partage des logs, seulement le prévu.
+- Tout est une **moyenne par semaine**, semaines légères comprises : des programmes de durées différentes restent comparables. Séries effectives de S8 (muscle principal 1, secondaire 0,5), temps sous tension pour les prises (`m:ss`), effort ramené en RPE et pondéré par les séries. Les écarts sous 0,25 série, 3 s ou 0,05 RPE sont `Same`.
+- De haut en bas : une ou deux phrases (`More sets for lats.`, `No more sets for abs.`), trois chiffres, **Muscles** puis **Grips** en barres (gardé en couleur, ajouté en jaune, retiré en pointillés ; le plus gros écart d'abord ; `Grip not set` pour les exercices de doigts sans prise), et **Week by week** (séries, temps de doigts ou effort ; semaines à venir en pointillés ; tap sur un programme = nouvelle référence).
+- Tap sur une barre : valeur dans chaque programme, et `What changes it` exercice par exercice.
+- Vides : `No client yet`, `Nothing to compare with yet`, `This draft is empty`.
 
 ## 3. Règles transverses
 

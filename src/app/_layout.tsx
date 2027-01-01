@@ -30,6 +30,7 @@ import { getAthlete } from '@/db/queries/profile';
 import { refreshDbQueries, useDbQuery } from '@/db/use-db-version';
 import { listCoachClients } from '@/features/coaching/api';
 import { clearClientData } from '@/features/coaching/client-data';
+import { draftBox } from '@/features/coaching/drafts';
 import { resetSpace, setHasClients, useSpace } from '@/features/coaching/space';
 import { useCoachStep } from '@/features/onboarding/coach-step';
 import { setActivityColors } from '@/features/timer/live-activity';
@@ -139,6 +140,8 @@ function RootNavigator() {
       return;
     }
     if (sync.auth !== 'signed-in') return;
+    // Drafts edited without network last time.
+    void draftBox.flush();
     listCoachClients()
       .then((clients) => setHasClients(clients.some((client) => client.status === 'active')))
       .catch(() => {
@@ -221,6 +224,7 @@ function RootNavigator() {
           <Stack.Screen name="coaching/load" options={{ title: 'Training load' }} />
           <Stack.Screen name="coaching/log" options={{ title: 'Session log' }} />
           <Stack.Screen name="coaching/program" options={{ title: 'Program' }} />
+          <Stack.Screen name="coaching/draft" options={{ title: 'Draft' }} />
           <Stack.Screen name="coaching/session" options={{ title: 'Session' }} />
         </Stack.Protected>
       </Stack>

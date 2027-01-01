@@ -55,6 +55,9 @@ export function useSyncStatus(): Snapshot {
   );
 }
 
+/** The signed-in account, outside of React. */
+export const getAccountId = () => snapshot.userId;
+
 function applySession(session: Session | null) {
   const fullName: unknown = session?.user.user_metadata.full_name;
   update({

@@ -15,6 +15,7 @@ import { showToast } from '@/components/toast';
 import { BackupError, importBackup } from '@/db/backup';
 import { getAthlete, updateProfile } from '@/db/queries/profile';
 import { useDbQuery } from '@/db/use-db-version';
+import { draftBox } from '@/features/coaching/drafts';
 import { pickBackup, shareBackup } from '@/features/settings/backup-files';
 import { closeSession } from '@/features/timer/store';
 import { formatDate } from '@/lib/format';
@@ -22,6 +23,15 @@ import { requestSync, signOut, useSyncStatus } from '@/sync/controller';
 import { readSyncState } from '@/sync/engine';
 import { db } from '@/db/client';
 import { DEFAULT_THEME_NAME, space, touch, useTheme } from '@/theme';
+
+/** Signs out once the coach's drafts, kept outside the database, are on the server too. */
+async function leaveAccount() {
+  await draftBox.flush();
+  if (draftBox.waitingCount() > 0) {
+    throw new Error('Some program drafts are not on the server yet. Connect to the internet and try again.');
+  }
+  await signOut();
+}
 
 // S13 Settings (docs/screens.md).
 export default function SettingsScreen() {
@@ -264,7 +274,7 @@ function AccountSection() {
         style: 'destructive',
         onPress: () => {
           closeSession();
-          signOut().catch((error: unknown) =>
+          leaveAccount().catch((error: unknown) =>
             Alert.alert('Could not sign out', error instanceof Error ? error.message : String(error)),
           );
         },
