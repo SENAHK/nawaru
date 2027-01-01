@@ -32,6 +32,7 @@ import { listCoachClients } from '@/features/coaching/api';
 import { clearClientData } from '@/features/coaching/client-data';
 import { draftBox } from '@/features/coaching/drafts';
 import { resetSpace, setHasClients, useSpace } from '@/features/coaching/space';
+import { clearClientRings } from '@/features/profile/use-client-rings';
 import { useCoachStep } from '@/features/onboarding/coach-step';
 import { setActivityColors } from '@/features/timer/live-activity';
 import { restoreSession } from '@/features/timer/store';
@@ -134,9 +135,12 @@ function RootNavigator() {
           ? 'coach'
           : '(tabs)') as Href;
   useEffect(() => {
+    // Not known yet: the stored space must survive a launch.
+    if (sync.auth === 'loading') return;
     if (needsAccount) {
       resetSpace();
       clearClientData();
+      clearClientRings();
       return;
     }
     if (sync.auth !== 'signed-in') return;
@@ -197,8 +201,17 @@ function RootNavigator() {
           <Stack.Screen name="coach" options={{ headerShown: false }} />
         </Stack.Protected>
         <Stack.Protected guard={ready} redirectTo={entry}>
-          {/* The sheet draws its own header, as add-exercise does. */}
-          <Stack.Screen name="profile" options={{ presentation: 'modal', headerShown: false }} />
+          {/* As tall as its content; the sheet draws its own header. */}
+          <Stack.Screen
+            name="profile"
+            options={{
+              presentation: 'formSheet',
+              sheetAllowedDetents: 'fitToContents',
+              sheetCornerRadius: 32,
+              headerShown: false,
+              contentStyle: { backgroundColor: colors.surface },
+            }}
+          />
           <Stack.Screen name="session/[scheduledSessionId]" options={{ title: 'Session' }} />
           <Stack.Screen name="day/[date]" options={{ title: '' }} />
           <Stack.Screen name="workout/[workoutId]" options={{ title: 'Free session' }} />

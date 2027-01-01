@@ -1,145 +1,114 @@
 import { router, type Href } from 'expo-router';
-import { Check, Dumbbell, Settings, UserPlus, Users } from 'lucide-react-native';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Settings, UserRound, X, type LucideIcon } from 'lucide-react-native';
+import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
 import { Avatar } from '@/components/avatar';
-import { Button } from '@/components/button';
-import { ListItem } from '@/components/list-item';
-import { SectionTitle } from '@/components/section-title';
+import { IconButton } from '@/components/icon-button';
+import { PressableScale } from '@/components/pressable-scale';
 import { getMyCoaches } from '@/db/queries/coaching';
 import { getAthlete } from '@/db/queries/profile';
 import { useDbQuery } from '@/db/use-db-version';
 import { setSpace, useSpace, type AppSpace } from '@/features/coaching/space';
+import { Chevron, FilmCard } from '@/features/film/parts';
+import { CoachInvite, SpaceCards } from '@/features/profile/space-cards';
 import { useSyncStatus } from '@/sync/controller';
-import { radius, size, space, useTheme } from '@/theme';
+import { radius, size, space, touch, useTheme } from '@/theme';
 
-// S13a Profile (docs/screens.md): opened from the avatar of a tab header.
-// Switches space, and leads to the coach link and the settings.
+/** Share of the window the sheet can take before it scrolls (large text). */
+const MAX_HEIGHT = 0.88;
+
+// S13a Profile (docs/screens.md): a sheet as tall as its content, opened from
+// the avatar of a tab header. Switches space, and leads to the coach link and
+// the settings.
 export default function ProfileScreen() {
-  const { colors, categories } = useTheme();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  // iOS adds the bottom inset to the height of the sheet by itself.
+  const paddingBottom = Platform.OS === 'ios' ? space[2] : Math.max(insets.bottom, space[4]);
   const name = useDbQuery(() => getAthlete()?.displayName ?? null, 'athlete-name');
   const coaches = useDbQuery(getMyCoaches, 'my-coaches');
   const { space: current, coachEnabled } = useSpace();
   const online = useSyncStatus().auth !== 'local-only';
 
-  // The modal closes first: the screens it leads to sit in the root stack.
+  // The sheet closes first: the screens it leads to sit in the root stack.
   const open = (href: Href) => {
     router.back();
     router.push(href);
   };
   const switchTo = (next: AppSpace) => {
     router.back();
-    setSpace(next);
+    if (next !== current) setSpace(next);
   };
-  const currentMark = (value: AppSpace) =>
-    current === value ? <Check size={size.icon.md} strokeWidth={size.iconStroke} color={colors.accent} /> : undefined;
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.surface }]}>
-      <View style={styles.header}>
-        <View style={[styles.handle, { backgroundColor: colors.track }]} />
-        <View style={styles.headerSide} />
-        <AppText variant="title3" accessibilityRole="header" style={styles.headerTitle}>
-          Profile
+    <ScrollView
+      style={{ maxHeight: height * MAX_HEIGHT, flexGrow: 0, backgroundColor: colors.surface }}
+      contentContainerStyle={[styles.content, { paddingBottom }]}
+      bounces={false}>
+      <View style={[styles.handle, { backgroundColor: colors.track }]} />
+      <View style={styles.identity}>
+        <Avatar name={name} large />
+        <AppText variant="title2" accessibilityRole="header" numberOfLines={1} style={styles.flex}>
+          {name ?? 'Athlete'}
         </AppText>
-        <Button title="Done" variant="ghost" onPress={() => router.back()} style={styles.headerSide} />
+        <IconButton icon={X} label="Close" onPress={() => router.back()} />
       </View>
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space[6] }]}>
-        <View style={styles.identity}>
-          <Avatar name={name} large />
-          <View style={styles.identityText}>
-            <AppText variant="title2">{name ?? 'Athlete'}</AppText>
-            <AppText variant="bodySm" color="textSecondary">
-              {coachEnabled ? 'Athlete and coach' : 'Athlete'}
-            </AppText>
-          </View>
-        </View>
 
-        {coachEnabled ? (
-          <View style={styles.section}>
-            <SectionTitle>Space</SectionTitle>
-            <ListItem
-              title="Athlete"
-              subtitle="My training"
-              icon={Dumbbell}
-              right={currentMark('athlete')}
-              accessibilityLabel={current === 'athlete' ? 'Athlete, current space' : 'Switch to athlete'}
-              onPress={current === 'athlete' ? () => router.back() : () => switchTo('athlete')}
-            />
-            <ListItem
-              title="Coach"
-              subtitle="My clients and their programs"
-              icon={Users}
-              tone={categories.climbing}
-              right={currentMark('coach')}
-              accessibilityLabel={current === 'coach' ? 'Coach, current space' : 'Switch to coach'}
-              onPress={current === 'coach' ? () => router.back() : () => switchTo('coach')}
-            />
-          </View>
-        ) : null}
+      {coachEnabled ? (
+        <SpaceCards current={current} onChoose={switchTo} />
+      ) : online ? (
+        <CoachInvite onPress={() => switchTo('coach')} />
+      ) : null}
 
+      <FilmCard style={styles.rows}>
         {online ? (
-          <View style={styles.section}>
-            <SectionTitle>Coaching</SectionTitle>
-            <ListItem
+          <>
+            <Row
+              icon={UserRound}
               title="My coach"
-              subtitle={
-                coaches.length > 0 ? coaches.map((coach) => coach.name).join(', ') : 'Join a coach with their code'
-              }
-              icon={UserPlus}
+              value={coaches.length > 0 ? coaches.map((coach) => coach.name).join(', ') : 'Join with a code'}
               onPress={() => open('/coaching/join')}
             />
-            {coachEnabled ? null : (
-              <ListItem
-                title="Coach athletes"
-                subtitle="Invite clients and write their programs"
-                icon={Users}
-                tone={categories.climbing}
-                onPress={() => switchTo('coach')}
-              />
-            )}
-          </View>
+            <View style={[styles.rule, { backgroundColor: colors.track }]} />
+          </>
         ) : null}
+        <Row icon={Settings} title="Settings" onPress={() => open('/settings')} />
+      </FilmCard>
+    </ScrollView>
+  );
+}
 
-        <View style={styles.section}>
-          <SectionTitle>Account</SectionTitle>
-          <ListItem
-            title="Settings"
-            subtitle="Units, theme, timer, sync"
-            icon={Settings}
-            onPress={() => open('/settings')}
-          />
-        </View>
-      </ScrollView>
-    </View>
+function Row({ icon: Icon, title, value, onPress }: { icon: LucideIcon; title: string; value?: string; onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <PressableScale accessibilityRole="button" accessibilityLabel={value ? `${title}, ${value}` : title} onPress={onPress} style={styles.row}>
+      <Icon size={size.icon.md} strokeWidth={size.iconStroke} color={colors.textPrimary} />
+      <AppText variant="bodyStrong">{title}</AppText>
+      <AppText variant="bodySm" color="textSecondary" numberOfLines={1} style={styles.value}>
+        {value}
+      </AppText>
+      <Chevron />
+    </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingTop: space[5],
-    paddingBottom: space[1],
-    paddingHorizontal: space[2],
-  },
+  flex: { flex: 1 },
+  content: { paddingTop: space[5], paddingHorizontal: space[4], gap: space[4] },
   handle: {
     position: 'absolute',
     top: space[2],
-    left: '50%',
-    marginLeft: -size.handle.width / 2,
+    alignSelf: 'center',
     width: size.handle.width,
     height: size.handle.height,
     borderRadius: radius.full,
   },
-  headerSide: { minWidth: 72 },
-  headerTitle: { flex: 1, textAlign: 'center' },
-  content: { padding: space[4], gap: space[6] },
-  identity: { flexDirection: 'row', alignItems: 'center', gap: space[4] },
-  identityText: { flex: 1, gap: space[1] / 2 },
-  section: { gap: space[2] },
+  identity: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  rows: { paddingVertical: space[1] },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: touch.workout },
+  value: { flex: 1, textAlign: 'right' },
+  rule: { height: StyleSheet.hairlineWidth * 2 },
 });
