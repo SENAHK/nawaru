@@ -66,6 +66,7 @@ src/app/
   workout/[workoutId].tsx            # S3 Session (free workout)
   session-done/[workoutId].tsx       # S3b Session done (modal, thème Film)
   log/[exerciseLogId].tsx            # S4 Exercise (timer + log) et S5 Log (modal)
+  program/draft.tsx                  # S9 Program draft (own)
   program/[programId]/index.tsx      # S8 Program detail
   program/[programId]/edit.tsx       # S9 Program editor
   program/[programId]/grid.tsx       # S9b Grid view
@@ -345,15 +346,16 @@ Ouvert depuis Home (workout libre du jour), depuis S3 (`Add exercise` en bas de 
 
 ### S7 Programs
 
-Trois sections :
+C'est ici qu'un athlète écrit ses propres programmes, avec le même éditeur qu'un coach (S9). L'espace Coach ne sert qu'aux clients.
 
 | Section | Contenu | Actions par ligne |
 | --- | --- | --- |
-| `Active` | Inscriptions actives : `ProgramDot`, nom, auteur (`by Mike` ou `by you`), progression `Week 3 of 8` (semaine prévue de la dernière séance passée, donc juste après un décalage ; `Starts Mon 23 Nov` avant le début), barre de progression | Icône `chart-column` : S8b de cette inscription. Bouton `…` : feuille d'actions native `Shift weeks`, `Pause` (ou `Resume` si en pause, avec un badge `PAUSED`), `Stop` (confirmé) |
-| `My programs` | Programmes dont je suis l'auteur, sans inscription active | Icône `chart-column` (S8b), `Enroll`, `Edit`, `Duplicate`, `Delete` |
-| `Archived` | Inscriptions arrêtées ou terminées (repliée) | Icône `chart-column` (S8b de cette inscription), `Enroll again` |
+| `Active` | Inscriptions actives : nom, auteur (`by Mike` ou `by you`), progression `Week 3 of 8` (semaine prévue de la dernière séance passée, donc juste après un décalage ; `Starts Mon 23 Nov` avant le début), barre de progression | Icône `chart-column` : S8b de cette inscription. Bouton `…` : feuille d'actions native `Edit program` (S9, si je suis l'auteur), `Shift weeks`, `Pause` (ou `Resume` si en pause, avec un badge `PAUSED`), `Stop` (confirmé) |
+| `Drafts` | Mes brouillons : la frise des derniers programmes puis du brouillon, et une ligne par brouillon | Tap : S9 |
+| `My programs` | Programmes dont je suis l'auteur, sans inscription active | `Enroll`, et `…` : `Edit program`, `Stats` (S8b), `Delete` (confirmé ; les séances loguées restent) |
+| `Archived` | Inscriptions arrêtées à des programmes de coach (repliée) | Icône `chart-column` (S8b de cette inscription), `Enroll again` |
 
-Bouton principal : `New program` (ouvre S9 sur un programme vide d'une semaine). Il arrive avec l'éditeur de programme, comme `Edit`, `Duplicate` et `Delete` dans `My programs`, et l'ouverture de S8 au tap sur une ligne.
+**New program** (`+` en haut, et bouton de l'écran vide) : feuille `new-draft-sheet.tsx`, copie d'un programme suivi (celui d'un coach compris) ou d'un brouillon, ou `Start empty`. Sans rien à copier, ouvre directement un brouillon vide. L'ouverture de S8 au tap sur une ligne reste à faire.
 
 **EnrollSheet** : pastilles des 9 prochains lundis (`This week · Mon 16 Nov`, puis les suivants ; le lundi qui vient par défaut, ou aujourd'hui si on est lundi), choix de la couleur (la première non utilisée par défaut), bouton `Enroll`. Il crée l'`enrollment` et ses `scheduled_session`. Une seule inscription active ou en pause par programme.
 
@@ -385,34 +387,17 @@ Ouvert depuis S7 (icône `chart-column`). Titre : nom du programme. Calculs : §
 - **Before and after** (inscription seulement) : pour chaque combinaison testée (exercice × prise × bord × durée × côté), premier et dernier résultat entre 4 semaines avant le début et 2 semaines après la fin : `+20 kg → +26 kg`, écart `+6 kg` (`· +9% BW` si poids de corps), vert si positif, rouge sinon. Sans paire : `Log a test at the start and at the end of the program to compare.`
 - **Muscles**, **Grips**, **Failed sets** : `DistributionSections` (voir S12), avec la même période (`Per week`, la semaine touchée dans `Week by week`, `Total`) ; pour le plan, pas d'échecs.
 
-### S9 Program editor
+### S9 Program editor (athlète)
 
-**Infos** : nom, description, nombre de semaines (Stepper 1 à 52 ; réduire supprime les semaines en fin de programme après confirmation).
+Le même éditeur que le coach (S17, S17b, S17c), pour soi : formulaire, séances, autosave, copie et comparaison sont partagés (`src/features/coaching/`). Seules les différences sont décrites ici.
 
-**Phases** : liste ; `Add phase` ouvre un formulaire (nom, semaine de début, semaine de fin, `Test phase`). Deux phases ne peuvent pas se chevaucher.
+- **Brouillon** (`src/app/program/draft.tsx`) : pas de client à choisir. `Start program` crée le programme, son inscription et ses séances au calendrier, puis supprime le brouillon.
+- **Programme commencé** (`src/app/program/[programId]/edit.tsx`) : `Save changes`, toast `Changes apply to upcoming sessions`. La date de début reste modifiable tant que rien n'est commencé ni logué. Une séance commencée ou loguée ne bouge pas et n'est pas retirée du calendrier. Une séance ajoutée suit le décalage de sa semaine. Un programme arrêté se modifie sans toucher au calendrier. Le programme d'un coach est refusé.
+- **Compare** : références = tous les programmes suivis, ceux des coachs compris, avec le prévu et le fait (tout est sur le téléphone), et les autres brouillons. Un programme suivi deux fois ne compte que son inscription en cours, sinon la dernière.
+- **Hors ligne** : lecture et écriture dans SQLite (`src/db/queries/own-programs.ts`, `own-training.ts`), puis synchro habituelle. Brouillons : `sync.md` §6.
+- **Charge en % d'un test** : écrite par script, conservée par une copie et affichée `85% of test`. L'éditeur peut seulement l'enlever ou la remplacer par des kg.
 
-**Semaines** : une semaine à la fois, avec des onglets ou un sélecteur `Week 1 ▾`.
-- 7 lignes de jours (`Mon` à `Sun`). Chaque jour a ses séances, et `+` pour en ajouter une.
-- Menu de semaine : `Duplicate to next week`, `Duplicate to…` (choix de semaines), `Clear week`.
-
-**Éditeur de séance** (plein écran) :
-- Nom (facultatif), `Test session` (toggle), notes.
-- Liste des prescriptions, réordonnables par glisser-déposer.
-- `Add exercise` ouvre la bibliothèque en mode sélection, puis S10.
-- Menu d'une prescription : `Edit`, `Duplicate`, `Apply progression`, `Delete`.
-- Menu de séance : `Duplicate to…` (jour et semaine), `Delete`.
-
-**Apply progression** (sheet) :
-
-| Champ | Valeurs |
-| --- | --- |
-| Rule | `+ kg per week`, `+ % per week`, `% of reference` |
-| Value | Stepper |
-| Weeks | De la semaine courante +1 à N (défaut : jusqu'à la fin de la phase, sinon du programme) |
-
-Résultat : pour chaque semaine cible, la prescription du même exercice au même jour est créée ou mise à jour avec la valeur calculée. Un aperçu (`Week 4: +7 kg · Week 5: +9 kg …`) s'affiche avant `Apply`.
-
-**Programme avec inscription active** : enregistrer régénère les `scheduled_session` futures sans workout, puis affiche le toast `Changes apply to upcoming sessions`.
+Pas encore faits : phases, `Apply progression`, glisser-déposer, `Duplicate to…`.
 
 ### S9b Grid view
 

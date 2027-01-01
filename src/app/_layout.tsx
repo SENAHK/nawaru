@@ -141,6 +141,7 @@ function RootNavigator() {
       resetSpace();
       clearClientData();
       clearClientRings();
+      draftBox.forget();
       return;
     }
     if (sync.auth !== 'signed-in') return;
@@ -224,6 +225,7 @@ function RootNavigator() {
             name="session-done/[workoutId]"
             options={{ presentation: 'fullScreenModal', headerShown: false }}
           />
+          <Stack.Screen name="program/draft" options={{ title: 'Draft' }} />
           <Stack.Screen name="program/[programId]/index" options={{ title: 'Program' }} />
           <Stack.Screen name="program/[programId]/edit" options={{ title: 'Edit program' }} />
           <Stack.Screen name="program/[programId]/grid" options={{ title: 'Grid view' }} />

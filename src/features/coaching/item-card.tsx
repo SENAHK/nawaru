@@ -38,7 +38,7 @@ function summary(item: PrescriptionDraft, exercise: CatalogExercise): string {
   const effort = effortStepper(item.effortScale);
   return [
     dosage,
-    item.loadKg == null ? null : formatLoad(item.loadKg, exercise.loadOnBodyweight),
+    item.loadKg != null ? formatLoad(item.loadKg, exercise.loadOnBodyweight) : item.loadPercent != null ? `${item.loadPercent}% of test` : null,
     item.targetEffort == null ? null : `${item.effortScale === 'feel' ? 'Feel' : item.effortScale.toUpperCase()} ${effort.format?.(item.targetEffort) ?? item.targetEffort}`,
     item.gripType ? gripTypeLabels[item.gripType] : null,
   ]
@@ -137,13 +137,22 @@ function Fields({ item, exercise, onChange }: Pick<ItemCardProps, 'item' | 'onCh
               label="load"
               value={item.loadKg}
               {...loadStepper(exercise.loadOnBodyweight)}
-              onChange={(loadKg) => onChange((current) => ({ ...current, loadKg }))}
+              onChange={(loadKg) => onChange((current) => ({ ...current, loadKg, loadPercent: undefined }))}
             />
           </View>
         </View>
       ) : null}
-      {showLoad && item.loadKg != null ? (
-        <Button title="No target load" variant="ghost" onPress={() => onChange((current) => ({ ...current, loadKg: null }))} />
+      {item.loadKg == null && item.loadPercent != null ? (
+        <AppText variant="bodySm" color="textSecondary">
+          Set to {item.loadPercent}% of the last test. A load in kg replaces it.
+        </AppText>
+      ) : null}
+      {showLoad && (item.loadKg != null || item.loadPercent != null) ? (
+        <Button
+          title="No target load"
+          variant="ghost"
+          onPress={() => onChange((current) => ({ ...current, loadKg: null, loadPercent: undefined }))}
+        />
       ) : null}
       <View style={styles.line}>
         <AppText color="textSecondary" style={styles.label}>

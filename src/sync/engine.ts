@@ -110,6 +110,41 @@ async function pushOutbox(db: Database, transport: SyncTransport): Promise<numbe
   return sent;
 }
 
+/** Writes a server-format row; false without an id. `newer`: only over a row that is not more recent. */
+function upsertRow(db: Database, tx: Pick<Database, 'run'>, table: string, row: Row, newer: boolean): boolean {
+  const known = localColumns(db, table);
+  const columns = Object.keys(row).filter((column) => known.has(column));
+  if (!columns.includes('id')) return false;
+  const values = columns.map((column) => {
+    const value = row[column];
+    return typeof value === 'boolean' ? (value ? 1 : 0) : (value as string | number | null);
+  });
+  const updates = columns.filter((column) => column !== 'id');
+  tx.run(
+    sql`insert into ${sql.identifier(table)} (${sql.join(columns.map((c) => sql.identifier(c)), sql`, `)})
+        values (${sql.join(values.map((v) => sql`${v}`), sql`, `)})
+        on conflict (id) do update set ${sql.join(
+          updates.map((c) => sql`${sql.identifier(c)} = excluded.${sql.identifier(c)}`),
+          sql`, `,
+        )}${newer ? sql` where excluded.updated_at >= ${sql.identifier(table)}.updated_at` : sql``}`,
+  );
+  return true;
+}
+
+/**
+ * Writes rows made on this phone, all or none. The outbox triggers run, so
+ * they are sent at the next sync like any other local change.
+ */
+export function saveLocalRows(db: Database, rows: { t: string; r: Row }[]): void {
+  db.transaction((tx) => {
+    tx.run(sql`PRAGMA defer_foreign_keys = ON`);
+    for (const { t, r } of rows) {
+      if (!isSyncedTable(t)) throw new Error(`Not a synced table: ${t}`);
+      upsertRow(db, tx, t, r, false);
+    }
+  });
+}
+
 /**
  * Writes pulled rows in one transaction, outbox triggers silenced. A pulled
  * row replaces the local one only if it is at least as recent. A row that
@@ -127,25 +162,8 @@ export function applyPulled(db: Database, rows: PullResult['rows']): { applied: 
     tx.run(sql`PRAGMA defer_foreign_keys = ON`);
     tx.run(sql`update sync_state set applying = 1 where id = 1`);
     for (const { t, r } of sorted) {
-      const known = localColumns(db, t);
-      const columns = Object.keys(r).filter((column) => known.has(column));
-      if (!columns.includes('id')) continue;
-      const values = columns.map((column) => {
-        const value = r[column];
-        return typeof value === 'boolean' ? (value ? 1 : 0) : (value as string | number | null);
-      });
-      const updates = columns.filter((column) => column !== 'id');
       try {
-        tx.run(
-          sql`insert into ${sql.identifier(t)} (${sql.join(columns.map((c) => sql.identifier(c)), sql`, `)})
-              values (${sql.join(values.map((v) => sql`${v}`), sql`, `)})
-              on conflict (id) do update set ${sql.join(
-                updates.map((c) => sql`${sql.identifier(c)} = excluded.${sql.identifier(c)}`),
-                sql`, `,
-              )}
-              where excluded.updated_at >= ${sql.identifier(t)}.updated_at`,
-        );
-        applied += 1;
+        if (upsertRow(db, tx, t, r, true)) applied += 1;
       } catch {
         skipped += 1;
       }
@@ -171,24 +189,8 @@ export function applyCatalog(db: Database, rows: PullResult['rows']): { applied:
   db.transaction((tx) => {
     tx.run(sql`PRAGMA defer_foreign_keys = ON`);
     for (const { t, r } of sorted) {
-      const known = localColumns(db, t);
-      const columns = Object.keys(r).filter((column) => known.has(column));
-      if (!columns.includes('id')) continue;
-      const values = columns.map((column) => {
-        const value = r[column];
-        return typeof value === 'boolean' ? (value ? 1 : 0) : (value as string | number | null);
-      });
-      const updates = columns.filter((column) => column !== 'id');
       try {
-        tx.run(
-          sql`insert into ${sql.identifier(t)} (${sql.join(columns.map((c) => sql.identifier(c)), sql`, `)})
-              values (${sql.join(values.map((v) => sql`${v}`), sql`, `)})
-              on conflict (id) do update set ${sql.join(
-                updates.map((c) => sql`${sql.identifier(c)} = excluded.${sql.identifier(c)}`),
-                sql`, `,
-              )}`,
-        );
-        applied += 1;
+        if (upsertRow(db, tx, t, r, false)) applied += 1;
       } catch {
         skipped += 1;
       }

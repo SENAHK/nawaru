@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { Archive, ChartColumn, ChevronDown, ChevronRight, Ellipsis, Layers } from 'lucide-react-native';
+import { router, type Href } from 'expo-router';
+import { Archive, ChartColumn, ChevronDown, ChevronRight, Ellipsis, Layers, Plus } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActionSheetIOS, Alert, Pressable, StyleSheet, View } from 'react-native';
 
@@ -20,8 +20,17 @@ import {
   pauseEnrollment,
   stopEnrollment,
   type EnrollmentRow,
+  type ProgramRow as OwnProgramRow,
 } from '@/db/queries/enrollment';
+import { deleteOwnProgram, getOwnPrograms } from '@/db/queries/own-programs';
 import { useDbQuery } from '@/db/use-db-version';
+import { sentPrograms } from '@/features/coaching/compare';
+import { ProgramRow, Rows } from '@/features/coaching/compare-parts';
+import { draftBox, isOwnDraft, useDraftEdits } from '@/features/coaching/drafts';
+import { NewDraftSheet, programFacts } from '@/features/coaching/new-draft-sheet';
+import { ProgramTimeline } from '@/features/coaching/program-timeline';
+import { useRemote } from '@/features/coaching/use-remote';
+import { FilmCard } from '@/features/film/parts';
 import { EnrollSheet } from '@/features/programs/enroll-sheet';
 import { ShiftSheet } from '@/features/programs/shift-sheet';
 import { today } from '@/lib/dates';
@@ -31,20 +40,31 @@ import { radius, size, space, touch, useTheme } from '@/theme';
 type EnrollTarget = { programId: string; name: string };
 type ShiftTarget = { enrollmentId: string; resume: boolean };
 
-// S7 Programs (docs/screens.md). Creating and editing programs come with the
-// program editor.
+// S7 Programs (docs/screens.md): what the athlete follows, and the programs
+// they write for themselves.
 
 const openStats = (programId: string, enrollmentId?: string) =>
   router.push({
     pathname: '/program/[programId]/stats',
     params: enrollmentId ? { programId, enrollmentId } : { programId },
   });
+const openEditor = (programId: string) => router.push({ pathname: '/program/[programId]/edit', params: { programId } });
+const draftEditor = (draftId?: string): Href => ({ pathname: '/program/draft', params: draftId ? { draftId } : {} });
+
 export default function ProgramsScreen() {
   const { colors, categories } = useTheme();
   const data = useDbQuery(getProgramsOverview, 'programs');
   const [archivedOpen, setArchivedOpen] = useState(false);
   const [enrollTarget, setEnrollTarget] = useState<EnrollTarget | null>(null);
   const [shiftTarget, setShiftTarget] = useState<ShiftTarget | null>(null);
+  const [adding, setAdding] = useState(false);
+  const programs = useDbQuery(() => sentPrograms(getOwnPrograms().rows, today()), 'own-programs');
+  // The editor saves its last change as it closes, maybe after this list loaded.
+  const edits = useDraftEdits();
+  const stored = useRemote(draftBox.list, { key: String(edits) });
+  const drafts = (stored.data ?? []).filter(isOwnDraft);
+
+  const create = () => (programs.length + drafts.length > 0 ? setAdding(true) : router.push(draftEditor()));
 
   const stop = (row: EnrollmentRow) =>
     Alert.alert(
@@ -65,27 +85,68 @@ export default function ProgramsScreen() {
 
   const openMenu = (row: EnrollmentRow) => {
     const paused = row.status === 'paused';
-    const actions = ['Shift weeks', paused ? 'Resume' : 'Pause', 'Stop', 'Cancel'];
+    const actions = [
+      ...(row.own ? [{ label: 'Edit program', run: () => openEditor(row.programId) }] : []),
+      { label: 'Shift weeks', run: () => setShiftTarget({ enrollmentId: row.enrollmentId, resume: false }) },
+      paused
+        ? { label: 'Resume', run: () => setShiftTarget({ enrollmentId: row.enrollmentId, resume: true }) }
+        : {
+            label: 'Pause',
+            run: () => {
+              pauseEnrollment(row.enrollmentId);
+              showToast('Program paused');
+            },
+          },
+      { label: 'Stop', run: () => stop(row) },
+    ];
     ActionSheetIOS.showActionSheetWithOptions(
-      { title: row.name, options: actions, destructiveButtonIndex: 2, cancelButtonIndex: 3 },
-      (index) => {
-        if (index === 0) setShiftTarget({ enrollmentId: row.enrollmentId, resume: false });
-        if (index === 1 && paused) setShiftTarget({ enrollmentId: row.enrollmentId, resume: true });
-        if (index === 1 && !paused) {
-          pauseEnrollment(row.enrollmentId);
-          showToast('Program paused');
-        }
-        if (index === 2) stop(row);
+      {
+        title: row.name,
+        options: [...actions.map(({ label }) => label), 'Cancel'],
+        destructiveButtonIndex: actions.length - 1,
+        cancelButtonIndex: actions.length,
       },
+      (index) => actions[index]?.run(),
     );
   };
 
-  const nothing = data.active.length === 0 && data.mine.length === 0 && data.archived.length === 0;
+  const openOwnMenu = (row: OwnProgramRow) => {
+    const confirmDelete = () =>
+      Alert.alert(`Delete ${row.name}?`, 'Sessions already logged are kept.', [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: () => deleteOwnProgram(row.programId) },
+      ]);
+    const actions = [
+      ...(row.editable ? [{ label: 'Edit program', run: () => openEditor(row.programId) }] : []),
+      { label: 'Stats', run: () => openStats(row.programId) },
+      { label: 'Delete', run: confirmDelete },
+    ];
+    ActionSheetIOS.showActionSheetWithOptions(
+      {
+        title: row.name,
+        options: [...actions.map(({ label }) => label), 'Cancel'],
+        destructiveButtonIndex: actions.length - 1,
+        cancelButtonIndex: actions.length,
+      },
+      (index) => actions[index]?.run(),
+    );
+  };
+
+  const nothing = drafts.length === 0 && !(stored.loading && !stored.data) && data.active.length === 0 && data.mine.length === 0 && data.archived.length === 0;
 
   return (
-    <Screen scroll title="Programs" style={styles.content}>
+    <Screen
+      scroll
+      title="Programs"
+      headerRight={<IconButton icon={Plus} label="New program" variant="plain" onPress={create} />}
+      style={styles.content}>
         {nothing ? (
-          <EmptyState illustration="chalk" title="No programs yet" text="Programs from your coach show up here." />
+          <EmptyState
+            illustration="chalk"
+            title="No programs yet"
+            text="Write your own, or follow one from your coach: it shows up here."
+            action={<Button title="New program" onPress={create} />}
+          />
         ) : null}
 
         {data.active.length > 0 ? (
@@ -102,6 +163,30 @@ export default function ProgramsScreen() {
           </Section>
         ) : null}
 
+        {drafts.length > 0 ? (
+          <Section title="Drafts">
+            <FilmCard style={styles.drafts}>
+              <ProgramTimeline programs={programs} drafts={drafts.map(({ content }) => content)} />
+              <Rows>
+                {drafts.map(({ id, content }) => (
+                  <ProgramRow
+                    key={id}
+                    name={content.name.trim() || 'Untitled draft'}
+                    phase="draft"
+                    info={content.sessions.length > 0 ? programFacts(content) : 'No session yet'}
+                    onPress={() => router.push(draftEditor(id))}
+                  />
+                ))}
+              </Rows>
+            </FilmCard>
+          </Section>
+        ) : null}
+        {stored.error ? (
+          <AppText variant="bodySm" color="textSecondary">
+            Your drafts could not be loaded. They come back with the network.
+          </AppText>
+        ) : null}
+
         {data.mine.length > 0 ? (
           <Section title="My programs">
             {data.mine.map((row) => (
@@ -113,7 +198,7 @@ export default function ProgramsScreen() {
                     {row.totalWeeks} weeks · by you
                   </AppText>
                 </View>
-                <StatsButton name={row.name} onPress={() => openStats(row.programId)} />
+                <IconButton icon={Ellipsis} label={`${row.name} actions`} variant="plain" onPress={() => openOwnMenu(row)} />
                 <Button title="Enroll" variant="secondary" onPress={() => setEnrollTarget(row)} />
               </Card>
             ))}
@@ -156,6 +241,14 @@ export default function ProgramsScreen() {
           </View>
         ) : null}
 
+      <NewDraftSheet
+        visible={adding}
+        onClose={() => setAdding(false)}
+        title="New program"
+        editor={draftEditor}
+        programs={programs}
+        drafts={drafts}
+      />
       <EnrollSheet program={enrollTarget} onClose={() => setEnrollTarget(null)} />
       <ShiftSheet target={shiftTarget} onClose={() => setShiftTarget(null)} />
     </Screen>
@@ -225,6 +318,7 @@ const styles = StyleSheet.create({
     gap: space[1],
     minHeight: touch.min,
   },
+  drafts: { paddingVertical: space[1] },
   line: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   lineText: { flex: 1, gap: space[1] },
   progress: { flexDirection: 'row', alignItems: 'center', gap: space[3] },

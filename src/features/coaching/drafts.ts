@@ -1,4 +1,4 @@
-// The coach's program drafts on this phone and on the server (draft-box.ts).
+// Program drafts, of a coach or of an athlete for themselves, on this phone and on the server (draft-box.ts).
 
 import 'expo-sqlite/localStorage/install';
 
@@ -11,6 +11,7 @@ import { createDraftBox, type DraftRecord, type DraftStatus } from './draft-box'
 import { getEditing, subscribeEditing } from './draft-store';
 
 const KEY = 'nawaru.coach-drafts';
+const CACHE_KEY = 'nawaru.coach-drafts.seen';
 const TABLE = 'coach_program_draft';
 const SAVE_DELAY_MS = 600;
 
@@ -22,13 +23,31 @@ function client() {
   return supabase;
 }
 
+/** Who owns the drafts. Without a server, they only live on this phone. */
+const draftOwner = () => getAccountId() ?? (supabase ? null : 'local');
+
+/** Whether a draft is the athlete's own program: it is meant for their own account. */
+export const isOwnDraft = (record: DraftRecord) => record.athlete_account_id === draftOwner();
+
+/** Written as the client of a draft the athlete makes for themselves. */
+export function ownDraftTarget(): string {
+  const owner = draftOwner();
+  if (!owner) throw new Error('Sign in to keep drafts.');
+  return owner;
+}
+
 export const draftBox = createDraftBox({
   storage: {
     get: () => storage?.getItem(KEY) ?? null,
     set: (value) => storage?.setItem(KEY, value),
   },
+  cache: {
+    get: () => storage?.getItem(CACHE_KEY) ?? null,
+    set: (value) => storage?.setItem(CACHE_KEY, value),
+  },
   transport: {
     async list() {
+      if (!supabase) return [];
       const { data, error } = await client()
         .from(TABLE)
         .select('id, athlete_account_id, content, updated_at, deleted_at')
@@ -41,7 +60,7 @@ export const draftBox = createDraftBox({
       if (error) throw new Error(error.message);
     },
   },
-  owner: getAccountId,
+  owner: draftOwner,
   now: Date.now,
 });
 

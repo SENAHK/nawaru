@@ -10,10 +10,12 @@ import { loadTraining } from './client-data';
 import { basisFor, plannedWeeks, references, weeklyAverage, weeksFor, type Basis, type Reference, type WeeklyAverage } from './compare';
 import { useEditing } from './draft-store';
 import { draftBox } from './drafts';
+import { readOwnTraining } from './own-training';
 
 type Loaded = {
   athleteId: string;
-  clientName: string;
+  /** Null for the athlete's own draft. */
+  clientName: string | null;
   status: 'loading' | 'ready' | 'error';
   /** Why the whole comparison, or only what the client did, is missing. */
   error: string | null;
@@ -38,12 +40,18 @@ const subscribe = (listener: () => void) => {
 };
 const read = () => current;
 
-/** Loads what a draft can be compared with; an older answer that comes late is dropped. */
-export async function startComparison(athleteId: string, clientName: string, draftId: string) {
+const loadOwn = async () => {
+  // Offline the first time, the other drafts are missing: the programs are enough.
+  const drafts = await draftBox.list().catch(() => []);
+  return [{ ...readOwnTraining(), error: null }, drafts] as const;
+};
+
+/** Loads what a draft can be compared with; an older answer that comes late is dropped. No name: the athlete's own training. */
+export async function startComparison(athleteId: string, clientName: string | null, draftId: string) {
   const started: Loaded = { athleteId, clientName, status: 'loading', error: null, references: [], chosen: null, basis: 'done' };
   set(started);
   try {
-    const [{ rows, history, error }, drafts] = await Promise.all([loadTraining(athleteId), draftBox.list()]);
+    const [{ rows, history, error }, drafts] = await (clientName == null ? loadOwn() : Promise.all([loadTraining(athleteId), draftBox.list()]));
     if (current !== started) return;
     const others = drafts
       .filter((record) => record.athlete_account_id === athleteId && record.id !== draftId && record.content.sessions.length > 0)

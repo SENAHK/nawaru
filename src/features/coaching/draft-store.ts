@@ -1,4 +1,4 @@
-// The program a coach is editing, shared by the program and session screens.
+// The program a coach, or an athlete for themselves, is editing, shared by the program and session screens.
 
 import { useSyncExternalStore } from 'react';
 
@@ -18,14 +18,29 @@ export type ProgramEditing = {
   draft: ProgramDraft;
 };
 
+/** A program the athlete wrote for themselves, already started. */
+export type OwnProgramEditing = {
+  kind: 'own';
+  /** Nothing logged yet. */
+  canMoveStart: boolean;
+  /** Start saved so far: stays among the choices. */
+  savedStart: string;
+  draft: ProgramDraft;
+};
+
 /** A program not sent yet, with or without a client in mind. */
 export type DraftEditing = {
   kind: 'draft';
   athleteId: string | null;
+  /** The athlete writes it for themselves. */
+  own?: boolean;
   draft: ProgramDraft;
 };
 
-export type Editing = ProgramEditing | DraftEditing;
+export type Editing = ProgramEditing | OwnProgramEditing | DraftEditing;
+
+/** The athlete edits a program for themselves, not a coach for a client. */
+export const isOwnEditing = (editing: Editing | null) => editing?.kind === 'own' || (editing?.kind === 'draft' && editing.own === true);
 
 let current: Editing | null = null;
 const listeners = new Set<() => void>();

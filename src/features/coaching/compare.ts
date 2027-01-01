@@ -251,8 +251,8 @@ export const basisFor = (reference: Reference, wanted: Basis): Basis => {
 export const weeksFor = (reference: Reference, basis: Basis): WorkWeek[] =>
   basis === 'planned' ? (reference.planned ?? []) : reference.done.filter((week) => week != null);
 
-/** "What Léa did, weeks 1 to 4", "As planned". */
-export function basisText(reference: Reference, basis: Basis, clientName: string): string {
+/** "What Léa did, weeks 1 to 4", "As planned". No name: the reader is the athlete. */
+export function basisText(reference: Reference, basis: Basis, clientName: string | null): string {
   if (reference.phase === 'draft') return 'Another draft, as planned';
   if (basis === 'planned') return 'As planned';
   const weeks = settled(reference);
@@ -263,7 +263,7 @@ export function basisText(reference: Reference, basis: Basis, clientName: string
       : all || weeks.at(-1)! - weeks[0] + 1 !== weeks.length
         ? `${weeks.length} weeks`
         : `weeks ${weeks[0]} to ${weeks.at(-1)}`;
-  return `What ${clientName} did, ${range}`;
+  return `What ${clientName ?? 'you'} did, ${range}`;
 }
 
 // ---------------------------------------------------------------------------

@@ -28,8 +28,8 @@ import { copyWeekForward, DAY_LABELS, MAX_WEEKS, sessionsOfWeek, setWeeks, type 
 
 type ProgramFormProps = {
   draft: ProgramDraft;
-  /** Who it is for: starts the line under the name. */
-  clientName: string | null;
+  /** Who it is for: starts the line under the name. Undefined when athletes write their own. */
+  clientName?: string | null;
   /** Mondays the program can start on; null once the start is fixed. */
   starts: string[] | null;
   startNote?: string;
@@ -37,10 +37,11 @@ type ProgramFormProps = {
   children?: ReactNode;
 };
 
-/** The plan of the program in the draft store (S17, S17c): its settings in a sheet, then its weeks and sessions. */
+/** The plan of the program in the draft store (S9, S17, S17c): its settings in a sheet, then its weeks and sessions. */
 export function ProgramForm({ draft, clientName, starts, startNote, children }: ProgramFormProps) {
   const [settings, setSettings] = useState(false);
-  const facts = `${clientName ?? 'No client yet'}, ${plural(draft.weeks, 'week')} from ${formatShortDate(draft.startDate)}`;
+  const length = `${plural(draft.weeks, 'week')} from ${formatShortDate(draft.startDate)}`;
+  const facts = clientName === undefined ? length : `${clientName ?? 'No client yet'}, ${length}`;
   return (
     <>
       <EditCard title={draft.name.trim() || 'Untitled program'} info={facts} onPress={() => setSettings(true)} />

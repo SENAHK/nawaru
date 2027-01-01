@@ -2,7 +2,7 @@
 // client's account as sync rows (docs/sync.md §6, docs/screens.md S17). Pure.
 
 import type { EffortScale, GripType } from '@/db/enums';
-import { addDays } from '@/lib/dates';
+import { addDays, diffDays } from '@/lib/dates';
 
 import type { CoachRow } from './api';
 
@@ -19,7 +19,7 @@ export type DosageValues = {
   totalDurationS?: number | null;
 };
 
-const keptColumns = ['finger_count', 'edge_mm', 'support_label', 'tempo', 'target_grade'] as const;
+const keptColumns = ['finger_count', 'edge_mm', 'support_label', 'tempo', 'target_grade', 'is_test'] as const;
 type KeptColumns = Partial<Record<(typeof keptColumns)[number], unknown>>;
 
 export type PrescriptionDraft = {
@@ -28,6 +28,8 @@ export type PrescriptionDraft = {
   dosage: DosageValues;
   /** Target load in kg; negative = assisted, on bodyweight exercises. */
   loadKg: number | null;
+  /** Target load in % of a test, written by a script. The editor can only remove or replace it. */
+  loadPercent?: number;
   effortScale: EffortScale;
   /** Target effort on `effortScale`; null = no target. */
   targetEffort: number | null;
@@ -45,6 +47,8 @@ export type SessionDraft = {
   day: number;
   name: string;
   notes: string;
+  /** Test session. Not shown by the editor, kept by a copy. */
+  isTest?: boolean;
   items: PrescriptionDraft[];
 };
 
@@ -156,7 +160,8 @@ export function moveItem(session: SessionDraft, itemId: string, step: -1 | 1): S
 }
 
 /** Load columns of a prescription from a target in kg. */
-function loadColumns(loadKg: number | null, info: ExerciseInfo | undefined) {
+function loadColumns({ loadKg, loadPercent }: PrescriptionDraft, info: ExerciseInfo | undefined) {
+  if (loadKg == null && loadPercent != null) return { load_mode: 'percent_reference', load_value: loadPercent };
   if (loadKg == null) return { load_mode: 'none', load_value: null };
   if (info?.loadOnBodyweight) {
     return loadKg < 0 ? { load_mode: 'assisted', load_value: -loadKg } : { load_mode: 'added', load_value: loadKg };
@@ -196,6 +201,7 @@ export function draftFromRows(programId: string, rows: CoachRow[]): ProgramDraft
       day: Number(row.day_of_week),
       name: (row.name as string | null) ?? '',
       notes: String(row.notes ?? ''),
+      ...(row.is_test ? { isTest: true } : {}),
       items: prescriptions
         .filter((item) => item.planned_session_id === row.id)
         .sort((a, b) => Number(a.sort) - Number(b.sort))
@@ -204,10 +210,11 @@ export function draftFromRows(programId: string, rows: CoachRow[]): ProgramDraft
           exerciseId: String(item.exercise_id),
           dosage: Object.fromEntries(dosageKeys.map(([key, column]) => [key, (item[column] as number | null) ?? null])),
           loadKg: loadKgOf(item),
+          ...(item.load_mode === 'percent_reference' && item.load_value != null ? { loadPercent: Number(item.load_value) } : {}),
           effortScale: item.effort_scale as EffortScale,
           targetEffort: (item.target_effort as number | null) ?? null,
           gripType: (item.grip_type as GripType | null) ?? null,
-          kept: Object.fromEntries(keptColumns.flatMap((column) => (item[column] == null ? [] : [[column, item[column]]]))),
+          kept: Object.fromEntries(keptColumns.flatMap((column) => (item[column] == null || item[column] === false ? [] : [[column, item[column]]]))),
           notes: String(item.notes ?? ''),
         })),
     }));
@@ -260,6 +267,10 @@ export type SaveOptions = {
   /** Calendar date: on an edited program, past days are left as they are. */
   today: string;
   newId: () => string;
+  /** Scheduled sessions already started or logged: they never move nor go away. */
+  logged?: ReadonlySet<string>;
+  /** Puts an added session after the weeks the athlete shifted, not on its original date. */
+  followShift?: boolean;
 };
 
 /**
@@ -270,7 +281,7 @@ export type SaveOptions = {
  * planned day from that date, past ones included.
  */
 export function programRows(draft: ProgramDraft, options: SaveOptions): CoachRow[] {
-  const { link, exercises, existing, now, today, newId } = options;
+  const { link, exercises, existing, now, today, newId, logged } = options;
   const out: CoachRow[] = [];
   const index = (table: string) => new Map(rowsOf(existing, table).map((row) => [String(row.id), row]));
   const oldPrograms = index('program');
@@ -283,6 +294,11 @@ export function programRows(draft: ProgramDraft, options: SaveOptions): CoachRow
   const isNew = !oldPrograms.has(draft.id);
   const oldEnrollment = oldEnrollments.get(draft.enrollmentId);
   const startMoved = oldEnrollment != null && oldEnrollment.start_date !== draft.startDate;
+
+  // A program stopped by the athlete has no calendar any more.
+  const followed = !oldEnrollment || oldEnrollment.status === 'active' || oldEnrollment.status === 'paused';
+  const upcoming = (row: Row) => String(row.scheduled_date) >= today && !logged?.has(String(row.id));
+  const shifts = options.followShift && oldEnrollment && !startMoved ? weekShifts(scheduled, oldSessions, draft.startDate) : [];
 
   const emit = (t: string, row: Row, before?: Row) => {
     const full = { created_at: before?.created_at ?? now, ...row, updated_at: now };
@@ -347,7 +363,7 @@ export function programRows(draft: ProgramDraft, options: SaveOptions): CoachRow
         day_of_week: session.day,
         sort,
         name: session.name.trim() || null,
-        is_test: (before?.is_test as boolean | undefined) ?? false,
+        is_test: (before?.is_test as boolean | undefined) ?? session.isTest ?? false,
         notes: session.notes.trim(),
       },
       before,
@@ -378,7 +394,7 @@ export function programRows(draft: ProgramDraft, options: SaveOptions): CoachRow
           // The exercise alone sets the side: the coach does not choose it.
           side: info ? (info.unilateral ? 'alternate' : 'both') : ((old?.side as string | null | undefined) ?? null),
           ...Object.fromEntries(dosageKeys.map(([key, column]) => [column, item.dosage[key] ?? null])),
-          ...loadColumns(item.loadKg, info),
+          ...loadColumns(item, info),
           effort_scale: item.effortScale,
           target_effort: item.targetEffort,
           notes: item.notes.trim(),
@@ -390,8 +406,9 @@ export function programRows(draft: ProgramDraft, options: SaveOptions): CoachRow
 
     // Calendar: one scheduled session per planned session.
     const dates = scheduled.filter((row) => row.planned_session_id === session.id);
-    const target = addDays(draft.startDate, (session.week - 1) * 7 + (session.day - 1));
+    const target = addDays(draft.startDate, (session.week - 1 + shiftAt(shifts, session.week)) * 7 + (session.day - 1));
     if (dates.length === 0) {
+      if (!followed) continue;
       if (isNew || startMoved || target >= today) {
         emit('scheduled_session', {
           id: newId(),
@@ -410,7 +427,7 @@ export function programRows(draft: ProgramDraft, options: SaveOptions): CoachRow
         (session.week - Number(before.week_index)) * 7 + (session.day - Number(before.day_of_week));
       if (delta !== 0) {
         for (const row of dates) {
-          if (String(row.scheduled_date) >= today) {
+          if (upcoming(row)) {
             emit('scheduled_session', { ...row, scheduled_date: addDays(String(row.scheduled_date), delta) }, row);
           }
         }
@@ -422,7 +439,7 @@ export function programRows(draft: ProgramDraft, options: SaveOptions): CoachRow
     if (before.program_id !== draft.id || keptSessions.has(id)) continue;
     remove('planned_session', before);
     for (const row of scheduled) {
-      if (row.planned_session_id === id && (startMoved || String(row.scheduled_date) >= today)) remove('scheduled_session', row);
+      if (row.planned_session_id === id && (startMoved || upcoming(row))) remove('scheduled_session', row);
     }
   }
   for (const [id, before] of oldPrescriptions) {
@@ -433,6 +450,25 @@ export function programRows(draft: ProgramDraft, options: SaveOptions): CoachRow
 
   return out;
 }
+
+type WeekShift = { week: number; shift: number };
+
+/** How many weeks later than written each planned week is on the calendar. */
+function weekShifts(scheduled: Row[], sessions: Map<string, Row>, startDate: string): WeekShift[] {
+  return scheduled
+    .flatMap((row) => {
+      const session = sessions.get(String(row.planned_session_id));
+      if (!session) return [];
+      const week = Number(session.week_index);
+      const written = addDays(startDate, (week - 1) * 7 + Number(session.day_of_week) - 1);
+      return [{ week, shift: Math.round(diffDays(written, String(row.scheduled_date)) / 7) }];
+    })
+    // The latest date of a week last: an earlier one was done before the shift.
+    .sort((a, b) => a.week - b.week || a.shift - b.shift);
+}
+
+/** A week with nothing planned follows the one before it. */
+const shiftAt = (shifts: WeekShift[], week: number) => shifts.findLast((entry) => entry.week <= week)?.shift ?? 0;
 
 /** Problems that block saving, in the order the coach meets them. */
 export function draftProblems(draft: ProgramDraft): string[] {

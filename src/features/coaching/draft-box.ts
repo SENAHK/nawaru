@@ -19,6 +19,8 @@ export type DraftStatus = 'saved' | 'saving' | 'local';
 
 export type DraftBoxOptions = {
   storage: { get: () => string | null; set: (value: string) => void };
+  /** Last answer of the server, shown when it cannot be reached. */
+  cache?: { get: () => string | null; set: (value: string) => void };
   transport: { list: () => Promise<DraftRecord[]>; write: (record: DraftRecord) => Promise<void> };
   /** Signed-in account: records waiting for another one are left alone. */
   owner: () => string | null;
@@ -27,7 +29,7 @@ export type DraftBoxOptions = {
 
 type Waiting = { owner: string; record: DraftRecord };
 
-export function createDraftBox({ storage, transport, owner, now }: DraftBoxOptions) {
+export function createDraftBox({ storage, cache, transport, owner, now }: DraftBoxOptions) {
   const waiting = new Map<string, Waiting>(readWaiting(storage.get()));
   /** Latest updated_at seen per draft: a new write is always more recent. */
   const seen = new Map<string, number>();
@@ -40,6 +42,16 @@ export function createDraftBox({ storage, transport, owner, now }: DraftBoxOptio
   const persist = () => storage.set(JSON.stringify([...waiting]));
   const mine = () => [...waiting.values()].filter((entry) => entry.owner === owner());
 
+  function readCache(): DraftRecord[] | null {
+    try {
+      const kept = JSON.parse(cache?.get() ?? 'null') as { owner: string; records: DraftRecord[] } | null;
+      return kept && kept.owner === owner() ? kept.records : null;
+    } catch {
+      return null;
+    }
+  }
+  const writeCache = (records: DraftRecord[]) => cache?.set(JSON.stringify({ owner: owner(), records }));
+
   async function sendWaiting() {
     const tried = new Set<Waiting>();
     for (;;) {
@@ -50,6 +62,8 @@ export function createDraftBox({ storage, transport, owner, now }: DraftBoxOptio
       try {
         await transport.write(entry.record);
         failed.delete(id);
+        const kept = readCache();
+        if (kept) writeCache([...kept.filter((record) => record.id !== id), entry.record]);
         // Edited again meanwhile: the newer copy goes at the next turn.
         if (waiting.get(id) === entry) {
           waiting.delete(id);
@@ -93,10 +107,19 @@ export function createDraftBox({ storage, transport, owner, now }: DraftBoxOptio
       put({ id: content.id, athlete_account_id: athleteId, content, deleted_at: now() });
     },
 
-    /** Every draft, last edited first, with the edits still on this phone. */
+    /** Every draft, last edited first, with the edits still on this phone. Offline, the ones last seen. */
     async list(): Promise<DraftRecord[]> {
       await flush();
-      const records = new Map((await transport.list()).map((record) => [record.id, record]));
+      let listed: DraftRecord[];
+      try {
+        listed = await transport.list();
+        writeCache(listed);
+      } catch (failure) {
+        const kept = readCache();
+        if (!kept) throw failure;
+        listed = kept;
+      }
+      const records = new Map(listed.map((record) => [record.id, record]));
       for (const { record } of mine()) {
         const stored = records.get(record.id);
         if (!stored || record.updated_at >= stored.updated_at) records.set(record.id, record);
@@ -108,6 +131,9 @@ export function createDraftBox({ storage, transport, owner, now }: DraftBoxOptio
         .filter((record) => record.deleted_at == null)
         .sort((a, b) => b.updated_at - a.updated_at);
     },
+
+    /** Drops the offline copy (sign out). */
+    forget: () => cache?.set('null'),
 
     /** Grows with each edit: a list on screen loads again when it changes. */
     edits: () => edits,

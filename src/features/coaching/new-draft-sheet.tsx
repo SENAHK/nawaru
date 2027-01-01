@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useRef } from 'react';
 import { Platform, StyleSheet } from 'react-native';
 
@@ -15,7 +15,7 @@ import { plural } from './client-parts';
 import { followingMonday, type SentProgram } from './compare';
 import { ProgramRow, Rows } from './compare-parts';
 import type { DraftRecord } from './draft-box';
-import { draftBox } from './drafts';
+import { draftBox, ownDraftTarget } from './drafts';
 import { copyProgram, type ProgramDraft } from './program-draft';
 
 /** "6 weeks, 3 sessions a week". */
@@ -25,14 +25,17 @@ export const programFacts = (content: ProgramDraft) =>
 type NewDraftSheetProps = {
   visible: boolean;
   onClose: () => void;
-  athleteId: string;
-  clientName: string;
+  /** Client the copies are for. Undefined: the athlete's own account. */
+  athleteId?: string;
+  title: string;
+  /** Opens a stored draft, or an empty one. */
+  editor: (draftId?: string) => Href;
   programs: SentProgram[];
   drafts: DraftRecord[];
 };
 
-/** Start a draft for a client: from a copy of what they have, or empty. */
-export function NewDraftSheet({ visible, onClose, athleteId, clientName, programs, drafts }: NewDraftSheetProps) {
+/** Start a draft, for a client or for yourself: from a copy of what they have, or empty. */
+export function NewDraftSheet({ visible, onClose, athleteId, title, editor, programs, drafts }: NewDraftSheetProps) {
   const next = useRef<(() => void) | null>(null);
   // iOS cannot push a screen while the sheet is still closing.
   const leave = (open: () => void) => {
@@ -48,12 +51,12 @@ export function NewDraftSheet({ visible, onClose, athleteId, clientName, program
   const copy = (content: ProgramDraft) => {
     const { mondays, defaultMonday } = enrollMondays(today());
     const draft = copyProgram(content, followingMonday(programs, mondays, defaultMonday), uuidv7);
-    draftBox.save(draft, athleteId);
-    leave(() => router.push({ pathname: '/coaching/draft', params: { draftId: draft.id } }));
+    draftBox.save(draft, athleteId ?? ownDraftTarget());
+    leave(() => router.push(editor(draft.id)));
   };
 
   return (
-    <Sheet visible={visible} title={`New draft for ${clientName}`} onClose={onClose} onDismiss={onDismiss}>
+    <Sheet visible={visible} title={title} onClose={onClose} onDismiss={onDismiss}>
       {programs.length + drafts.length > 0 ? (
         <>
           <AppText color="textSecondary">Copy a program and change what you need, or start empty.</AppText>
@@ -80,7 +83,7 @@ export function NewDraftSheet({ visible, onClose, athleteId, clientName, program
       <Button
         title="Start empty"
         size="lg"
-        onPress={() => leave(() => router.push({ pathname: '/coaching/draft', params: { athleteId } }))}
+        onPress={() => leave(() => router.push(editor()))}
       />
     </Sheet>
   );
