@@ -185,6 +185,8 @@ export function FilmTimer({ session, timer, category, onPickGrade, onClose, onSt
         contentContainerStyle={[styles.sets, { paddingBottom: CONTROLS * (paused ? 2 : 1) + insets.bottom + FADE + space[4] }]}>
         <LogParams session={session} />
         <SetsCard session={session} category={category} timerActive onPickGrade={onPickGrade} />
+        {/* A step without a clock has no pause, so stopping is offered under the sets. */}
+        {manual && !paused ? <FilmButton look="card" title="Stop and save" onPress={onStop} /> : null}
       </ScrollView>
 
       <View
@@ -211,11 +213,7 @@ export function FilmTimer({ session, timer, category, onPickGrade, onClose, onSt
               style={styles.flex}
             />
           )}
-          {manual && !paused ? (
-            <SideControl icon={Pause} title="Pause" label="Pause" onPress={() => dispatch('pause')} />
-          ) : (
-            <SideControl icon={SkipForward} title="Skip" label="Next step" onPress={() => dispatch('skip')} />
-          )}
+          <SideControl icon={SkipForward} title="Skip" label="Next step" onPress={() => dispatch('skip')} />
         </View>
       </View>
     </View>
