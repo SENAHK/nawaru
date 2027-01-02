@@ -395,7 +395,7 @@ export function DistributionSections({
         <StatSection title="Failed sets">
           <Card style={styles.cardGap}>
             <AppText>
-              <AppText variant="bodyStrong">{formatPercent(data.failures.rate ?? 0)}</AppText> of sets failed (
+              <AppText variant="bodyStrong">{formatPercent(data.failures.rate ?? 0)}</AppText> of hangs and climbs failed (
               {data.failures.fails} / {data.failures.total})
             </AppText>
             {data.failures.exercises.length > 0 ? (

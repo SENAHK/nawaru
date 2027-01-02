@@ -32,6 +32,14 @@ export function setUnit(dosage: TimerDosage): 'Boulder' | 'Round' | 'Set' {
   return dosage.scheme === 'circuit' ? 'Round' : 'Set';
 }
 
+/** "4 sets", or "3 of 4 sets" when some were not done. */
+export function setsDoneLabel(done: number, dosage: TimerDosage): string {
+  const unit = setUnit(dosage).toLowerCase();
+  const planned = setCount(dosage);
+  if (dosage.scheme !== 'free_duration' && done < planned) return `${done} of ${planned} ${unit}s`;
+  return `${done} ${unit}${done === 1 ? '' : 's'}`;
+}
+
 export type ManualTarget = { count: number; unit: string };
 
 /**

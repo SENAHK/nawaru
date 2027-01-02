@@ -6,7 +6,9 @@ import {
   sessionStatus,
   type SessionStatus,
 } from '@/features/schedule/schedule';
+import { setCount } from '@/features/timer/build-steps';
 import type { TimerDosage } from '@/features/timer/types';
+import { canFail } from '@/lib/can-fail';
 import { addDays, mondayOf, today } from '@/lib/dates';
 import { fullDosageSummary } from '@/lib/dosage-summary';
 
@@ -32,7 +34,10 @@ export type SessionItem = {
   loadLabel: string;
   note: string;
   isTest: boolean;
+  /** `partial`: with failed sets, or fewer sets than planned. */
   state: 'todo' | 'done' | 'partial';
+  /** Sets, rounds or slots done; null before the log, and for a free duration. */
+  setsDone: number | null;
   dosage: TimerDosage;
   /** Load of the exercise in kg, null when there is none or it is unknown. */
   loadKg: number | null;
@@ -211,6 +216,7 @@ function plannedItems(athleteId: string, plannedSessionIds: string[]): Map<strin
       note: rx.notes,
       isTest: rx.isTest,
       state: 'todo',
+      setsDone: null,
       dosage: dosageOf(target.dosageScheme, rx),
       loadKg: load.kg,
       loadOnBodyweight: target.loadOnBodyweight,
@@ -237,6 +243,7 @@ function workoutItems(workoutIds: string[]): Map<string, SessionItem[]> {
       targetEffort: prescription.targetEffort,
       targetScale: prescription.effortScale,
       sets: sql<number>`count(${setLog.id})`,
+      setsDone: sql<number>`count(distinct ${setLog.setIndex})`,
       fails: sql<number>`coalesce(sum(${setLog.result} = 'fail'), 0)`,
     })
     .from(exerciseLog)
@@ -250,6 +257,9 @@ function workoutItems(workoutIds: string[]): Map<string, SessionItem[]> {
 
   for (const row of rows) {
     const { log } = row;
+    const { dosageScheme: scheme, category } = row.exercise;
+    const short = scheme !== 'free_duration' && row.setsDone < setCount(dosageOf(scheme, log));
+    const failed = row.fails > 0 && canFail(scheme, category);
     const percent = row.loadMode === 'percent_reference' && row.loadValue != null;
     const load = resolveLoad(
       log.targetLoadKg == null ? 'none' : 'added',
@@ -274,7 +284,8 @@ function workoutItems(workoutIds: string[]): Map<string, SessionItem[]> {
             : load.label,
       note: row.note ?? '',
       isTest: row.isTest ?? false,
-      state: row.sets === 0 ? 'todo' : row.fails > 0 ? 'partial' : 'done',
+      state: row.sets === 0 ? 'todo' : failed || short ? 'partial' : 'done',
+      setsDone: row.sets === 0 || scheme === 'free_duration' ? null : row.setsDone,
       dosage: dosageOf(row.exercise.dosageScheme, log),
       loadKg: log.targetLoadKg,
       loadOnBodyweight: row.exercise.loadOnBodyweight,

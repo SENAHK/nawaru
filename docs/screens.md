@@ -209,7 +209,7 @@ Même écran pour une séance prévue (`scheduled_session`) et pour un workout l
 | Résumé | `DosageSummary` complet : dosage, bord, prise, côté |
 | Charge | Résolue selon §3.1 |
 | Note | Note de l'auteur, en `bodySm` italique, si présente |
-| État | `To do`, `Done` (coche `success`), `Partial` (si des sets échoués) |
+| État | `To do`, `Done` (coche `success`), `Partial` (moins de sets que prévu : `3 of 4 sets` ; ou des sets échoués, doigts et blocs seulement) |
 | Actions | `Start` (ouvre S4 et lance le timer) ; `Log` (ouvre S5, sans timer) est toujours accessible via le menu de la carte |
 
 En bas de liste : `Add exercise` (S6, ajoute un exercice libre à ce workout).
@@ -244,7 +244,7 @@ Mise en page propre au thème Film (docs/design-system.md §2.0). S'ouvre après
 - Chiffres : sets, minutes de grimpe ou exercices, effort (RPE). Puis `New best` (records battus, jamais une première fois), `Not done` (exercices restants, ouvre la séance) et l'avancement du programme avec la prochaine date.
 - `Done` revient aux onglets ; `Review` ouvre la séance ; `Resume` rouvre une séance arrêtée (`ended_at` remis à `null`).
 
-Dans la séance Film, `Change date` n'existe pas. Dans l'exercice Film, les séries forment un tableau (reps ou temps, charge, coche) dont les `−` / `+` sont toujours visibles (un seul bloc discret par valeur, sans fond propre aux boutons) ; un tap sur la coche passe de à faire à faite, puis ratée, puis à faire. Le timer Film occupe le haut de l'écran (compte à rebours de 156 pt) et garde dessous les mêmes blocs prise, edge, charge et séries, modifiables en cours de route. Dès qu'une série est cochée, `Save exercise` n'enregistre que les séries cochées, sinon `Log all N sets` les enregistre toutes.
+Dans la séance Film, `Change date` n'existe pas. Dans l'exercice Film, les séries forment un tableau (reps ou temps, charge, coche) dont les `−` / `+` sont toujours visibles (un seul bloc discret par valeur, sans fond propre aux boutons) ; un tap sur la coche passe de à faire à faite, puis ratée (doigts et blocs seulement), puis à faire, aussi pendant le timer. Une série passée avec `Skip` a sa case vide en pointillés et sa ligne grisée ; elle n'est pas enregistrée. Le timer Film occupe le haut de l'écran (compte à rebours de 156 pt) et garde dessous les mêmes blocs prise, edge, charge et séries, modifiables en cours de route. Dès qu'une série est cochée, `Save exercise` n'enregistre que les séries cochées, sinon `Log all N sets` les enregistre toutes.
 
 ### S4 Exercise (timer + log)
 
@@ -513,7 +513,7 @@ Les quatre dernières cartes forment une grille 2 × 2 sous `Training load`.
 Sous chaque bloc, la période en clair (`Weekly average over 5 weeks`, `Week of 7 Dec`, `Week 3: the week selected in the chart`, `Total over 5 weeks`). Les échecs restent toujours le total.
 - `Muscles` : barres horizontales des sets effectifs par muscle (primaire = 1, secondaire = 0,5), les 6 premiers puis `Show all N`.
 - `Grips` : temps sous tension par type de prise, puis par nombre de doigts (si plus d'un).
-- `Failed sets` : `8% of sets failed (12 / 150)`, puis les exercices qui ont des échecs, par taux décroissant (`Max hang · 3 / 18`). Les durées libres ne comptent pas.
+- `Failed sets` : `8% of hangs and climbs failed (12 / 150)`, puis les exercices qui ont des échecs, par taux décroissant (`Max hang · 3 / 18`). Doigts et blocs seulement : la muscu et les durées libres ne comptent pas.
 
 État vide : `No sets yet`.
 
@@ -607,7 +607,7 @@ Menu `…` : `Stop coaching` (confirmation : les programmes restent chez le clie
 
 ### S19 Session log (coach)
 
-`src/app/coaching/log.tsx`, lecture seule. Charge, effort, séries faites sur prévues, note du client. Par exercice : cible, effort, séries (une seule ligne si elles sont toutes identiques et réussies, sinon une ligne par série avec `Done` ou `Failed`), blocs en pastilles de cotation, `Not logged` si rien n'a été noté. `Last time` ouvre la fois précédente de la même séance.
+`src/app/coaching/log.tsx`, lecture seule. Charge, effort, séries faites sur prévues, note du client. Par exercice : cible, effort, séries (une seule ligne si elles sont toutes identiques et réussies, sinon une ligne par série avec `Done` ou `Failed`, ce dernier pour les doigts et les blocs seulement), `3 of 4 sets` s'il en manque, blocs en pastilles de cotation, `Not logged` si rien n'a été noté. `Last time` ouvre la fois précédente de la même séance.
 
 ### S17 Program editor (coach, version simple)
 

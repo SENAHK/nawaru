@@ -50,6 +50,7 @@ import { getGlobalStats, getProgramStats, getProgramStatsHeader, getPyramid } fr
 import { BackupError, exportBackup, importBackup, validateBackup } from '../../src/db/backup';
 import { updateProfile } from '../../src/db/queries/profile';
 import { seedDatabase, syncCatalog } from '../../src/db/seed';
+import { setCount } from '../../src/features/timer/build-steps';
 import { addClimbRow, buildPlannedRows, removeClimbRow } from '../../src/features/timer/rows';
 import { countsAsDone } from '../../src/features/schedule/schedule';
 import { addDays, mondayOf, today } from '../../src/lib/dates';
@@ -130,6 +131,12 @@ describe('database flow', () => {
       done: true,
     }));
     const details = { ...log.details, effortValue: 9, notes: '  Felt strong  ' };
+    saveLog(exerciseLogId, rows, details, log.gradeSystem);
+    // A set not done: the session says how many were, out of the planned ones.
+    saveLog(exerciseLogId, rows.slice(0, 1), details, log.gradeSystem);
+    const [short] = getScheduledSessions({ scheduledSessionId: session.scheduledSessionId! });
+    assert.deepEqual([short.items[1].state, short.items[1].setsDone, setCount(short.items[1].dosage)], ['partial', 1, 3]);
+    assert.equal(getExerciseHistory(log.exerciseId)[0].setsLabel, '1 of 3 sets');
     saveLog(exerciseLogId, rows, details, log.gradeSystem);
     // Saving twice must not duplicate anything.
     const created = saveLog(exerciseLogId, rows, details, log.gradeSystem);
@@ -316,7 +323,8 @@ describe('database flow', () => {
     saveLog(exerciseLogId, rows, { ...log.details, effortValue: 2, notes: 'Heavy' }, log.gradeSystem);
     const before = getFreeWorkouts({ from: today(), to: today() })[0];
     const item = () => getFreeWorkouts({ from: today(), to: today() })[0].items.find((i) => i.exerciseLogId === exerciseLogId)!;
-    assert.equal(item().state, 'partial');
+    // A strength set marked failed by an older version of the app still counts as done.
+    assert.equal(item().state, 'done');
     assert.equal(hasLoggedSets(exerciseLogId), true);
 
     clearLog(exerciseLogId);

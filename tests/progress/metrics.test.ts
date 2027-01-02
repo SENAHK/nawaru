@@ -149,7 +149,8 @@ describe('training stats', () => {
     assert.equal(timeUnderTension(repeaters), 70);
     const result = failures([workout({ logs: [hangs, pullUps] })]);
     assert.equal(result.fails, 1);
-    assert.equal(result.total, 5);
+    // The pull-ups are not among them: a strength set is done or not done.
+    assert.equal(result.total, 3);
     assert.deepEqual(result.exercises.map((row) => row.name), ['Max hang']);
   });
 

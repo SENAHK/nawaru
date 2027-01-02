@@ -66,7 +66,7 @@ export function ExerciseHistory({ exerciseId }: { exerciseId: string }) {
             title={formatShortDate(entry.date)}
             subtitle={[
               entry.summary,
-              `${entry.sets} ${entry.sets === 1 ? 'set' : 'sets'}${entry.fails > 0 ? ` · ${entry.fails} failed` : ''}`,
+              `${entry.setsLabel}${entry.fails > 0 ? ` · ${entry.fails} failed` : ''}`,
             ].join(' · ')}
             right={
               <View style={styles.entryRight}>

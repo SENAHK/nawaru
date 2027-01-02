@@ -6,8 +6,9 @@ import { Card } from '@/components/card';
 import { categoryIcons } from '@/components/category-icon';
 import { IconCircle } from '@/components/icon-circle';
 import type { EffortScale } from '@/db/enums';
-import { formatNumber } from '@/features/stats/format';
 import { effectiveSets } from '@/features/stats/metrics';
+import { setsDoneLabel } from '@/features/timer/labels';
+import { canFail } from '@/lib/can-fail';
 import { fullDosageSummary } from '@/lib/dosage-summary';
 import { formatEffort } from '@/lib/effort';
 import { formatDuration, formatLoad } from '@/lib/format';
@@ -73,7 +74,7 @@ export function ExerciseLogCard({ log }: { log: ClientLog }) {
       ) : (
         <>
           {free && session.durationS != null ? <AppText>{formatDuration(session.durationS)} done</AppText> : null}
-          {climbs.length > 0 ? <Climbs sets={climbs} /> : free ? null : <Sets log={log} />}
+          {climbs.length > 0 ? <Climbs sets={climbs} done={free ? null : setsDone(log)} /> : free ? null : <Sets log={log} />}
         </>
       )}
       {log.notes.trim() ? <AppText variant="bodySm">“{log.notes.trim()}”</AppText> : null}
@@ -94,20 +95,24 @@ function Result({ success }: { success: boolean }) {
   );
 }
 
+const setsDone = (log: ClientLog) =>
+  setsDoneLabel(effectiveSets(log), { scheme: log.scheme, side: log.side, ...log.dosage });
+
 function Sets({ log }: { log: ClientLog }) {
   const { colors } = useTheme();
   const [first] = log.sets;
+  const failable = canFail(log.scheme, log.category);
+  const counted = setsDone(log);
   const text = setText(log, first);
   const same = log.sets.every(
-    (set) => set.result === 'success' && set.effortValue == null && setText(log, set) === text,
+    (set) => (set.result === 'success' || !failable) && set.effortValue == null && setText(log, set) === text,
   );
   // Nothing to compare between the sets: one line says it all.
   if (same) {
-    const count = effectiveSets(log);
     return (
       <View style={styles.setRow}>
         <AppText style={styles.flex}>
-          {[`${formatNumber(count)} ${count === 1 ? 'set' : 'sets'}`, text].filter(Boolean).join(' × ')}
+          {[counted, text].filter(Boolean).join(' × ')}
         </AppText>
         <Result success />
       </View>
@@ -129,15 +134,18 @@ function Sets({ log }: { log: ClientLog }) {
               {effortText(log.effortScale, set.effortValue)}
             </AppText>
           ) : null}
-          <Result success={set.result === 'success'} />
+          <Result success={set.result === 'success' || !failable} />
         </View>
       ))}
+      <AppText variant="bodySm" color="textSecondary">
+        {counted}
+      </AppText>
     </View>
   );
 }
 
 /** Climbs as chips: filled with a tick when sent, outlined when not. */
-function Climbs({ sets }: { sets: ClientSet[] }) {
+function Climbs({ sets, done }: { sets: ClientSet[]; done: string | null }) {
   const { colors } = useTheme();
   const sent = sets.filter((set) => set.result === 'success').length;
   return (
@@ -165,7 +173,7 @@ function Climbs({ sets }: { sets: ClientSet[] }) {
         })}
       </View>
       <AppText variant="bodySm" color="textSecondary">
-        {sent} of {sets.length} sent
+        {[`${sent} of ${sets.length} sent`, done].filter(Boolean).join(' · ')}
       </AppText>
     </>
   );

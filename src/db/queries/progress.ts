@@ -15,7 +15,9 @@ import {
   type HangSeries,
   type LoggedExercise,
 } from '@/features/progress/stats';
+import { setsDoneLabel } from '@/features/timer/labels';
 import type { TimerDosage } from '@/features/timer/types';
+import { canFail } from '@/lib/can-fail';
 import { addDays, mondayOf } from '@/lib/dates';
 import { dosageSummary } from '@/lib/dosage-summary';
 
@@ -99,6 +101,8 @@ export type HistoryEntry = {
   date: string;
   summary: string;
   sets: number;
+  /** "4 sets", "3 of 4 sets". */
+  setsLabel: string;
   fails: number;
   bestKg: number | null;
   loadOnBodyweight: boolean;
@@ -117,9 +121,11 @@ export function getExerciseHistory(exerciseId: string): HistoryEntry[] {
     .select({
       log: exerciseLog,
       scheme: exercise.dosageScheme,
+      category: exercise.category,
       loadOnBodyweight: exercise.loadOnBodyweight,
       date: workout.performedOn,
-      sets: sql<number>`count(${setLog.id})`,
+      // Left and right, or the climbs of a round, count once.
+      sets: sql<number>`count(distinct ${setLog.setIndex})`,
       fails: sql<number>`coalesce(sum(${setLog.result} = 'fail'), 0)`,
       bestKg: sql<number | null>`max(case when ${setLog.result} = 'success' then ${setLog.loadKg} end)`,
     })
@@ -148,7 +154,8 @@ export function getExerciseHistory(exerciseId: string): HistoryEntry[] {
       date: row.date,
       summary: dosageSummary(dosage),
       sets: row.sets,
-      fails: row.fails,
+      setsLabel: setsDoneLabel(row.sets, dosage),
+      fails: canFail(row.scheme, row.category) ? row.fails : 0,
       bestKg: row.bestKg,
       loadOnBodyweight: row.loadOnBodyweight,
       gripKey: gripSetupKey(row.log),

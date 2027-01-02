@@ -225,7 +225,7 @@ function describe(week: WeekStats, metric: WeeklyMetric): string {
     case 'effort':
       return week.rpe == null ? 'No effort logged' : `RPE ${formatNumber(Math.round(week.rpe * 10) / 10)}`;
     case 'fails':
-      return week.failRate == null ? 'No sets' : `${formatPercent(week.failRate)} of sets failed`;
+      return week.failRate == null ? 'No hangs or climbs' : `${formatPercent(week.failRate)} of hangs and climbs failed`;
   }
 }
 

@@ -66,7 +66,7 @@ const sameResult = (result: StepResult, step: Step) =>
   result.setIndex === step.setIndex && result.repIndex === step.repIndex && result.side === step.side;
 
 /** Records what happened on the current step if it is an effort step. */
-function closeStep(state: TimerState, completed: boolean, at: number): TimerState {
+function closeStep(state: TimerState, completed: boolean, at: number, skipped = false): TimerState {
   const step = currentStep(state);
   if (!step || step.phase !== 'on') return state;
 
@@ -79,6 +79,7 @@ function closeStep(state: TimerState, completed: boolean, at: number): TimerStat
     repIndex: step.repIndex,
     side: step.side,
     completed,
+    ...(skipped ? { skipped } : {}),
     elapsedS,
   };
   return { ...state, results: [...state.results.filter((r) => !sameResult(r, step)), result] };
@@ -136,11 +137,11 @@ export function resume(state: TimerState, now: number): TimerState {
   };
 }
 
-/** Leaves the current step early. A skipped effort step counts as not completed. */
+/** Leaves the current step early. A skipped effort step counts as not done. */
 export function skip(state: TimerState, now: number): TimerState {
   if (!isActive(state)) return state;
   const at = clock(state, now);
-  return enterStep(closeStep(state, false, at), state.stepIndex + 1, now);
+  return enterStep(closeStep(state, false, at, true), state.stepIndex + 1, now);
 }
 
 /** Restarts the current step, or goes to the previous one when pressed early. */

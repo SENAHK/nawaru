@@ -23,6 +23,8 @@ export type LogRow = {
   done: boolean;
   /** Values changed by hand are never overwritten by the timer. */
   edited: boolean;
+  /** Passed without being done: left unticked and not saved. */
+  skipped?: boolean;
 };
 
 const rowKey = (setIndex: number, side: StepSide | null, itemIndex: number | null) =>
@@ -104,60 +106,84 @@ function plannedDuration(dosage: TimerDosage): number | null {
   return null;
 }
 
+/** A climb checked on its own only fills its own row. */
+const isResultOf = (result: StepResult, row: LogRow, dosage: TimerDosage) =>
+  result.setIndex === row.setIndex &&
+  result.side === row.side &&
+  (dosage.scheme !== 'circuit' || result.repIndex == null || result.repIndex === row.itemIndex);
+
 /**
- * Writes the timer results into the rows. With `final` (timer stopped), sets
- * that were never started are dropped.
+ * Writes the timer results into the rows. A set skipped, or stopped before it
+ * counts, stays unticked. With `final` (timer stopped), only ticked sets are
+ * kept. `failable`: see `canFail`.
  */
 export function applyTimerResults(
   rows: LogRow[],
   dosage: TimerDosage,
   results: StepResult[],
   final: boolean,
+  failable: boolean,
 ): LogRow[] {
   const lastStartedSet = results.reduce((max, result) => Math.max(max, result.setIndex), 0);
+  const short = failable ? 'fail' : 'success';
 
   const updated = rows.map((row): LogRow => {
-    const own = results.filter(
-      (r) =>
-        r.setIndex === row.setIndex &&
-        r.side === row.side &&
-        // A climb checked on its own only fills its own row.
-        (dosage.scheme !== 'circuit' || r.repIndex == null || r.repIndex === row.itemIndex),
-    );
-    if (own.length === 0) return row;
+    const own = results.filter((result) => isResultOf(result, row, dosage));
+    // Not reached yet, or played again after Back.
+    if (own.length === 0) return row.skipped ? { ...row, skipped: false, edited: false } : row;
+    // Unticked by hand after the timer counted it.
+    if (row.skipped && row.edited) return row;
+    const [result] = own;
 
     switch (dosage.scheme) {
       case 'intervals': {
         const repsDone = own.filter((r) => r.completed).length;
         const closed = own.length >= (dosage.reps ?? 0) || final || lastStartedSet > row.setIndex;
+        if (closed && repsDone === 0) return notDone(row);
         const complete = repsDone >= (dosage.reps ?? 0);
-        return fill(row, { reps: repsDone, result: complete ? 'success' : 'fail' }, closed);
+        return fill(row, { reps: repsDone, result: complete ? 'success' : short }, closed);
       }
       case 'isometric':
-      case 'free_duration': {
-        const [result] = own;
-        return fill(
-          row,
-          { durationS: result.elapsedS, result: result.completed ? 'success' : 'fail' },
-          true,
-        );
-      }
+        if (result.skipped || (!result.completed && result.elapsedS === 0)) return notDone(row);
+        return fill(row, { durationS: result.elapsedS, result: result.completed ? 'success' : short }, true);
+      case 'free_duration':
+        // Ended early, it still happened: only its time changes.
+        return fill(row, { durationS: result.elapsedS, result: 'success' }, true);
       default:
-        // reps, circuit, slots: the set happened; values stay as prescribed.
-        return fill(row, { result: own[0].completed ? 'success' : 'fail' }, true);
+        // reps, circuit, slots: done once checked; values stay as prescribed.
+        return result.completed ? fill(row, { result: 'success' }, true) : notDone(row);
     }
   });
 
-  return final ? updated.filter((row) => row.done || row.edited) : updated;
+  return final ? updated.filter((row) => row.done) : updated;
 }
 
 function fill(row: LogRow, values: Partial<LogRow>, done: boolean): LogRow {
-  return row.edited ? { ...row, done: row.done || done } : { ...row, ...values, done };
+  const next = row.edited ? { ...row, done: row.done || done } : { ...row, ...values, done };
+  return row.skipped ? { ...next, skipped: false } : next;
 }
 
-/** Index of the first row that is not done: the set in progress. */
+/** Passed without being done. A set ticked by hand stays ticked. */
+const notDone = (row: LogRow): LogRow =>
+  row.edited && row.done ? row : { ...row, result: 'success', done: false, skipped: true };
+
+/** The set in progress: the first one neither done nor skipped. */
 export function currentRowKey(rows: LogRow[]): string | null {
-  return rows.find((row) => !row.done)?.key ?? null;
+  return rows.find((row) => !row.done && !row.skipped)?.key ?? null;
+}
+
+/** Saved sets in their place among the planned ones: those missing were not done. */
+export function mergeSavedRows(planned: LogRow[], saved: LogRow[]): LogRow[] {
+  const keyOf = (row: LogRow) => rowKey(row.setIndex, row.side, row.itemIndex);
+  const plannedKeys = new Set(planned.map(keyOf));
+  const lastPlanned = planned.reduce((max, row) => Math.max(max, row.setIndex), 0);
+  // Logged another way (other sides, other rounds): nothing to compare.
+  if (saved.some((row) => row.setIndex <= lastPlanned && !plannedKeys.has(keyOf(row)))) return saved;
+  const savedByKey = new Map(saved.map((row) => [keyOf(row), row]));
+  return [
+    ...planned.map((row) => savedByKey.get(keyOf(row)) ?? { ...row, skipped: true }),
+    ...saved.filter((row) => !plannedKeys.has(keyOf(row))),
+  ];
 }
 
 /** Adds one set (all its sides / climbs) after the last one. */
@@ -215,9 +241,19 @@ export function removeClimbRow(rows: LogRow[], key: string): LogRow[] {
     .map((row) => (row.setIndex > removed.setIndex ? { ...row, setIndex: row.setIndex - 1 } : row));
 }
 
-/** State of a set after a tap on its tick: to do, done, missed, to do. */
-export function nextTick({ done, result }: Pick<LogRow, 'done' | 'result'>): Pick<LogRow, 'done' | 'edited' | 'result'> {
+/** State of a set after a tap on its tick: to do, done, failed when it can be, to do. */
+export function nextTick(
+  { done, result }: Pick<LogRow, 'done' | 'result'>,
+  failable: boolean,
+): Pick<LogRow, 'done' | 'edited' | 'result'> {
   if (!done) return { done: true, edited: true, result: 'success' };
-  if (result === 'success') return { done: true, edited: true, result: 'fail' };
+  if (failable && result === 'success') return { done: true, edited: true, result: 'fail' };
   return { done: false, edited: false, result: 'success' };
+}
+
+/** Taps the tick of a set. One the timer already passed stays unticked until the next tap. */
+export function tapTick(row: LogRow, dosage: TimerDosage, results: StepResult[], failable: boolean): LogRow {
+  const next = nextTick(row, failable);
+  const passed = !next.done && results.some((result) => isResultOf(result, row, dosage));
+  return { ...row, ...next, edited: next.edited || passed, skipped: passed };
 }

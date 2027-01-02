@@ -245,7 +245,7 @@ Une ligne = une unité réalisée : un set (reps, isométrie, intervalles), un b
 | `duration_s` | int nullable | |
 | `load_kg` | real nullable | Charge réelle (négative = délestage) |
 | `grade`, `grade_system` | text nullable | Cotation saisie et système utilisé |
-| `result` | enum | `success`, `fail` ; pré-rempli à `success` |
+| `result` | enum | `success`, `fail` (doigts et blocs seulement) ; pré-rempli à `success`. Une série passée n'a pas de ligne |
 | `effort_value` | real nullable | Si effort par set |
 
 ### `reference` (résultats de tests)

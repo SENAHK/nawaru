@@ -13,6 +13,7 @@ import type {
   Side,
 } from '@/db/enums';
 import { categories } from '@/db/enums';
+import { canFail } from '@/lib/can-fail';
 import { addDays, diffDays, mondayOf } from '@/lib/dates';
 import { boulderGrades, type BoulderGradeSystem } from '@/lib/grades';
 
@@ -353,14 +354,14 @@ const sortShares = <T extends Share>(shares: T[]): T[] =>
 
 export type FailureRow = { exerciseId: string; name: string; fails: number; total: number };
 
-/** Failed sets: the overall rate and the exercises with the most failures. */
+/** Failed sets, among those that can be (`canFail`): the overall rate and the exercises with the most failures. */
 export function failures(workouts: StatWorkout[]): { rate: number | null; fails: number; total: number; exercises: FailureRow[] } {
   const byExercise = new Map<string, FailureRow>();
   let fails = 0;
   let total = 0;
   for (const log of workouts.flatMap((workout) => workout.logs)) {
     // A free duration has no attempt to fail.
-    if (log.scheme === 'free_duration') continue;
+    if (log.scheme === 'free_duration' || !canFail(log.scheme, log.category)) continue;
     const row = byExercise.get(log.exerciseId) ?? { exerciseId: log.exerciseId, name: log.exerciseName, fails: 0, total: 0 };
     for (const set of log.sets) {
       row.total += 1;

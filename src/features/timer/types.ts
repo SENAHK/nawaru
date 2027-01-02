@@ -42,6 +42,8 @@ export type StepResult = {
   side: StepSide | null;
   /** False when skipped or stopped before the end. */
   completed: boolean;
+  /** Left with Skip: the set was not done. */
+  skipped?: boolean;
   elapsedS: number;
 };
 

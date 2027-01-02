@@ -19,6 +19,8 @@ import {
   useSessionAction,
 } from '@/features/session/session-action';
 import { FloatingSessionBar } from '@/features/session/session-bar';
+import { setCount } from '@/features/timer/build-steps';
+import { setsDoneLabel } from '@/features/timer/labels';
 import { useSession } from '@/features/timer/store';
 import { effortTitles, formatEffort } from '@/lib/effort';
 import { formatDate } from '@/lib/format';
@@ -305,10 +307,18 @@ function LoggedStrip({ category }: { category: SessionItem['category'] }) {
 
 function DoneRow({ item, onPress }: { item: SessionItem; onPress: () => void }) {
   const film = useFilm();
+  const note =
+    item.state !== 'partial'
+      ? null
+      : item.setsDone != null && item.setsDone < setCount(item.dosage)
+        ? setsDoneLabel(item.setsDone, item.dosage)
+        : item.category === 'climbing'
+          ? 'Some climbs not sent'
+          : 'Some sets failed';
   return (
     <PressableScale
       accessibilityRole="button"
-      accessibilityLabel={`${item.name}, ${item.state === 'partial' ? 'done with failed sets' : 'done'}`}
+      accessibilityLabel={[item.name, 'done', note].filter(Boolean).join(', ')}
       accessibilityHint="Edits the log"
       onPress={onPress}
       style={styles.doneRow}>
@@ -317,9 +327,9 @@ function DoneRow({ item, onPress }: { item: SessionItem; onPress: () => void }) 
       </View>
       <View style={styles.flex}>
         <AppText variant="bodyStrong">{item.name}</AppText>
-        {item.state === 'partial' ? (
+        {note ? (
           <AppText variant="caption" color="textSecondary">
-            Some sets missed
+            {note}
           </AppText>
         ) : null}
       </View>

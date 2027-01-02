@@ -87,6 +87,7 @@ type TimerState = {
 type StepResult = {
   stepIndex: number;
   completed: boolean;           // false si passée (Skip) ou arrêtée en cours
+  skipped?: boolean;            // true si passée (Skip) : pas faite
   elapsedS: number;             // durée réellement tenue
 };
 ```
@@ -102,7 +103,7 @@ Temps restant affiché = `stepEndsAt - now` (ou `stepEndsAt - pausedAt` en pause
 | `completeManual` | `running`, étape manuelle | Clôture l'étape (`completed = true`), passe à la suivante à `now` |
 | `pause` | `running` | `paused`, `pausedAt = now` |
 | `resume` | `paused` | `running` ; `stepStartedAt` et `stepEndsAt` sont décalés de `now - pausedAt` |
-| `skip` | `running` ou `paused` | Clôture l'étape en cours et passe à la suivante à `now`. Une étape d'effort passée est enregistrée `completed = false` avec le temps tenu |
+| `skip` | `running` ou `paused` | Clôture l'étape en cours et passe à la suivante à `now`. Une étape d'effort passée est enregistrée `completed = false`, `skipped = true` : sa case reste vide |
 | `back` | `running` ou `paused` | Redémarre l'étape en cours à `now`. Dans les 2 premières secondes d'une étape, revient à l'étape précédente et la redémarre. Le résultat déjà enregistré d'une étape d'effort rejouée est remplacé |
 | `addRest(30)` | `running` ou `paused`, phase `rest` | `stepEndsAt += 30 000` |
 | `stop` | `running` ou `paused` | `stopped` ; l'étape d'effort en cours est enregistrée `completed = false` |
@@ -206,17 +207,27 @@ L'état actif est enregistré dans une table locale `active_timer`, à une seule
 
 ## 6. Remplissage du log en direct
 
-Le log est affiché sous le timer (S4) et se remplit au fil des étapes : à chaque set clôturé, `results` met à jour la ligne correspondante. Les sets à venir restent pré-remplis avec les valeurs prescrites ; à `stopped`, ceux qui n'ont pas été commencés sont retirés. Charge, prise et bord viennent de la prescription selon l'ordre de `specs.md` §5.
+Le log est affiché sous le timer (S4) et se remplit au fil des étapes : à chaque set clôturé, `results` met à jour la ligne correspondante. Les sets à venir restent pré-remplis avec les valeurs prescrites ; à `stopped`, ceux qui ne sont pas cochés sont retirés. Charge, prise et bord viennent de la prescription selon l'ordre de `specs.md` §5.
 
 Une valeur modifiée à la main par l'athlète n'est plus écrasée par le timer. Rien n'est écrit dans `set_log` avant `Save` : jusque-là, les lignes vivent dans l'état de l'écran et dans `active_timer`.
+
+Trois états, sans nouvelle valeur en base :
+
+| État | Affichage | Enregistré |
+| --- | --- | --- |
+| Fait | Coche colorée | La ligne, `success` |
+| Raté | Croix rouge | La ligne, `fail`, avec le temps ou les reps tenus |
+| Passé | Case vide, ligne grisée | Rien |
+
+Seuls les doigts (suspensions chronométrées) et les blocs peuvent être ratés (`canFail`, `src/lib/can-fail.ts`). Une série de muscu est faite, avec les reps ou le temps obtenus, ou ne l'est pas. Une case vidée à la main pendant le timer le reste ; `Back` sur une série passée la remet à faire. Rouvrir un log montre les séries prévues qui manquent, cases vides.
 
 | Schéma | Une ligne par | Valeurs |
 | --- | --- | --- |
 | `reps` | Set terminé (`Set done`) | `reps_done` = reps prescrites, `success` |
-| `isometric` | Set commencé | `duration_s` = temps tenu ; `success` si complet, sinon `fail` |
-| `intervals` | Set commencé | `reps_done` = nombre de `on` complets ; `success` si toutes les reps, sinon `fail` |
+| `isometric` | Set commencé, pas passé | `duration_s` = temps tenu ; `success` si complet, sinon `fail` pour les doigts |
+| `intervals` | Set avec au moins un `on` complet | `reps_done` = nombre de `on` complets ; `success` si toutes les reps, sinon `fail` |
 | `circuit` | Bloc de chaque tour terminé (avec `off_s` : chaque montée cochée) | `items_per_round` lignes par tour, `success`, cotation vide. Avec `off_s`, la cotation choisie sur une montée remplit les autres montées du bloc |
-| `slots` | Créneau commencé | `success`, cotation vide |
+| `slots` | Créneau terminé | `success`, cotation vide |
 | `free_duration` | (aucune) | La durée écoulée pré-remplit la durée totale ; la liste de blocs reste vide |
 
 En `alternate`, chaque set produit deux lignes (`left`, `right`), chacune selon la règle ci-dessus.
@@ -235,7 +246,7 @@ Exemple : arrêt d'un Repeaters pendant la rep 3 du set 4 → sets 1 à 3 avec `
 | `Back` | Toujours |
 | `Pause` / `Resume` | Étapes chronométrées |
 | `Skip` | Toujours |
-| `Set done` / `Round done` (coche) | Étapes manuelles, à la place de `Pause` ; `Skip` reste disponible et compte le set comme non fait |
+| `Set done` / `Round done` (coche) | Étapes manuelles, à la place de `Pause` ; `Skip` reste disponible et laisse la case du set vide |
 | `+30s` | Phase `rest` |
 | `Stop and save` | En pause, au-dessus des commandes ; sur une étape manuelle, sous la liste des sets |
 

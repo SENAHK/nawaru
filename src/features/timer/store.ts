@@ -16,6 +16,7 @@ import {
   type LogSessionData,
   type SavedReference,
 } from '@/db/queries/log';
+import { canFail } from '@/lib/can-fail';
 
 import { keepAwakeWithSilence, loadSounds, playCue, stopSilence, unloadSounds } from './audio';
 import { buildSteps, setCount, withSetCount } from './build-steps';
@@ -28,11 +29,12 @@ import {
   addSetRows,
   applyTimerResults,
   buildPlannedRows,
-  nextTick,
+  mergeSavedRows,
   pickGrade,
   prefillGrades,
   removeClimbRow,
   removeLastSetRows,
+  tapTick,
   type LogRow,
 } from './rows';
 import type { TimerDosage, TimerState } from './types';
@@ -79,10 +81,9 @@ const isActive = (timer: TimerState | null) =>
   timer?.status === 'running' || timer?.status === 'paused';
 
 function rowsFromSaved(data: LogSessionData): LogRow[] {
-  if (data.savedSets.length === 0) {
-    return prefillGrades(buildPlannedRows(data.dosage, data.targetLoadKg), data.dosage, data.lastGrades);
-  }
-  return data.savedSets.map((set) => ({
+  const planned = buildPlannedRows(data.dosage, data.targetLoadKg);
+  if (data.savedSets.length === 0) return prefillGrades(planned, data.dosage, data.lastGrades);
+  const saved = data.savedSets.map((set): LogRow => ({
     key: set.id,
     setIndex: set.setIndex,
     itemIndex: set.itemIndex,
@@ -95,7 +96,10 @@ function rowsFromSaved(data: LogSessionData): LogRow[] {
     done: true,
     edited: true,
   }));
+  return data.dosage.scheme === 'free_duration' ? saved : mergeSavedRows(planned, saved);
 }
+
+const failable = ({ dosage, category }: Pick<Session, 'dosage' | 'category'>) => canFail(dosage.scheme, category);
 
 /** Opens the session for an exercise log, reusing the running one if it is the same. */
 export function openSession(exerciseLogId: string): Session | null {
@@ -198,7 +202,7 @@ function commitTimer(
   session = {
     ...session,
     timer: next,
-    rows: applyTimerResults(session.rows, session.dosage, next.results, next.status === 'stopped'),
+    rows: applyTimerResults(session.rows, session.dosage, next.results, next.status === 'stopped', failable(session)),
     dirty: true,
   };
   persist();
@@ -251,12 +255,14 @@ export function editRow(key: string, values: RowValues): void {
   emit();
 }
 
-/** One tap further for a set: done, then missed, then back to do. The timer never overwrites a ticked set. */
+/** One tap further for a set (`nextTick`). The timer never overwrites it. */
 export function cycleRow(key: string): void {
   if (!session) return;
+  const { dosage, timer } = session;
+  const canBeFailed = failable(session);
   session = {
     ...session,
-    rows: session.rows.map((row) => (row.key === key ? { ...row, ...nextTick(row) } : row)),
+    rows: session.rows.map((row) => (row.key === key ? tapTick(row, dosage, timer?.results ?? [], canBeFailed) : row)),
     dirty: true,
   };
   persist();
@@ -355,13 +361,14 @@ export function toggleSounds(): void {
 
 /**
  * Writes the log to the database and closes the session. Returns the reference
- * a test produced. With `onlyDone`, sets that were not ticked are left out.
+ * a test produced. Skipped sets are left out, and with `onlyDone` every set
+ * that is not ticked.
  */
 export function saveSession({ onlyDone = false } = {}): SavedReference | null {
   if (!session) return null;
   if (isActive(session.timer)) dispatch('stop');
   const { exerciseLogId, rows, details, gradeSystem } = session;
-  const created = saveLog(exerciseLogId, onlyDone ? rows.filter((row) => row.done) : rows, details, gradeSystem);
+  const created = saveLog(exerciseLogId, rows.filter((row) => (onlyDone ? row.done : !row.skipped)), details, gradeSystem);
   closeSession();
   return created;
 }
