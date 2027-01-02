@@ -54,7 +54,7 @@ export function SetsCard({ session, category, timerActive, onPickGrade }: SetsCa
             {inReps ? 'Reps' : 'Time'}
           </AppText>
           {showLoad ? (
-            <AppText variant="label" color="textSecondary" style={styles.column}>
+            <AppText variant="label" color="textSecondary" style={[styles.column, styles.loadColumn]}>
               Load, kg
             </AppText>
           ) : null}
@@ -205,16 +205,18 @@ function SetLine({ row, session, category, timerActive, current, showLoad, onPic
           />
         )}
         {showLoad ? (
-          <Stepper
-            label="load"
-            value={row.loadKg}
-            muted={muted}
-            compact
-            {...loadStepper(loadOnBodyweight)}
-            // The unit is in the column head: room for "+12.5".
-            format={(kg) => (loadOnBodyweight ? formatAddedLoad(kg).replace(' kg', '') : String(kg))}
-            onChange={(loadKg) => editRow(row.key, { loadKg })}
-          />
+          <View style={styles.load}>
+            <Stepper
+              label="load"
+              value={row.loadKg}
+              muted={muted}
+              compact
+              {...loadStepper(loadOnBodyweight)}
+              // The unit is in the column head: room for "+12.5".
+              format={(kg) => (loadOnBodyweight ? formatAddedLoad(kg).replace(' kg', '') : String(kg))}
+              onChange={(loadKg) => editRow(row.key, { loadKg })}
+            />
+          </View>
         ) : null}
       </View>
 
@@ -320,6 +322,7 @@ function GradeStep({ icon: Icon, label, rowKey, next }: { icon: LucideIcon; labe
 }
 
 const TICK = 44;
+const LOAD_FLEX = 1.23;
 
 const styles = StyleSheet.create({
   values: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[2] },
@@ -329,6 +332,9 @@ const styles = StyleSheet.create({
   card: { paddingBottom: space[1], paddingHorizontal: space[4] },
   columns: { flexDirection: 'row', gap: space[2] },
   column: { flex: 1, textAlign: 'center' },
+  // Wider than the reps: "+36.25" must fit.
+  loadColumn: { flex: LOAD_FLEX },
+  load: { flex: LOAD_FLEX, flexDirection: 'row' },
   tickColumn: { width: TICK },
   round: { flexDirection: 'row', justifyContent: 'space-between', gap: space[2], paddingTop: space[3], paddingBottom: space[3] },
   nextRound: { paddingTop: space[6] },
