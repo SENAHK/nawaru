@@ -281,6 +281,19 @@ export function DoneTag() {
   );
 }
 
+/** On the sessions of a week the coach flagged as a deload. */
+export function DeloadTag() {
+  const { colors } = useTheme();
+  const film = useFilm();
+  return (
+    <View style={[styles.done, { backgroundColor: film.step }]}>
+      <AppText variant="caption" style={{ color: colors.textPrimary }}>
+        Deload
+      </AppText>
+    </View>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Session ring
 

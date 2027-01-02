@@ -23,7 +23,7 @@ import { useToday } from '@/lib/use-today';
 import { CutText } from './cut-text';
 import { ExerciseGroups } from './exercise-groups';
 import { loadFigure, volumeLabel } from './figures';
-import { AddExerciseButton, Chevron, DoneTag, FilmButton, FilmCard, RestPhoto, Rise, SectionHead, SessionTitle, WeekBar } from './parts';
+import { AddExerciseButton, Chevron, DeloadTag, DoneTag, FilmButton, FilmCard, RestPhoto, Rise, SectionHead, SessionTitle, WeekBar } from './parts';
 
 // Weeks reachable by swiping the day strip.
 const WEEKS_PAST = 3;
@@ -146,7 +146,7 @@ function SessionOfDay({ session }: { session: SessionSummary }) {
       <View
         accessible
         accessibilityRole="button"
-        accessibilityLabel={`${session.title}, ${items.length} exercises${status === 'done' ? ', done' : ''}`}
+        accessibilityLabel={`${session.title}, ${items.length} exercises${program?.deload ? ', deload week' : ''}${status === 'done' ? ', done' : ''}`}
         accessibilityHint="Opens the session"
         onAccessibilityTap={() => openSession(session)}
         style={styles.sessionHead}>
@@ -165,6 +165,7 @@ function SessionOfDay({ session }: { session: SessionSummary }) {
           <AppText variant="bodySm" color="textSecondary" style={styles.flex}>
             {program ? `${program.name}, week ${program.week}` : 'Free session'}
           </AppText>
+          {program?.deload ? <DeloadTag /> : null}
           {status === 'done' ? <DoneTag /> : null}
         </View>
       </View>

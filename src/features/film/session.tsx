@@ -19,6 +19,8 @@ import {
   useSessionAction,
 } from '@/features/session/session-action';
 import { FloatingSessionBar } from '@/features/session/session-bar';
+import { setCount } from '@/features/timer/build-steps';
+import { setsDoneLabel } from '@/features/timer/labels';
 import { useSession } from '@/features/timer/store';
 import { effortTitles, formatEffort } from '@/lib/effort';
 import { formatDate } from '@/lib/format';
@@ -31,6 +33,7 @@ import {
   AddExerciseButton,
   CategoryPhoto,
   CONTROL_RADIUS,
+  DeloadTag,
   Figures,
   FilmButton,
   FilmCard,
@@ -95,6 +98,14 @@ export function FilmSession({ session }: { session: SessionSummary }) {
         contentContainerStyle={{ paddingTop: headerPadding, paddingBottom: footerSpace + space[4] }}>
         <View style={styles.content}>
           <Progress session={shown} status={status} left={left} done={done} />
+          {session.program?.deload && !over ? (
+            <FilmCard style={styles.deload}>
+              <DeloadTag />
+              <AppText variant="bodySm" style={styles.flex}>
+                This week is lighter on purpose, so you recover. Stick to the plan.
+              </AppText>
+            </FilmCard>
+          ) : null}
 
           {/* No `Enter` here: these blocks appear while the exercise covers the screen, where iOS
               leaves a Reanimated view at the top, over the ring. */}
@@ -296,10 +307,18 @@ function LoggedStrip({ category }: { category: SessionItem['category'] }) {
 
 function DoneRow({ item, onPress }: { item: SessionItem; onPress: () => void }) {
   const film = useFilm();
+  const note =
+    item.state !== 'partial'
+      ? null
+      : item.setsDone != null && item.setsDone < setCount(item.dosage)
+        ? setsDoneLabel(item.setsDone, item.dosage)
+        : item.category === 'climbing'
+          ? 'Some climbs not sent'
+          : 'Some sets failed';
   return (
     <PressableScale
       accessibilityRole="button"
-      accessibilityLabel={`${item.name}, ${item.state === 'partial' ? 'done with failed sets' : 'done'}`}
+      accessibilityLabel={[item.name, 'done', note].filter(Boolean).join(', ')}
       accessibilityHint="Edits the log"
       onPress={onPress}
       style={styles.doneRow}>
@@ -308,9 +327,9 @@ function DoneRow({ item, onPress }: { item: SessionItem; onPress: () => void }) 
       </View>
       <View style={styles.flex}>
         <AppText variant="bodyStrong">{item.name}</AppText>
-        {item.state === 'partial' ? (
+        {note ? (
           <AppText variant="caption" color="textSecondary">
-            Some sets missed
+            {note}
           </AppText>
         ) : null}
       </View>
@@ -383,6 +402,7 @@ const styles = StyleSheet.create({
   section: { marginTop: space[2] },
   progress: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingHorizontal: space[1] },
   progressText: { flex: 1, gap: 2 },
+  deload: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[3] },
   upNow: { gap: space[2], paddingVertical: space[5] },
   cardHeader: { minHeight: size.icon.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   // The icon ends at the edge of the content; its touch area reaches over the padding.

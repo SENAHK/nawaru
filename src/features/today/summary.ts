@@ -123,7 +123,9 @@ export function programProgress(input: ProgressInput): ProgramProgress {
   const { today, startDate, totalWeeks, sessions, phases } = input;
   const started = startDate <= today;
   const current = Math.min(currentProgramWeek(sessions, today), totalWeeks);
-  const phase = phases.find((item) => item.startWeek <= current && current <= item.endWeek);
+  // A deload can sit inside a longer phase: it is the one to name.
+  const under = phases.filter((item) => item.startWeek <= current && current <= item.endWeek);
+  const phase = under.find((item) => item.isDeload) ?? under[0];
   const done = sessions.filter((session) => session.done).length;
   return {
     done,

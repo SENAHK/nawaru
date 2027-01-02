@@ -78,7 +78,7 @@ export const demoProgram = {
   phases: [
     { name: 'Test', startWeek: 1, endWeek: 1, isTest: true },
     { name: 'Base', startWeek: 2, endWeek: 3, isTest: false },
-    { name: 'Deload', startWeek: 4, endWeek: 4, isTest: false },
+    { name: 'Deload', startWeek: 4, endWeek: 4, isTest: false, isDeload: true },
   ],
   sessions: [
     {

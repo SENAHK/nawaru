@@ -1,3 +1,4 @@
+import { Host, Switch } from '@expo/ui';
 import { router } from 'expo-router';
 import { Plus } from 'lucide-react-native';
 import { useMemo, useState, type ReactNode } from 'react';
@@ -24,7 +25,16 @@ import { plural } from './client-parts';
 import { plannedWeeks } from './compare';
 import { useCompareColors } from './compare-parts';
 import { updateDraft } from './draft-store';
-import { copyWeekForward, DAY_LABELS, MAX_WEEKS, sessionsOfWeek, setWeeks, type ProgramDraft } from './program-draft';
+import {
+  copyWeekForward,
+  DAY_LABELS,
+  isDeloadWeek,
+  MAX_WEEKS,
+  sessionsOfWeek,
+  setDeloadWeek,
+  setWeeks,
+  type ProgramDraft,
+} from './program-draft';
 
 type ProgramFormProps = {
   draft: ProgramDraft;
@@ -49,7 +59,7 @@ export function ProgramForm({ draft, clientName, starts, startNote, children }: 
         <Settings draft={draft} starts={starts} startNote={startNote} />
         {children}
       </Sheet>
-      <Weeks draft={draft} />
+      <Weeks draft={draft} own={clientName === undefined} />
     </>
   );
 }
@@ -151,7 +161,7 @@ const WEEK_BAR = 34;
 /** More weeks than this scroll sideways. */
 const WEEKS_IN_ROW = 4;
 
-function Weeks({ draft }: { draft: ProgramDraft }) {
+function Weeks({ draft, own }: { draft: ProgramDraft; own: boolean }) {
   const { colors } = useTheme();
   const { added, onAdded, off } = useCompareColors();
   const { width } = useWindowDimensions();
@@ -194,12 +204,13 @@ function Weeks({ draft }: { draft: ProgramDraft }) {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.weeks}>
         {totals.map((total, index) => {
           const selected = index + 1 === shown;
+          const deload = isDeloadWeek(draft, index + 1);
           return (
             <PressableScale
               key={index}
               accessibilityRole="radio"
               accessibilityState={{ selected }}
-              accessibilityLabel={`Week ${index + 1}, ${plural(total, 'set')}`}
+              accessibilityLabel={`Week ${index + 1}, ${plural(total, 'set')}${deload ? ', deload' : ''}`}
               onPress={() => setWeek(index + 1)}
               style={[styles.week, { width: weekWidth, backgroundColor: selected ? colors.textPrimary : colors.card }]}>
               <View style={[styles.weekBar, { height: Math.max(3, (WEEK_BAR * total) / most), backgroundColor: selected ? added : off }, selected && { borderColor: onAdded, borderWidth: 1 }]} />
@@ -209,6 +220,12 @@ function Weeks({ draft }: { draft: ProgramDraft }) {
               <AppText variant="caption" color={selected ? 'textInverse' : 'textSecondary'}>
                 {plural(total, 'set')}
               </AppText>
+              {/* An empty line on the other weeks keeps the bars on one level. */}
+              {draft.deloadWeeks?.length ? (
+                <AppText variant="caption" numberOfLines={1} color={selected ? 'textInverse' : 'textPrimary'}>
+                  {deload ? 'Deload' : ' '}
+                </AppText>
+              ) : null}
             </PressableScale>
           );
         })}
@@ -221,6 +238,11 @@ function Weeks({ draft }: { draft: ProgramDraft }) {
           </AppText>
           {shown < draft.weeks && sessions.length > 0 ? <Button title="Copy to next weeks" variant="ghost" onPress={copyForward} /> : null}
         </View>
+        <DeloadToggle
+          value={isDeloadWeek(draft, shown)}
+          note={own ? 'A reminder on your sessions. It changes nothing in the plan.' : 'Your client sees it on their sessions. It changes nothing in the plan.'}
+          onChange={(deload) => updateDraft((current) => setDeloadWeek(current, shown, deload))}
+        />
         {sessions.map((session) => {
           const pieces = session.items.flatMap((item) => {
             const exercise = catalog.get(item.exerciseId);
@@ -242,6 +264,23 @@ function Weeks({ draft }: { draft: ProgramDraft }) {
         <AddRow title="Add a session" onPress={addSession} />
       </View>
     </>
+  );
+}
+
+function DeloadToggle({ value, note, onChange }: { value: boolean; note: string; onChange: (value: boolean) => void }) {
+  const { colors, scheme } = useTheme();
+  return (
+    <FilmCard style={styles.deload}>
+      <View style={styles.flex}>
+        <AppText variant="bodyStrong">Deload week</AppText>
+        <AppText variant="bodySm" color="textSecondary">
+          {note}
+        </AppText>
+      </View>
+      <Host matchContents seedColor={colors.accent} colorScheme={scheme}>
+        <Switch value={value} onValueChange={onChange} />
+      </Host>
+    </FilmCard>
   );
 }
 
@@ -317,6 +356,7 @@ const styles = StyleSheet.create({
   },
   weekBar: { width: 26, borderTopLeftRadius: 3, borderTopRightRadius: 4, borderBottomLeftRadius: 1, borderBottomRightRadius: 2 },
   weekHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: touch.min, marginLeft: space[1] },
+  deload: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[3] },
   session: { gap: space[2] },
   sessionHead: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   day: { width: 36 },

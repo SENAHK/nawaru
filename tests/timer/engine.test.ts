@@ -19,7 +19,7 @@ import {
   tick,
 } from '../../src/features/timer/machine';
 import { manualTarget, timerContext, upNext } from '../../src/features/timer/labels';
-import { applyTimerResults, buildPlannedRows } from '../../src/features/timer/rows';
+import { applyTimerResults, buildPlannedRows, currentRowKey, mergeSavedRows, tapTick, type LogRow } from '../../src/features/timer/rows';
 import type { Cue, TimerDosage, TimerState } from '../../src/features/timer/types';
 
 const settings = { prepCountdownS: 10, sideSwitchRestS: 10 };
@@ -159,12 +159,12 @@ describe('machine', () => {
     assert.equal(remainingMs(state, T0 + 61_000), 5000);
   });
 
-  it('marks a skipped effort as not completed', () => {
+  it('marks a skipped effort as not done', () => {
     let state = tick(start(buildSteps(maxHangs, settings), T0), T0 + 10_000);
     state = skip(state, T0 + 14_000);
     assert.equal(currentStep(state)?.phase, 'rest');
     assert.deepEqual(state.results, [
-      { setIndex: 1, repIndex: null, side: null, completed: false, elapsedS: 4 },
+      { setIndex: 1, repIndex: null, side: null, completed: false, skipped: true, elapsedS: 4 },
     ]);
   });
 
@@ -338,7 +338,7 @@ describe('log rows', () => {
     assert.deepEqual([currentStep(state)?.setIndex, currentStep(state)?.repIndex], [4, 3]);
     state = stop(state, stoppedAt);
 
-    const rows = applyTimerResults(buildPlannedRows(repeaters, 5), repeaters, state.results, true);
+    const rows = applyTimerResults(buildPlannedRows(repeaters, 5), repeaters, state.results, true, true);
     assert.deepEqual(
       rows.map((row) => [row.setIndex, row.reps, row.result, row.loadKg]),
       [
@@ -355,7 +355,7 @@ describe('log rows', () => {
     const planned = buildPlannedRows(maxHangs, null).map((row) =>
       row.setIndex === 1 ? { ...row, durationS: 8, edited: true } : row,
     );
-    const rows = applyTimerResults(planned, maxHangs, state.results, false);
+    const rows = applyTimerResults(planned, maxHangs, state.results, false, true);
     assert.deepEqual(
       rows.map((row) => [row.durationS, row.done]),
       [
@@ -364,6 +364,52 @@ describe('log rows', () => {
         [10, false],
       ],
     );
+  });
+
+  const ticks = (rows: LogRow[]) => rows.map((row) => (row.done ? row.result : row.skipped ? 'skipped' : 'to do'));
+  const pullUps: TimerDosage = { scheme: 'reps', side: null, sets: 3, reps: 4, restBetweenSetsS: 120 };
+
+  it('leaves a skipped set empty and moves on to the next one', () => {
+    let state = tick(start(buildSteps(pullUps, settings), T0), T0 + 10_000);
+    state = skip(state, T0 + 15_000);
+    const rows = applyTimerResults(buildPlannedRows(pullUps, 20), pullUps, state.results, false, false);
+    assert.deepEqual(ticks(rows), ['skipped', 'to do', 'to do']);
+    assert.equal(currentRowKey(rows), rows[1].key);
+    // Back on that set: it is to do again.
+    const replayed = applyTimerResults(rows, pullUps, [], false, false);
+    assert.deepEqual(ticks(replayed), ['to do', 'to do', 'to do']);
+    // Nothing else was done: nothing to save.
+    assert.deepEqual(applyTimerResults(rows, pullUps, stop(state, T0 + 16_000).results, true, false), []);
+  });
+
+  it('keeps a set emptied by hand empty while the timer runs', () => {
+    const state = tick(start(buildSteps(maxHangs, settings), T0), T0 + 20_000);
+    const [first, ...rest] = applyTimerResults(buildPlannedRows(maxHangs, null), maxHangs, state.results, false, true);
+    const failed = tapTick(first, maxHangs, state.results, true);
+    const emptied = tapTick(failed, maxHangs, state.results, true);
+    const rows = applyTimerResults([emptied, ...rest], maxHangs, state.results, false, true);
+    assert.deepEqual([first, failed, rows[0]].map((row) => ticks([row])[0]), ['success', 'fail', 'skipped']);
+    // One more tap brings it back.
+    assert.equal(ticks([tapTick(rows[0], maxHangs, state.results, true)])[0], 'success');
+  });
+
+  it('records a hang cut short as failed, a plank as done with its time', () => {
+    const begun = tick(start(buildSteps(maxHangs, settings), T0), T0 + 10_000);
+    const { results } = stop(begun, T0 + 16_000);
+    const at = (failable: boolean) => applyTimerResults(buildPlannedRows(maxHangs, null), maxHangs, results, true, failable);
+    assert.deepEqual(at(true).map((row) => [row.durationS, row.result]), [[6, 'fail']]);
+    assert.deepEqual(at(false).map((row) => [row.durationS, row.result]), [[6, 'success']]);
+  });
+
+  it('shows the sets missing from a saved log as not done', () => {
+    const planned = buildPlannedRows(pullUps, 20);
+    const saved = [1, 3, 4].map((setIndex) => ({ ...planned[0], key: `saved${setIndex}`, setIndex, done: true }));
+    const rows = mergeSavedRows(planned, saved);
+    assert.deepEqual(rows.map((row) => row.setIndex), [1, 2, 3, 4]);
+    assert.deepEqual(ticks(rows), ['success', 'skipped', 'success', 'success']);
+    // Logged on other sides: shown as saved.
+    const sided = saved.map((row) => ({ ...row, side: 'left' as const }));
+    assert.equal(mergeSavedRows(planned, sided), sided);
   });
 
   it('creates paired rows for alternate sides and one row per climb in a circuit', () => {
@@ -445,12 +491,11 @@ describe('boulder climbed several times', () => {
     );
     state = stop(state, T0 + 230_000);
 
-    const rows = applyTimerResults(buildPlannedRows(transfer, null), transfer, state.results, true);
+    const rows = applyTimerResults(buildPlannedRows(transfer, null), transfer, state.results, true, true);
     assert.deepEqual(
       rows.map((row) => [row.setIndex, row.itemIndex, row.result]),
       [
         [1, 1, 'success'],
-        [1, 2, 'fail'],
       ],
     );
   });

@@ -28,6 +28,9 @@ const REPEAT_DELAY_MS = 350;
 const REPEAT_EVERY_MS = 80;
 // Narrow buttons keep the full 48 pt height.
 const COMPACT_WIDTH = 36;
+// Film: two steppers share a row, and "+36.25" must fit between the buttons.
+const FILM_COMPACT_WIDTH = 30;
+const FILM_SLOP = 4;
 
 /** "2:30" → 150, "12.5" → 12.5, "−5" → -5. */
 function parseInput(text: string): number | null {
@@ -108,6 +111,7 @@ export function Stepper({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Decrease ${label}`}
+        hitSlop={film && compact ? { left: FILM_SLOP } : undefined}
         onPress={() => change(-1)}
         onLongPress={() => startRepeat(-1)}
         delayLongPress={REPEAT_DELAY_MS}
@@ -115,6 +119,7 @@ export function Stepper({
         style={({ pressed }) => [
           styles.button,
           compact && styles.compact,
+          film && compact && styles.filmCompact,
           pressed && styles.pressed,
         ]}>
         <Minus size={film && compact ? size.icon.sm : size.icon.md} strokeWidth={size.iconStroke} color={colors.textSecondary} />
@@ -140,6 +145,7 @@ export function Stepper({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Increase ${label}`}
+        hitSlop={film && compact ? { right: FILM_SLOP } : undefined}
         onPress={() => change(1)}
         onLongPress={() => startRepeat(1)}
         delayLongPress={REPEAT_DELAY_MS}
@@ -147,6 +153,7 @@ export function Stepper({
         style={({ pressed }) => [
           styles.button,
           compact && styles.compact,
+          film && compact && styles.filmCompact,
           pressed && styles.pressed,
         ]}>
         <Plus size={film && compact ? size.icon.sm : size.icon.md} strokeWidth={size.iconStroke} color={colors.textSecondary} />
@@ -165,6 +172,7 @@ const styles = StyleSheet.create({
   },
   button: { width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center' },
   compact: { width: COMPACT_WIDTH },
+  filmCompact: { width: FILM_COMPACT_WIDTH },
   film: { borderRadius: 14 },
   pressed: { opacity: opacity.pressed },
   valueBox: { flex: 1, alignSelf: 'stretch', justifyContent: 'center' },

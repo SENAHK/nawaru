@@ -18,7 +18,7 @@ import { ensureWorkout, getScheduledSessions } from '../../src/db/queries/schedu
 import { seedDatabase } from '../../src/db/seed';
 import { basesOf, basisText, references, sentPrograms, weeklyAverage, weeksFor } from '../../src/features/coaching/compare';
 import { readOwnProgram, readOwnTraining, writeOwnProgram } from '../../src/features/coaching/own-training';
-import { copyProgram, copyWeekForward, newProgramDraft, type PrescriptionDraft, type ProgramDraft } from '../../src/features/coaching/program-draft';
+import { setDeloadWeek, copyProgram, copyWeekForward, newProgramDraft, type PrescriptionDraft, type ProgramDraft } from '../../src/features/coaching/program-draft';
 import { addDays, mondayOf, today } from '../../src/lib/dates';
 import { enrollInDemoProgram } from '../fixtures/demo-program';
 
@@ -154,6 +154,14 @@ describe('own programs', () => {
     assert.deepEqual(loads(copy.id), loads(coached.id));
     assert.ok(loads(copy.id).some((row) => (row as { load_mode: string }).load_mode === 'percent_reference'));
     assert.ok(loads(copy.id).some((row) => (row as { test_session: number }).test_session === 1));
+
+    // The deload flag follows the copy, and reaches its sessions.
+    assert.deepEqual(readOwnProgram(copy.id).draft.deloadWeeks, [4]);
+    const flagged = calendar(copy.id).map(({ program }) => [program?.week, program?.deload]);
+    assert.ok(flagged.some(([week]) => week === 4));
+    assert.ok(flagged.every(([week, deload]) => deload === (week === 4)));
+    writeOwnProgram(setDeloadWeek(readOwnProgram(copy.id).draft, 4, false));
+    assert.ok(calendar(copy.id).every(({ program }) => program?.deload === false));
   });
 
   it('compares a draft with every program followed, plan and logs, the coach ones included', () => {

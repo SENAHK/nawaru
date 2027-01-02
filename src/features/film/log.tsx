@@ -87,7 +87,7 @@ export function FilmLog() {
     }
     if (reference || record) celebrate();
     router.back();
-    showToast(reference ? referenceToast(reference) : 'Exercise logged');
+    showToast(reference ? referenceToast(reference) : hasLoggedSets(exerciseLogId) ? 'Exercise logged' : 'No set logged');
   };
 
   const close = () => {
@@ -253,7 +253,7 @@ export function FilmLog() {
           { paddingBottom: insets.bottom + space[3], backgroundImage: linearGradient([`${colors.bg}00`, `${colors.bg}F2 40%`, colors.bg], 180) },
         ]}>
         {ticked || timer ? (
-          <FilmButton title="Save exercise" onPress={() => save(ticked)} style={styles.flex} />
+          <FilmButton title="Save exercise" onPress={() => save(!freeDuration)} style={styles.flex} />
         ) : (
           <>
             <FilmButton look="card" title={logAll} onPress={() => save(false)} style={styles.flex} />

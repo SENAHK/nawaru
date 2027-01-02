@@ -12,6 +12,9 @@
 //   Every day: wrist curls and wrist extensions in 2 sets; wrist supination
 //   2 × 12 after each wrist curl, wrist pronation 2 × 12 after each wrist extension
 //   Day 1 and Day 3: no max hangs on slopers (removed from 2026-12-08)
+//   Week 6 is a deload (set on 2027-01-01, competition on 2027-01-09): see
+//   `deloadSessions`. Flagged on the server by a `program_phase` (is_deload).
+//   Weeks 1 to 5 are the same.
 //   No load anywhere: the loads of the first block were the athlete's own, not
 //   the coach's. Without one, the app proposes the athlete's last load.
 
@@ -120,4 +123,25 @@ const withoutLoad = ({ loadMode: _mode, loadValue: _value, ...rx }: CoachPrescri
 export const sessions: CoachSession[] = firstSessions.map((session) => ({
   ...session,
   prescriptions: session.prescriptions.flatMap((rx) => edit(session.name, rx)).map(withoutLoad),
+}));
+
+export const deloadWeek = 6;
+
+/** One set (or round) less, 3 reps in reserve, 40 min of boulder skills. */
+const deload = (rx: CoachPrescription): CoachPrescription => ({
+  ...rx,
+  ...(rx.sets != null && { sets: Math.max(1, rx.sets - 1) }),
+  ...(rx.rounds != null && { rounds: rx.rounds - 1 }),
+  ...(rx.totalDurationS != null && { totalDurationS: 40 * MIN }),
+  ...(rx.targetEffort != null && { targetEffort: Math.max(3, rx.targetEffort) }),
+  ...(rx.notes != null && { notes: rx.notes.replace('Pick 4 different', 'Pick 3 different') }),
+});
+
+/**
+ * The sessions of the deload week, a record of what is on the server:
+ * `assign-program.ts` does not read them.
+ */
+export const deloadSessions: CoachSession[] = sessions.map((session) => ({
+  ...session,
+  prescriptions: session.prescriptions.map(deload),
 }));

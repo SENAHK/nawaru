@@ -133,6 +133,7 @@ Trois blocs : **catalogue** (exercices, lecture seule en V1), **plan** (programm
 | `name` | text | Test, Base, Force, Deload |
 | `start_week`, `end_week` | int | Bornes en `week_index` (incluses) |
 | `is_test` | bool | |
+| `is_deload` | bool nullable | Semaines de décharge, cochées par l'auteur du programme. Simple indication : ne change ni les séances ni les charges. Null = faux (app plus ancienne que la colonne). Peut se trouver à l'intérieur d'une phase plus longue |
 | `sort` | int | |
 
 ### `planned_session`
@@ -244,7 +245,7 @@ Une ligne = une unité réalisée : un set (reps, isométrie, intervalles), un b
 | `duration_s` | int nullable | |
 | `load_kg` | real nullable | Charge réelle (négative = délestage) |
 | `grade`, `grade_system` | text nullable | Cotation saisie et système utilisé |
-| `result` | enum | `success`, `fail` ; pré-rempli à `success` |
+| `result` | enum | `success`, `fail` (doigts et blocs seulement) ; pré-rempli à `success`. Une série passée n'a pas de ligne |
 | `effort_value` | real nullable | Si effort par set |
 
 ### `reference` (résultats de tests)

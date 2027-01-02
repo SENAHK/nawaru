@@ -42,6 +42,6 @@ describe('grades of a circuit', () => {
   it('keeps the grades of the rounds done, and drops the others, when the timer stops', () => {
     const rows = prefillGrades(buildPlannedRows(circuit, null), circuit, ['6A', '6B']);
     const result = { stepIndex: 0, setIndex: 1, repIndex: null, side: null, elapsedS: 60, completed: true };
-    assert.deepEqual(grades(applyTimerResults(rows, circuit, [result] as never, true)), ['6A', '6B']);
+    assert.deepEqual(grades(applyTimerResults(rows, circuit, [result] as never, true, true)), ['6A', '6B']);
   });
 });

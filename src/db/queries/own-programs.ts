@@ -41,6 +41,7 @@ export function getOwnPrograms(): OwnPrograms {
   const programIds = new Set(programs.map((row) => row.id));
   const followed = [...enrollments.values()].filter((row) => programIds.has(row.program_id));
   const enrollmentIds = new Set(followed.map((row) => row.id));
+  const phases = read(sql`select * from program_phase where deleted_at is null`).filter((row) => programIds.has(row.program_id));
   const sessions = read(sql`select * from planned_session where deleted_at is null`).filter((row) => programIds.has(row.program_id));
   const sessionIds = new Set(sessions.map((row) => row.id));
   const prescriptions = read(sql`select * from prescription where deleted_at is null`).filter((row) =>
@@ -61,6 +62,7 @@ export function getOwnPrograms(): OwnPrograms {
   return {
     rows: [
       ...tagged('program', programs),
+      ...tagged('program_phase', phases),
       ...tagged('planned_session', sessions),
       ...tagged('prescription', prescriptions),
       ...tagged('enrollment', followed),

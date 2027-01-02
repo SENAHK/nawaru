@@ -209,7 +209,7 @@ Même écran pour une séance prévue (`scheduled_session`) et pour un workout l
 | Résumé | `DosageSummary` complet : dosage, bord, prise, côté |
 | Charge | Résolue selon §3.1 |
 | Note | Note de l'auteur, en `bodySm` italique, si présente |
-| État | `To do`, `Done` (coche `success`), `Partial` (si des sets échoués) |
+| État | `To do`, `Done` (coche `success`), `Partial` (moins de sets que prévu : `3 of 4 sets` ; ou des sets échoués, doigts et blocs seulement) |
 | Actions | `Start` (ouvre S4 et lance le timer) ; `Log` (ouvre S5, sans timer) est toujours accessible via le menu de la carte |
 
 En bas de liste : `Add exercise` (S6, ajoute un exercice libre à ce workout).
@@ -244,7 +244,7 @@ Mise en page propre au thème Film (docs/design-system.md §2.0). S'ouvre après
 - Chiffres : sets, minutes de grimpe ou exercices, effort (RPE). Puis `New best` (records battus, jamais une première fois), `Not done` (exercices restants, ouvre la séance) et l'avancement du programme avec la prochaine date.
 - `Done` revient aux onglets ; `Review` ouvre la séance ; `Resume` rouvre une séance arrêtée (`ended_at` remis à `null`).
 
-Dans la séance Film, `Change date` n'existe pas. Dans l'exercice Film, les séries forment un tableau (reps ou temps, charge, coche) dont les `−` / `+` sont toujours visibles (un seul bloc discret par valeur, sans fond propre aux boutons) ; un tap sur la coche passe de à faire à faite, puis ratée, puis à faire. Le timer Film occupe le haut de l'écran (compte à rebours de 156 pt) et garde dessous les mêmes blocs prise, edge, charge et séries, modifiables en cours de route. Dès qu'une série est cochée, `Save exercise` n'enregistre que les séries cochées, sinon `Log all N sets` les enregistre toutes.
+Dans la séance Film, `Change date` n'existe pas. Dans l'exercice Film, les séries forment un tableau (reps ou temps, charge, coche) dont les `−` / `+` sont toujours visibles (un seul bloc discret par valeur, sans fond propre aux boutons) ; un tap sur la coche passe de à faire à faite, puis ratée (doigts et blocs seulement), puis à faire, aussi pendant le timer. Une série passée avec `Skip` a sa case vide en pointillés et sa ligne grisée ; elle n'est pas enregistrée. Le timer Film occupe le haut de l'écran (compte à rebours de 156 pt) et garde dessous les mêmes blocs prise, edge, charge et séries, modifiables en cours de route. Dès qu'une série est cochée, `Save exercise` n'enregistre que les séries cochées, sinon `Log all N sets` les enregistre toutes.
 
 ### S4 Exercise (timer + log)
 
@@ -382,7 +382,7 @@ Ouvert depuis S7 (icône `chart-column`). Titre : nom du programme. Calculs : §
   - `Sessions` : faites / total, détail `2 missed · 5 to come` (ou `All done`). Mêmes règles de pause que le calendrier.
   - `Volume` : sets effectifs faits / prescrits pour les séances déjà dues ou loguées, en %, détail `42 of 50 planned sets so far`.
   - `Target loads` (si des exercices ont une charge visée) : part des exercices où un set réussi atteint la charge visée, détail `12 of 15 reached · avg −0.5 kg` (écart moyen meilleure charge − charge visée).
-- **Week by week** : `WeeklyChart` des semaines 1 à N du programme, les séances rattachées par leur semaine prévue (donc justes après un décalage). Les phases sont dessinées en bande sous les barres (phase test en `accentSubtle`). Métriques `Sets` / `Load` / `Effort` / `Fails` (seulement `Sets` pour le plan). Semaine en cours sélectionnée par défaut.
+- **Week by week** : `WeeklyChart` des semaines 1 à N du programme, les séances rattachées par leur semaine prévue (donc justes après un décalage). Les phases sont dessinées en bande sous les barres (phase test en `accentSubtle`) ; la lecture d'une semaine de décharge dit `Week 6, deload`. Métriques `Sets` / `Load` / `Effort` / `Fails` (seulement `Sets` pour le plan). Semaine en cours sélectionnée par défaut.
 - **Volume and intensity** (`Planned volume` pour le plan) : `FamilyTiles`. Sans rien de logué : `Nothing logged yet in this program.`
 - **Before and after** (inscription seulement) : pour chaque combinaison testée (exercice × prise × bord × durée × côté), premier et dernier résultat entre 4 semaines avant le début et 2 semaines après la fin : `+20 kg → +26 kg`, écart `+6 kg` (`· +9% BW` si poids de corps), vert si positif, rouge sinon. Sans paire : `Log a test at the start and at the end of the program to compare.`
 - **Muscles**, **Grips**, **Failed sets** : `DistributionSections` (voir S12), avec la même période (`Per week`, la semaine touchée dans `Week by week`, `Total`) ; pour le plan, pas d'échecs.
@@ -397,7 +397,7 @@ Le même éditeur que le coach (S17, S17b, S17c), pour soi : formulaire, séance
 - **Hors ligne** : lecture et écriture dans SQLite (`src/db/queries/own-programs.ts`, `own-training.ts`), puis synchro habituelle. Brouillons : `sync.md` §6.
 - **Charge en % d'un test** : écrite par script, conservée par une copie et affichée `85% of test`. L'éditeur peut seulement l'enlever ou la remplacer par des kg.
 
-Pas encore faits : phases, `Apply progression`, glisser-déposer, `Duplicate to…`.
+Pas encore faits : phases (sauf la décharge, S17), `Apply progression`, glisser-déposer, `Duplicate to…`.
 
 ### S9b Grid view
 
@@ -513,7 +513,7 @@ Les quatre dernières cartes forment une grille 2 × 2 sous `Training load`.
 Sous chaque bloc, la période en clair (`Weekly average over 5 weeks`, `Week of 7 Dec`, `Week 3: the week selected in the chart`, `Total over 5 weeks`). Les échecs restent toujours le total.
 - `Muscles` : barres horizontales des sets effectifs par muscle (primaire = 1, secondaire = 0,5), les 6 premiers puis `Show all N`.
 - `Grips` : temps sous tension par type de prise, puis par nombre de doigts (si plus d'un).
-- `Failed sets` : `8% of sets failed (12 / 150)`, puis les exercices qui ont des échecs, par taux décroissant (`Max hang · 3 / 18`). Les durées libres ne comptent pas.
+- `Failed sets` : `8% of hangs and climbs failed (12 / 150)`, puis les exercices qui ont des échecs, par taux décroissant (`Max hang · 3 / 18`). Doigts et blocs seulement : la muscu et les durées libres ne comptent pas.
 
 État vide : `No sets yet`.
 
@@ -607,14 +607,15 @@ Menu `…` : `Stop coaching` (confirmation : les programmes restent chez le clie
 
 ### S19 Session log (coach)
 
-`src/app/coaching/log.tsx`, lecture seule. Charge, effort, séries faites sur prévues, note du client. Par exercice : cible, effort, séries (une seule ligne si elles sont toutes identiques et réussies, sinon une ligne par série avec `Done` ou `Failed`), blocs en pastilles de cotation, `Not logged` si rien n'a été noté. `Last time` ouvre la fois précédente de la même séance.
+`src/app/coaching/log.tsx`, lecture seule. Charge, effort, séries faites sur prévues, note du client. Par exercice : cible, effort, séries (une seule ligne si elles sont toutes identiques et réussies, sinon une ligne par série avec `Done` ou `Failed`, ce dernier pour les doigts et les blocs seulement), `3 of 4 sets` s'il en manque, blocs en pastilles de cotation, `Not logged` si rien n'a été noté. `Last time` ouvre la fois précédente de la même séance.
 
 ### S17 Program editor (coach, version simple)
 
-Côté coach (`src/app/coaching/program.tsx` et `session.tsx`), en ligne uniquement. Version réduite de S9 : pas de phases, de progression automatique, de vue grille ni de glisser-déposer. S17 modifie un programme **déjà envoyé** : les changements vivent en mémoire tant que l'écran est ouvert, quitter sans enregistrer les abandonne. Un programme pas encore envoyé est un brouillon (S17c). Les deux partagent le formulaire (`src/features/coaching/program-form.tsx`) et S17b.
+Côté coach (`src/app/coaching/program.tsx` et `session.tsx`), en ligne uniquement. Version réduite de S9 : pas de phases (sauf la décharge), de progression automatique, de vue grille ni de glisser-déposer. S17 modifie un programme **déjà envoyé** : les changements vivent en mémoire tant que l'écran est ouvert, quitter sans enregistrer les abandonne. Un programme pas encore envoyé est un brouillon (S17c). Les deux partagent le formulaire (`src/features/coaching/program-form.tsx`) et S17b.
 
 - **Program** : une carte `Léa, 4 weeks from 11 Jan` ; `Edit` ouvre les réglages en feuille : nom (obligatoire), description, `Length` (Stepper 1 à 52 ; réduire supprime les séances des semaines retirées après confirmation), `Starts on` (lundis proposés comme dans l'EnrollSheet, défaut : lundi qui vient) pour un nouveau programme, et ensuite tant que le client n'a logué aucune séance de ce programme (inscription active). La date déjà enregistrée reste proposée même si elle est passée. Dès la première séance commencée ou loguée, la date est fixe (`Started on 21 Dec`).
 - **Semaines** : une case par semaine avec son nombre de séries, en barre et en chiffre. Dessous, les séances de la semaine choisie : jour, nom ou `Session`, une bande en papier découpé par exercice (couleur de la famille, largeur = séries), `3 exercises · 14 sets`. `Add a session` prend le premier jour libre. `Copy to next weeks` remplace les semaines suivantes par une copie (confirmation).
+- **Décharge** : l'interrupteur `Deload week` de la semaine choisie la signale à l'athlète, et sa case porte `Deload`. C'est seulement une indication : rien n'est allégé ni proposé, l'auteur ajuste lui-même les séances. Copier une semaine ne copie pas l'indication. Enregistré dans `program_phase` (`is_deload`), une ligne par suite de semaines. Côté athlète : `Deload in 2 wk` puis `Week 6 of 6, Deload` sur la carte du programme (S1), étiquette `Deload` sur la carte de la séance, et une ligne d'explication dans la séance (S3) tant qu'elle n'est pas finie.
 - **Séance** (S17b) : nom facultatif, jour (`Mon` à `Sun`) et notes pour le client, en feuille ; exercices dans l'ordre, une ligne chacun (`5 × 10s · RPE 9 · Half crimp`), un seul ouvert à la fois avec les champs de dosage de son schéma (mêmes Steppers que S6, valeurs par défaut de §3.3), charge cible si l'exercice mesure la charge (`No target load` pour l'enlever ; négative = assistance sur un exercice au poids du corps), effort cible facultatif sur l'échelle de l'exercice (`Target RIR`, `Target RPE` ou `Target feel` ; vide par défaut, `No target RIR` pour l'enlever), **prise** si l'exercice la mesure (six prises dessinées ; un second tap l'enlève), notes, monter / descendre / retirer. Dans un brouillon comparable, le bas de l'écran montre ce que l'exercice ouvert change sur une semaine moyenne : sa prise et ses muscles principaux. `Add an exercise` ouvre la bibliothèque en feuille. `Delete session`.
 - **Enregistrer** : `Save changes` (S17) ou `Send to Léa` (S17c), désactivé tant qu'il manque un nom, une séance, ou un exercice dans une séance (messages au-dessus du bouton). Envoie par `coach_push` seulement les lignes nouvelles ou changées : programme, séances, prescriptions, inscription (à la création, couleur libre parmi celles du coach chez ce client) et séances planifiées. En modification, l'inscription n'est pas touchée (le client a pu décaler ou mettre en pause), sauf nouvelle date de début : toutes les séances, passées comprises, reprennent alors leur jour prévu à partir de cette date, ce qui annule un décalage fait par le client. Sinon, une séance déplacée décale ses dates à venir du même nombre de jours, une séance retirée garde ses dates passées, une séance ajoutée n'est planifiée que si sa date n'est pas passée. Les champs que la version simple n'affiche pas (réglette, nombre de doigts, tempo...) sont conservés. Toast `Program sent` / `Program saved`.
 

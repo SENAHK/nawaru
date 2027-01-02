@@ -38,7 +38,7 @@ export function SetRow({
   onChange,
 }: SetRowProps) {
   const { colors } = useTheme();
-  const muted = !row.edited && !row.done;
+  const muted = row.skipped || (!row.edited && !row.done);
   const failed = row.result === 'fail';
   const number = row.itemIndex ?? row.setIndex;
   const sideLabel = row.side === 'left' ? 'L' : row.side === 'right' ? 'R' : null;

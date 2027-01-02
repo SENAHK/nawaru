@@ -72,10 +72,18 @@ describe('film figures', () => {
     assert.ok(!canCut('★'));
   });
 
-  it('taps a set from to do to done, to missed, and back', () => {
-    const done = nextTick({ done: false, result: 'success' });
-    const missed = nextTick(done);
-    assert.deepEqual([done, missed, nextTick(missed)], [
+  it('taps a strength set from to do to done and back', () => {
+    const done = nextTick({ done: false, result: 'success' }, false);
+    assert.deepEqual([done, nextTick(done, false)], [
+      { done: true, edited: true, result: 'success' },
+      { done: false, edited: false, result: 'success' },
+    ]);
+  });
+
+  it('taps a hang or a climb from to do to done, to failed, and back', () => {
+    const done = nextTick({ done: false, result: 'success' }, true);
+    const missed = nextTick(done, true);
+    assert.deepEqual([done, missed, nextTick(missed, true)], [
       { done: true, edited: true, result: 'success' },
       { done: true, edited: true, result: 'fail' },
       { done: false, edited: false, result: 'success' },

@@ -229,7 +229,7 @@ export function getGlobalStats(today: string): GlobalStats {
 // ---------------------------------------------------------------------------
 // One program
 
-export type ProgramPhase = { name: string; startWeek: number; endWeek: number; isTest: boolean };
+export type ProgramPhase = { name: string; startWeek: number; endWeek: number; isTest: boolean; isDeload: boolean };
 
 /** Phases of a program, in order. */
 export function getProgramPhases(programId: string): ProgramPhase[] {
@@ -239,11 +239,13 @@ export function getProgramPhases(programId: string): ProgramPhase[] {
       startWeek: programPhase.startWeek,
       endWeek: programPhase.endWeek,
       isTest: programPhase.isTest,
+      isDeload: programPhase.isDeload,
     })
     .from(programPhase)
     .where(and(eq(programPhase.programId, programId), isNull(programPhase.deletedAt)))
     .orderBy(asc(programPhase.startWeek), asc(programPhase.sort))
-    .all();
+    .all()
+    .map((phase) => ({ ...phase, isDeload: phase.isDeload ?? false }));
 }
 
 export type ProgramEnrollment = { id: string; startDate: string; status: EnrollmentStatus; color: string | null };
